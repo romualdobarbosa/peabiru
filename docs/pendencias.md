@@ -8,6 +8,7 @@ Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 - [x] Criar o repositório no GitHub (2026-12-17)
 - [ ] Fazer o login da API Olho Vivo funcionar (token homologado, mas a API ainda responde `false`)
 - [ ] Achar os termos de uso da API Olho Vivo (não aparecem nas páginas do DevPlace)
+- [ ] Confirmar URL de download e licença do GTFS da SPTrans (hoje são placeholders em `src/peabiru/reference/gtfs.py`, e vão pro manifesto)
 - [ ] Criar a conta do GCP com os créditos de avaliação e conferir custo e região na calculadora
 - [ ] Criar a conta no Grafana Cloud (plano grátis)
 - [ ] Criar a conta no Cloudflare Pages e decidir o domínio

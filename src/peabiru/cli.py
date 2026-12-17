@@ -1,17 +1,29 @@
 """The ``peabiru`` command line.
 
-Each subcommand is registered on ``app``. Groups of commands (such as the
-reference data commands) can be added later with ``app.add_typer``.
+Each subcommand is registered on ``app``. Groups of commands, such as the
+reference data commands under ``peabiru reference``, are added with
+``app.add_typer``.
 """
 
+import datetime as dt
+import pathlib
 from typing import Annotated, NoReturn
 
 import typer
+
+from peabiru.reference import gtfs
+
+REFERENCE_DIR = pathlib.Path("data/reference")
 
 app = typer.Typer(
     help="São Paulo buses on a map: collection, queries and export.",
     no_args_is_help=True,
 )
+reference_app = typer.Typer(
+    help="Builds the reference layers (GTFS, GeoSampa) in EPSG:31983.",
+    no_args_is_help=True,
+)
+app.add_typer(reference_app, name="reference")
 
 
 def _not_implemented(command: str) -> NoReturn:
@@ -58,3 +70,51 @@ def rebuild_bronze(
 ) -> None:
     """Drops and rebuilds the bronze of one collection run from the raw."""
     _not_implemented("rebuild-bronze")
+
+
+def _iso_date(value: str | None) -> str | None:
+    if value is None:
+        return None
+    try:
+        return dt.date.fromisoformat(value).isoformat()
+    except ValueError as error:
+        raise typer.BadParameter("use YYYY-MM-DD") from error
+
+
+@reference_app.command("gtfs")
+def reference_gtfs(
+    zip_path: Annotated[
+        pathlib.Path,
+        typer.Argument(
+            help="GTFS zip, e.g. data/raw/gtfs/2026-12-17.zip.",
+            exists=True,
+            dir_okay=False,
+        ),
+    ],
+    out_dir: Annotated[
+        pathlib.Path, typer.Option(help="Where to write the files.")
+    ] = REFERENCE_DIR,
+    date: Annotated[
+        str | None,
+        typer.Option(
+            help="Download date of the GTFS (YYYY-MM-DD). "
+            "Defaults to the date in the zip name.",
+            callback=_iso_date,
+        ),
+    ] = None,
+) -> None:
+    """Writes shapes and route directions from a GTFS zip."""
+    feed_date = date or gtfs.feed_date_from_path(zip_path)
+    if feed_date is None:
+        raise typer.BadParameter(
+            f"no date in {zip_path.name}", param_hint="--date"
+        )
+    result = gtfs.build(zip_path, out_dir, feed_date=feed_date)
+    typer.echo(
+        f"Wrote {result.shapes} shapes and "
+        f"{result.route_directions} route directions to {out_dir}."
+    )
+    if result.issues:
+        typer.echo(f"{len(result.issues)} issues:")
+        for issue in result.issues:
+            typer.echo(f"  {issue}")

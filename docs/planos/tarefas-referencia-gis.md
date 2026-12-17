@@ -6,13 +6,13 @@ Verificação padrão de toda tarefa: `uv run pytest -m "not integration"` e `uv
 
 ## Fase 1: GTFS
 
-### - [ ] R1: Linhas-sentido e traçados (M)
+### - [x] R1: Linhas-sentido e traçados (M)
 
 Lê o zip do GTFS e grava `route_directions.parquet` e `shapes.parquet` em EPSG:31983, mais o manifesto.
 
-- [ ] Um LineString por traçado com comprimento em metros. Uma linha por linha-sentido com linha (`lt-tl`), sentido, traçado e destino.
-- [ ] `manifest.json` com fonte, data, licença, CRS e contagem de cada arquivo.
-- [ ] Testes com o mini GTFS conferem contagens, CRS e comprimentos conhecidos.
+- [x] Um LineString por traçado com comprimento em metros. Uma linha por linha-sentido com linha (`lt-tl`), sentido, traçado e destino.
+- [x] `manifest.json` com fonte, data, licença, CRS e contagem de cada arquivo.
+- [x] Testes com o mini GTFS conferem contagens, CRS e comprimentos conhecidos.
 
 Arquivos: `src/peabiru/reference/gtfs.py`, `src/peabiru/reference/manifest.py`, `src/peabiru/cli.py`, `tests/reference/test_gtfs.py`, `tests/fixtures/gtfs_mini/`. Depende de: C1 (esqueleto e CLI).
 

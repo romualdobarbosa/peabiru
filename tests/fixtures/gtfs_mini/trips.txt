@@ -1,0 +1,4 @@
+route_id,service_id,trip_id,trip_headsign,direction_id,shape_id
+"1012-10","USD","1012-10-0","Terminal C",0,1001
+"1012-10","USD","1012-10-1","Terminal A",1,1002
+"8000-10","USD","8000-10-0","Terminal Circular",0,2001

@@ -4,9 +4,13 @@ version = "0.1.0"
 requires-python = ">=3.12,<3.13"
 description = "São Paulo buses on a map: 24 h collection, GIS medallion and a static replay site."
 dependencies = [
+    "geopandas>=1.2.1",
     "httpx>=0.29.0",
+    "pyarrow>=26.0.1",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
+    "pyproj>=3.8.0",
+    "shapely>=2.2.0",
     "typer>=0.29.4",
 ]
 
