@@ -1,3 +1,5 @@
+"""Checks that the project runs on the pinned interpreter."""
+
 import sys
 
 

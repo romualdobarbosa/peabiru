@@ -1,0 +1,48 @@
+# Pendências
+
+Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
+
+## Acesso e contas
+
+- [x] Cadastrar no DevPlace da SPTrans e criar o aplicativo Peabiru (2026-12-17)
+- [x] Criar o repositório no GitHub (2026-12-17)
+- [ ] Fazer o login da API Olho Vivo funcionar (token homologado, mas a API ainda responde `false`)
+- [ ] Achar os termos de uso da API Olho Vivo (não aparecem nas páginas do DevPlace)
+- [ ] Criar a conta do GCP com os créditos de avaliação e conferir custo e região na calculadora
+- [ ] Criar a conta no Grafana Cloud (plano grátis)
+- [ ] Criar a conta no Cloudflare Pages e decidir o domínio
+
+## Decisões
+
+- [x] Aprovar o mapa de módulos (2026-12-17)
+- [x] Decisões de arquitetura, registradas nos ADRs 0001 a 0016 (2026-12-17)
+- [x] Glossário (2026-12-17)
+- [x] Aprovar `SPEC-projeto`, `SPEC-coletor` e `SPEC-referencia-gis` (2026-12-17)
+- [ ] Escolher as cerca de 10 linhas de previsão (ADR 0007)
+- [ ] Escolher o dia da coleta de 24 h (dia útil, fora de 24, 25 e 31/12 e 1/1)
+
+## A medir na amostra
+
+- [ ] Cadência real da API e intervalo de polling final (ADR 0006)
+- [ ] Duração da sessão da API
+- [ ] Validar o casamento de `sl` 1/2 com `direction_id` 0/1 do GTFS (ADR 0011)
+- [ ] Calibrar os limites de quarentena (ADR 0013)
+
+## Planejamento
+
+- [ ] Plano e tarefas do `coletor`
+- [ ] Plano e tarefas do `referencia-gis`
+- [ ] Spec do `observabilidade`
+- [ ] Spec do `infra-gcp`
+- [ ] Spec da `silver`
+- [ ] Spec do `gold`
+- [ ] Spec da `orquestracao`
+- [ ] Spec do `replay-web` (com as referências visuais em `referencias/`)
+- [ ] Spec do `registro`
+
+## Textos e fechamento
+
+- [ ] Conferir o significado de Peabiru no Dicionário de Tupi Antigo (Eduardo Navarro) antes do README
+- [ ] Descrição do repositório no GitHub (passa pela `voz-romualdo`)
+- [ ] README em inglês, com TL;DR e a seção de números com a origem de cada um (passa pela `voz-romualdo`)
+- [ ] Mandar o `.md` do projeto pra `~/ai_sys/resume_studio/updates/`

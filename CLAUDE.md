@@ -5,6 +5,9 @@
 ## Onde está cada coisa
 
 - `docs/`: toda a documentação do projeto. Comece por `docs/README.md`, que explica a organização.
+- `docs/pendencias.md`: o que falta decidir e planejar. Ao concluir um item, marque `[x]` com a data no mesmo commit. Item novo que surgir entra na lista.
+- `docs/GLOSSARY.md`: vocabulário do domínio. Use esses termos em docs e os nomes em inglês dele no código.
+- `docs/adr/`: decisões já tomadas. Leia antes de propor algo que contrarie uma delas.
 - `docs/spec/capability-map.md`: módulos, dependências e ordem de construção. É o índice do que existe.
 - `tests/`: testes (pytest).
 - `referencias/`: imagens de referência visual pra UI. Fora do git, não versionar nem copiar pra outro lugar.
@@ -35,3 +38,4 @@ O 3.12 foi escolhido por ser a versão mais nova suportada com folga por toda a 
 - "Olho Vivo" é produto da SPTrans: pode citar como fonte, não como nome do projeto.
 - Texto público (README, textos do site) passa pela skill `voz-romualdo`.
 - Decisão de arquitetura vira ADR em `docs/adr/`.
+- Idiomas: código, tabelas, README e ADRs em inglês; spec e planos em português.

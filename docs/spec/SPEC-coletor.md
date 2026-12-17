@@ -1,0 +1,77 @@
+# Spec: coletor, V1
+
+Status: aprovado em 2026-12-17. Herda de `SPEC-projeto.md`.
+
+## Objetivo
+
+Capturar as posições de toda a frota durante uma coleta, sem perder snapshot e sem depender de alguém olhando. O coletor guarda no raw tudo o que a API mandou, deixa no bronze tudo o que a silver vai precisar, e emitir as métricas que provam como a coleta foi. Ele roda igual na máquina local (coletas de amostra) e na VM (coleta oficial de 24 h).
+
+## O que faz
+
+1. **Sessão**: autentica com `POST /Login/Autenticar?token=`. Se a API responder 401 ou o login voltar `false`, tenta de novo com backoff exponencial e conta a falha na métrica.
+2. **Polling**: chama `GET /Posicao` a cada `POLL_INTERVAL_S` (padrão 15). Só grava quando o `hr` muda (ADR 0006).
+3. **Raw e bronze** (ADR 0004):
+   - Raw, imutável e só com inserção:
+     - `raw_snapshots`: um documento por `hr` novo, com o corpo da API intacto, `hr`, horário de recebimento e id da coleta.
+     - `raw_predictions`: a cada 60 s, a resposta de `/Previsao/Linha` pras linhas em `PREDICTION_ROUTES` (ADR 0007).
+     - GTFS: baixa o zip ao iniciar a coleta e guarda em `data/raw/gtfs/<data>.zip` (ADR 0011).
+   - Bronze, derivado do raw na hora, com upsert pela chave natural:
+     - `readings`: uma leitura por (`vehicle_id`, `captured_at`), com ponto GeoJSON e índice `2dsphere`.
+     - `predictions`: uma previsão por (veículo, ponto de parada, momento da consulta).
+     - Metadados de linhagem em todo documento: id da coleta, id e `hr` do snapshot de origem, horário de recebimento e versão do schema.
+     - Mesma chave com conteúdo diferente é um conflito de leitura: entra na métrica `reading_conflicts_total` e no log, e o primeiro valor é mantido.
+   - `peabiru rebuild-bronze <run_id>` apaga e refaz o bronze de uma coleta só a partir do raw, usando o mesmo código da coleta.
+4. **Validação de schema**: cada snapshot passa por modelos pydantic. Se falhar, o raw é gravado mesmo assim, a leitura problemática não entra no bronze e a falha é contada com o motivo.
+5. **Redis** (ADR 0005): GEOADD da última posição de cada veículo e horário da última mudança de posição. Comando `peabiru near <lat> <lon> <radius_m>` via GEOSEARCH.
+6. **Métricas** (OTLP pro OTel Collector):
+
+   | Métrica | Tipo | O que mede |
+   |---|---|---|
+   | `api_request_duration_seconds` | histograma, por endpoint e status | latência da API |
+   | `api_requests_total` | contador, por endpoint e status | volume e erros |
+   | `api_login_total` | contador, por resultado | falha de login e de sessão |
+   | `snapshot_refresh_seconds` | histograma | cadência real (diferença entre `hr` novos) |
+   | `snapshot_unchanged_total` | contador | polls que vieram com o mesmo `hr` |
+   | `reading_capture_lag_seconds` | histograma | atraso entre `ta` e o recebimento |
+   | `snapshot_vehicles` | gauge | veículos por snapshot |
+   | `schema_errors_total` | contador, por motivo | falha de schema |
+   | `reading_conflicts_total` | contador | mesma chave com conteúdo diferente |
+   | `vehicles_active` / `vehicles_stopped` | gauge, lido do Redis | ônibus ativos e parados há mais de `STOPPED_AFTER_S` |
+
+7. **Encerramento**: `--duration` (ex.: `24h`) ou SIGTERM terminam a coleta de forma limpa. Se o processo reinicia, retoma com o mesmo id de coleta, e as chaves únicas evitam duplicata.
+8. **Export**: `peabiru export <collection_run_id> <destino>` gera JSONL comprimido de cada coleção mais o GTFS, num diretório local ou `gs://`. É o que roda antes do destroy da VM.
+
+## Comandos
+
+```
+docker compose up -d mongo redis otel-collector
+uv run peabiru collect --duration 2h          # amostra local
+uv run peabiru near -23.5505 -46.6333 500
+uv run peabiru export <run_id> data/export/
+uv run peabiru rebuild-bronze <run_id>
+```
+
+## Critérios de sucesso
+
+- [ ] Coleta local de 2 h termina sozinha, com raw e bronze preenchidos e o GTFS do dia salvo.
+- [ ] Nenhum `hr` repetido em `raw_snapshots`, e nenhuma chave natural repetida no bronze.
+- [ ] Toda leitura do bronze aponta pro snapshot do raw que a gerou, e todo veículo do raw está no bronze ou contado como falha de schema ou conflito.
+- [ ] `rebuild-bronze` rodado duas vezes produz coleções idênticas às gravadas durante a coleta.
+- [ ] Derrubar o Mongo ou a rede no meio da coleta não mata o coletor: ele registra o erro, tenta de novo e volta a gravar quando o serviço volta.
+- [ ] Sessão expirada (401) gera novo login automático, visível em `api_login_total`.
+- [ ] Todas as métricas da tabela aparecem no OTel Collector local.
+- [ ] `peabiru near` devolve ônibus reais durante uma coleta.
+- [ ] `peabiru export` gera arquivos que, reimportados, reproduzem as contagens das coleções.
+- [ ] O token não aparece em nenhum log, métrica, documento do Mongo ou fixture (teste automatizado verifica).
+- [ ] Testes de unidade cobrem: parse e validação do snapshot, decisão "hr mudou", upsert idempotente e detecção de conflito, retry de login, cálculo de atraso de captura e de cadência.
+
+## Testes
+
+- Unidade, com fixtures reais gravadas da API (`tests/fixtures/posicao_*.json`) e `httpx.MockTransport` simulando 401, `false`, timeout e JSON quebrado.
+- Integração (`-m integration`): coleta curta contra a API simulada, com Mongo e Redis reais, conferindo índices, chaves únicas e export e reimportação.
+
+## Perguntas em aberto
+
+- O login ainda é recusado. Sem ele, não há fixture real nem medição de cadência (ver `docs/pendencias.md`).
+- Quais são as cerca de 10 linhas de previsão (ADR 0007). O coletor aceita a lista por config, então isso não bloqueia o código.
+- A sessão da API dura quanto tempo? Vamos medir na amostra.
