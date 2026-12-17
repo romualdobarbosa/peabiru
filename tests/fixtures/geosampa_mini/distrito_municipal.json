@@ -37,7 +37,7 @@
    "properties": {
     "cd_distrito_municipal": 11,
     "nm_distrito_municipal": "OESTE NORTE",
-    "cd_subprefeitura": 1
+    "cd_identificador_subprefeitura": 1
    }
   },
   {
@@ -76,7 +76,7 @@
    "properties": {
     "cd_distrito_municipal": 12,
     "nm_distrito_municipal": "OESTE SUL",
-    "cd_subprefeitura": 1
+    "cd_identificador_subprefeitura": 1
    }
   },
   {
@@ -115,7 +115,7 @@
    "properties": {
     "cd_distrito_municipal": 21,
     "nm_distrito_municipal": "LESTE",
-    "cd_subprefeitura": 2
+    "cd_identificador_subprefeitura": 2
    }
   }
  ],

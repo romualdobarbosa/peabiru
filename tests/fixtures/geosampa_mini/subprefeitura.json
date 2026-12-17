@@ -35,7 +35,8 @@
    },
    "geometry_name": "ge_poligono",
    "properties": {
-    "cd_subprefeitura": 1,
+    "cd_identificador_subprefeitura": 1,
+    "cd_subprefeitura": "01",
     "nm_subprefeitura": "OESTE",
     "sg_subprefeitura": "OE"
    }
@@ -74,7 +75,8 @@
    },
    "geometry_name": "ge_poligono",
    "properties": {
-    "cd_subprefeitura": 2,
+    "cd_identificador_subprefeitura": 2,
+    "cd_subprefeitura": "02",
     "nm_subprefeitura": "LESTE",
     "sg_subprefeitura": "LE"
    }

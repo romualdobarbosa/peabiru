@@ -18,6 +18,7 @@ from peabiru.reference import geosampa
 from peabiru.reference import gtfs
 from peabiru.reference import headways
 from peabiru.reference import stops
+from peabiru.reference import validate
 
 REFERENCE_DIR = pathlib.Path("data/reference")
 
@@ -108,6 +109,15 @@ def rebuild_bronze(
     _not_implemented("rebuild-bronze")
 
 
+def _fail_on(failures: list[str]) -> None:
+    """Prints the failed checks and exits with code 1, if there are any."""
+    if failures:
+        typer.echo(f"{len(failures)} checks failed:", err=True)
+        for failure in failures:
+            typer.echo(f"  {failure}", err=True)
+        raise typer.Exit(code=1)
+
+
 def _iso_date(value: str | None) -> str | None:
     if value is None:
         return None
@@ -159,6 +169,7 @@ def reference_gtfs(
         typer.echo(f"{len(issues)} issues:")
         for issue in issues:
             typer.echo(f"  {issue}")
+    _fail_on(validate.check_gtfs_output(out_dir))
 
 
 @reference_app.command("geosampa")
@@ -182,3 +193,4 @@ def reference_geosampa(
         f"{result.subprefectures} subprefectures, "
         f"{result.districts} districts and the city boundary to {out_dir}."
     )
+    _fail_on(validate.check_geosampa_output(out_dir))

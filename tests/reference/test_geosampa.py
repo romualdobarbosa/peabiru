@@ -21,6 +21,7 @@ import typer.testing
 from peabiru import cli
 from peabiru.reference import geosampa
 from peabiru.reference import manifest
+from peabiru.reference import validate
 
 FIXTURE = pathlib.Path(__file__).parent.parent / "fixtures" / "geosampa_mini"
 DATE = dt.date(2026, 12, 17)
@@ -141,7 +142,7 @@ def test_build_writes_one_geoparquet_per_layer(built):
 def test_build_keeps_wfs_attributes(built):
     districts = gpd.read_parquet(built / "districts.parquet")
 
-    assert list(districts["cd_subprefeitura"]) == [1, 1, 2]
+    assert list(districts["cd_identificador_subprefeitura"]) == [1, 1, 2]
     assert list(districts["feature_id"]) == [
         "distrito_municipal.1",
         "distrito_municipal.2",
@@ -208,6 +209,8 @@ def test_build_twice_gives_same_bytes(tmp_path, wfs):
 
 def test_cli_reference_geosampa(tmp_path, wfs, monkeypatch):
     monkeypatch.setattr(geosampa, "DEFAULT_TRANSPORT", wfs.transport())
+    monkeypatch.setattr(validate, "EXPECTED_SUBPREFECTURES", 2)
+    monkeypatch.setattr(validate, "EXPECTED_DISTRICTS", 3)
 
     result = typer.testing.CliRunner().invoke(
         cli.app,

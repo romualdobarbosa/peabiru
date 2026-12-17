@@ -53,6 +53,12 @@ LAYERS = {
 }
 CITY_NAME = "São Paulo"
 
+# The subprefectures do not share edges exactly, so their union has thin
+# holes along the borders (234 on 2026-12-17, none wider than 0.51 m).
+# Holes narrower than this are filled; a wider one is kept, so the check
+# of the boundary catches it.
+BOUNDARY_GAP_MAX_WIDTH_M = 2.0
+
 # Transport used when ``build`` gets none; tests replace it with a mock.
 DEFAULT_TRANSPORT: httpx.BaseTransport | None = None
 
@@ -149,10 +155,26 @@ def fetch_layer(
     return gpd.GeoDataFrame.from_features(features, crs=CRS)
 
 
+def _is_gap(ring: shapely.LinearRing) -> bool:
+    """A hole is a gap when it vanishes under a half-width inward buffer."""
+    return shapely.Polygon(ring).buffer(-BOUNDARY_GAP_MAX_WIDTH_M / 2).is_empty
+
+
+def _fill_gaps(polygon: shapely.Polygon) -> shapely.Polygon:
+    holes = [ring for ring in polygon.interiors if not _is_gap(ring)]
+    return shapely.Polygon(polygon.exterior, holes)
+
+
 def city_boundary(subprefectures: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
-    """Dissolves the subprefectures into one polygon of the whole city."""
+    """Dissolves the subprefectures into one polygon of the whole city.
+
+    Holes narrower than ``BOUNDARY_GAP_MAX_WIDTH_M``, the gaps between
+    neighbouring subprefectures, are filled.
+    """
+    union = shapely.union_all(subprefectures.geometry.to_numpy())
+    parts = [_fill_gaps(part) for part in getattr(union, "geoms", [union])]
     geometry = shapely.normalize(
-        shapely.union_all(subprefectures.geometry.to_numpy())
+        parts[0] if len(parts) == 1 else shapely.MultiPolygon(parts)
     )
     return gpd.GeoDataFrame(
         {"name": [CITY_NAME]}, geometry=[geometry], crs=subprefectures.crs

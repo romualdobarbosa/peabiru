@@ -48,9 +48,9 @@ Arquivos: `src/peabiru/reference/geosampa.py`, `src/peabiru/cli.py`, `tests/refe
 
 ### - [ ] R5: Validações do spec e idempotência (S)
 
-- [ ] Checagens rodam no fim de cada comando: 32 subprefeituras, 96 distritos, cada distrito em exatamente uma subprefeitura, traçados sem comprimento zerado nem acima de 100 km.
-- [ ] Rodar duas vezes com a mesma entrada produz arquivos idênticos (teste).
-- [ ] Contagens reais registradas em `docs/evidencias/` com a data do download.
+- [x] Checagens rodam no fim de cada comando: 32 subprefeituras, 96 distritos, cada distrito em exatamente uma subprefeitura, traçados sem comprimento zerado nem acima de 100 km.
+- [x] Rodar duas vezes com a mesma entrada produz arquivos idênticos (teste).
+- [ ] Contagens reais registradas em `docs/evidencias/` com a data do download. (GeoSampa feito em 2026-12-17; falta o GTFS real)
 
 Arquivos: `src/peabiru/reference/validate.py`, `tests/reference/test_validate.py`, `docs/evidencias/referencia-<data>.md`. Depende de: R2, R3, R4.
 
