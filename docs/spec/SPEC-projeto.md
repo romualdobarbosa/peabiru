@@ -65,7 +65,7 @@ O módulo do mapa (em português) e a pasta de código (em inglês) se correspon
 Segue o [Google Python Style Guide](https://google.github.io/styleguide/pyguide.html), conferido pelo ruff (configuração em `pyproject.toml`):
 
 - Linha de 80 caracteres. `ruff format` cuida da formatação.
-- Importar módulos, não nomes: `import pydantic` e `pydantic.BaseModel`. Exceções do próprio guia: `typing` e `collections.abc`. O ruff barra `from` nas bibliotecas listadas em `banned-from`. Biblioteca nova entra nessa lista.
+- Importar módulos, não nomes: `import pydantic` e `pydantic.BaseModel`. Exceções do próprio guia: `typing` e `collections.abc`. Alguns módulos têm apelido fixo cobrado pelo ruff (ICN001): `import datetime as dt`, `import pandas as pd`, `import geopandas as gpd`. O ruff barra `from` nas bibliotecas listadas em `banned-from`. Biblioteca nova entra nessa lista.
 - Um import por linha, ordenados.
 - Docstring no formato Google (`Args:`, `Returns:`, `Raises:`) em todo módulo, classe e função pública. Testes estão dispensados.
 - Regras do pylint e de nomes via ruff (`PL`, `N`).
@@ -74,7 +74,7 @@ Segue o [Google Python Style Guide](https://google.github.io/styleguide/pyguide.
 ```python
 """Typed view of the SPTrans vehicle position payload."""
 
-import datetime
+import datetime as dt
 
 import pydantic
 
@@ -85,13 +85,13 @@ class Reading(pydantic.BaseModel):
     vehicle_id: str
     route: str
     direction: int
-    captured_at: datetime.datetime  # `ta`, UTC
+    captured_at: dt.datetime  # `ta`, UTC
     lon: float
     lat: float
 
 
 def capture_lag_seconds(
-    reading: Reading, received_at: datetime.datetime
+    reading: Reading, received_at: dt.datetime
 ) -> float:
     """Returns how long SPTrans took to deliver a reading.
 

@@ -20,7 +20,7 @@ Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 - [x] Glossário (2026-12-17)
 - [x] Aprovar `SPEC-projeto`, `SPEC-coletor` e `SPEC-referencia-gis` (2026-12-17)
 - [ ] Escolher as cerca de 10 linhas de previsão (ADR 0007)
-- [ ] Confirmar `STOPPED_AFTER_S` (o ADR 0005 diz só "N minutos"; padrão provisório 300 s na config)
+- [x] Confirmar `STOPPED_AFTER_S`: 300 s, padrão da config (2026-12-17)
 - [ ] Escolher o dia da coleta de 24 h (dia útil, fora de 24, 25 e 31/12 e 1/1)
 
 ## A medir na amostra
