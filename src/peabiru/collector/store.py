@@ -25,7 +25,7 @@ comparison, because the same reading repeated by a later snapshot is a
 duplicate, not a conflict.
 """
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 import copy
 import dataclasses
 import datetime as dt
@@ -55,22 +55,22 @@ _CONTENT_FIELDS = (
 
 
 @dataclasses.dataclass(frozen=True)
-class UpsertResult:
-    """What happened to a batch of readings.
+class UpsertResult[T]:
+    """What happened to a batch of bronze items (readings or predictions).
 
     Attributes:
-        inserted: Readings whose key was new and were written.
-        unchanged: Readings already stored with the same content (exact
+        inserted: Items whose key was new and were written.
+        unchanged: Items already stored with the same content (exact
             duplicates, usually the same position repeated by a later
             snapshot). Nothing was written.
-        conflicts: Readings whose key was already taken by different content,
+        conflicts: Items whose key was already taken by different content,
             in input order. They were not written; the first value stays.
             ``len(conflicts)`` feeds ``reading_conflicts_total``.
     """
 
     inserted: int
     unchanged: int
-    conflicts: list[models.Reading]
+    conflicts: list[T]
 
 
 def ensure_indexes(db: pymongo.database.Database) -> None:
@@ -206,12 +206,8 @@ def reading_document(reading: models.Reading) -> dict[str, Any]:
 
 def upsert_readings(
     db: pymongo.database.Database, readings: Iterable[models.Reading]
-) -> UpsertResult:
+) -> UpsertResult[models.Reading]:
     """Writes readings to bronze, first value wins, reporting conflicts.
-
-    All readings go in one unordered bulk write. Inside the batch, a key
-    seen twice is settled here, in input order, before going to Mongo, so
-    the result does not depend on the order Mongo applies the writes.
 
     Args:
         db: The database of the collector. ``ensure_indexes`` must have run.
@@ -223,20 +219,60 @@ def upsert_readings(
     Raises:
         pymongo.errors.PyMongoError: On any failure other than a conflict.
     """
+    return upsert_first_wins(
+        db,
+        READINGS,
+        readings,
+        to_document=reading_document,
+        content_filter=_content_filter,
+    )
+
+
+def upsert_first_wins[T](
+    db: pymongo.database.Database,
+    collection: str,
+    items: Iterable[T],
+    *,
+    to_document: Callable[[T], dict[str, Any]],
+    content_filter: Callable[[Mapping[str, Any]], dict[str, Any]],
+) -> UpsertResult[T]:
+    """Upserts bronze items by ``_id``, first value wins, reporting conflicts.
+
+    The strategy described in the module docstring, for any bronze
+    collection. All items go in one unordered bulk write. Inside the batch,
+    a key seen twice is settled here, in input order, before going to
+    Mongo, so the result does not depend on the order Mongo applies the
+    writes.
+
+    Args:
+        db: The database of the collector. Not touched for an empty batch.
+        collection: Name of the bronze collection.
+        items: Items of one batch.
+        to_document: Builds the document of an item, deterministic ``_id``
+            included.
+        content_filter: Filter that matches only a stored document with the
+            same ``_id`` and content as the given one (lineage left out).
+
+    Returns:
+        Counts of inserted and unchanged items, and the conflicting ones.
+
+    Raises:
+        pymongo.errors.PyMongoError: On any failure other than a conflict.
+    """
     first_by_id: dict[str, dict[str, Any]] = {}
-    to_write: list[tuple[int, models.Reading, dict[str, Any]]] = []
-    conflicts_at: dict[int, models.Reading] = {}
+    to_write: list[tuple[int, T, dict[str, Any]]] = []
+    conflicts_at: dict[int, T] = {}
     unchanged = 0
-    for position, reading in enumerate(readings):
-        document = reading_document(reading)
+    for position, item in enumerate(items):
+        document = to_document(item)
         first = first_by_id.get(document["_id"])
         if first is None:
             first_by_id[document["_id"]] = document
-            to_write.append((position, reading, document))
-        elif _content(first) == _content(document):
+            to_write.append((position, item, document))
+        elif content_filter(first) == content_filter(document):
             unchanged += 1
         else:
-            conflicts_at[position] = reading
+            conflicts_at[position] = item
 
     if not to_write:
         return UpsertResult(
@@ -246,13 +282,15 @@ def upsert_readings(
         )
 
     upserted, matched, rejected = _bulk_upsert(
-        db[READINGS], [document for _, _, document in to_write]
+        db[collection],
+        [document for _, _, document in to_write],
+        content_filter,
     )
     # Conflicts with stored documents are reported in input order too, so
     # they are merged with the in-batch ones by input position.
     for index in rejected:
-        position, reading, _ = to_write[index]
-        conflicts_at[position] = reading
+        position, item, _ = to_write[index]
+        conflicts_at[position] = item
     return UpsertResult(
         inserted=upserted,
         unchanged=unchanged + matched,
@@ -263,11 +301,12 @@ def upsert_readings(
 def _bulk_upsert(
     collection: pymongo.collection.Collection,
     documents: list[dict[str, Any]],
+    content_filter: Callable[[Mapping[str, Any]], dict[str, Any]],
 ) -> tuple[int, int, list[int]]:
     """Runs the upserts; returns upserted, matched and conflicting indexes."""
     operations = [
         pymongo.UpdateOne(
-            _content_filter(document), {"$setOnInsert": document}, upsert=True
+            content_filter(document), {"$setOnInsert": document}, upsert=True
         )
         for document in documents
     ]
@@ -283,14 +322,6 @@ def _bulk_upsert(
         rejected = sorted(e["index"] for e in details["writeErrors"])
         return details["nUpserted"], details["nMatched"], rejected
     return result.upserted_count, result.matched_count, []
-
-
-def _content(document: Mapping[str, Any]) -> tuple[Any, ...]:
-    """The part of a reading document that defines a conflict."""
-    return (
-        *(document[field] for field in _CONTENT_FIELDS),
-        document["location"]["coordinates"],
-    )
 
 
 def _content_filter(document: Mapping[str, Any]) -> dict[str, Any]:

@@ -1,4 +1,6 @@
-"""Client for the Olho Vivo API (SPTrans): login, session and ``/Posicao``.
+"""Client for the Olho Vivo API (SPTrans): login, session, ``/Posicao``.
+
+Also ``/Previsao/Linha`` (arrival predictions of one route direction).
 
 The API authenticates with ``POST /Login/Autenticar?token=...``, which
 answers ``true`` or ``false`` and sets a session cookie. Every later call
@@ -29,6 +31,7 @@ from peabiru import config
 BASE_URL = "https://api.olhovivo.sptrans.com.br/v2.1"
 LOGIN_PATH = "/Login/Autenticar"
 POSITIONS_PATH = "/Posicao"
+PREDICTIONS_PATH = "/Previsao/Linha"
 
 # A poll runs every 15 s by default; a call should give up well before that.
 REQUEST_TIMEOUT_S = 10.0
@@ -215,12 +218,49 @@ class OlhoVivoClient:
             InvalidResponseError: broken JSON, wrong shape or an unexpected
                 status.
         """
-        return self._with_retry(POSITIONS_PATH, self._try_positions)
+        return self._with_retry(
+            POSITIONS_PATH, lambda: self._try_get(POSITIONS_PATH)
+        )
+
+    def get_line_predictions(
+        self, route_code: int, *, retry_policy: RetryPolicy | None = None
+    ) -> dict[str, Any]:
+        """Fetches the arrival predictions of one route direction.
+
+        ``GET /Previsao/Linha?codigoLinha=<cl>``, on the same session and
+        with the same login and error handling as ``get_positions``.
+
+        Args:
+            route_code: Internal SPTrans code of the route direction
+                (``cl``), not the route sign.
+            retry_policy: Overrides the client's policy for this call.
+
+        Returns:
+            The response body as parsed JSON, untouched: ``{"hr": ...,
+            "ps": [...]}``.
+
+        Raises:
+            AuthenticationError: login kept failing.
+            ApiUnavailableError: 429, 5xx, timeouts or network errors
+                outlasted every retry.
+            InvalidResponseError: broken JSON, wrong shape or an unexpected
+                status.
+        """
+        return self._with_retry(
+            PREDICTIONS_PATH,
+            lambda: self._try_get(
+                PREDICTIONS_PATH, params={"codigoLinha": route_code}
+            ),
+            retry_policy,
+        )
 
     def _with_retry(
-        self, endpoint: str, attempt: Callable[[], dict[str, Any]]
+        self,
+        endpoint: str,
+        attempt: Callable[[], dict[str, Any]],
+        retry_policy: RetryPolicy | None = None,
     ) -> dict[str, Any]:
-        policy = self._retry_policy
+        policy = retry_policy or self._retry_policy
         failure: _RetryableError | None = None
         for attempt_number in range(1, policy.max_attempts + 1):
             try:
@@ -249,18 +289,19 @@ class OlhoVivoClient:
             raise AuthenticationError(message)
         raise ApiUnavailableError(message)
 
-    def _try_positions(self) -> dict[str, Any]:
+    def _try_get(
+        self, path: str, params: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
         if not self._logged_in:
             self._login()
-        response = self._send("GET", POSITIONS_PATH)
+        response = self._send("GET", path, params=params)
         if response.status_code == httpx.codes.UNAUTHORIZED:
             self._logged_in = False
             raise _RetryableError(_Failure.AUTH, "session rejected (401)")
-        body = _parse_json(POSITIONS_PATH, response)
+        body = _parse_json(path, response)
         if not isinstance(body, dict):
             raise InvalidResponseError(
-                f"{POSITIONS_PATH} answered {type(body).__name__},"
-                " expected a JSON object"
+                f"{path} answered {type(body).__name__}, expected a JSON object"
             )
         return body
 

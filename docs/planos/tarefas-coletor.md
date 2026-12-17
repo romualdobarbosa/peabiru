@@ -80,11 +80,11 @@ Arquivos: `src/peabiru/collector/live.py`, `src/peabiru/cli.py`, `tests/collecto
 
 Arquivos: `src/peabiru/collector/telemetry.py`, `docker/otel-collector.yaml`, `compose.yaml`, `tests/collector/test_telemetry.py`. Depende de: C5.
 
-### - [ ] C8: Previsões (M)
+### - [x] C8: Previsões (M)
 
-- [ ] A cada 60 s, `/Previsao/Linha` para cada linha em `PREDICTION_ROUTES` vai pro `raw_predictions`.
-- [ ] O bronze `predictions` tem uma previsão por veículo, ponto de parada e momento da consulta, com upsert idempotente.
-- [ ] Lista vazia na config desliga as previsões sem erro.
+- [x] A cada 60 s, `/Previsao/Linha` para cada linha em `PREDICTION_ROUTES` vai pro `raw_predictions`.
+- [x] O bronze `predictions` tem uma previsão por veículo, ponto de parada e momento da consulta, com upsert idempotente.
+- [x] Lista vazia na config desliga as previsões sem erro.
 
 Arquivos: `src/peabiru/collector/predictions.py`, `src/peabiru/collector/loop.py`, `tests/collector/test_predictions.py`, `tests/fixtures/previsao_sintetico.json`. Depende de: C5.
 

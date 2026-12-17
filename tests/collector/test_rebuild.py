@@ -13,6 +13,7 @@ from collector import fake_api
 from peabiru import cli
 from peabiru.collector import api
 from peabiru.collector import loop
+from peabiru.collector import predictions
 from peabiru.collector import rebuild
 from peabiru.collector import store
 
@@ -60,15 +61,29 @@ def _collect(
     duration: dt.timedelta = dt.timedelta(minutes=2),
     start: dt.datetime = START,
 ) -> None:
-    """Runs a simulated collection into ``db``, as ``peabiru collect`` does."""
+    """Runs a simulated collection into ``db``, as ``peabiru collect`` does.
+
+    Predictions of ``8000-10`` (one direction in the fixture) are collected
+    too: a round at the start and one a minute later.
+    """
     clock = fake_api.FakeClock(start)
-    olho_vivo = fake_api.FakeApi(ScriptedPositions(clock))
+    olho_vivo = fake_api.FakeApi(
+        ScriptedPositions(clock), fake_api.AdvancingPredictions(clock)
+    )
     olho_vivo.on_request = lambda request: clock.advance(REQUEST_S)
     with api.OlhoVivoClient(
         pydantic.SecretStr(FAKE_TOKEN),
         transport=httpx.MockTransport(olho_vivo),
         sleep=clock.sleep,
     ) as client:
+        poller = predictions.Poller(
+            client,
+            predictions.MongoSink(db),
+            routes=[fake_api.PREDICTIONS_ROUTE],
+            collection_run_id=run_id,
+            now=clock.now,
+            monotonic=clock.monotonic,
+        )
         loop.Collector(
             client,
             loop.MongoSink(db),
@@ -77,6 +92,7 @@ def _collect(
             now=clock.now,
             monotonic=clock.monotonic,
             sleep=clock.sleep,
+            prediction_poller=poller,
         ).run(duration)
 
 
@@ -87,6 +103,15 @@ def _bronze(db: pymongo.database.Database) -> list[dict[str, Any]]:
 
 def _raw(db: pymongo.database.Database) -> list[dict[str, Any]]:
     return list(db[store.RAW_SNAPSHOTS].find().sort("_id", 1))
+
+
+def _predictions(db: pymongo.database.Database) -> list[dict[str, Any]]:
+    """Every bronze prediction, sorted by ``_id``, lineage included."""
+    return list(db[predictions.PREDICTIONS].find().sort("_id", 1))
+
+
+def _raw_predictions(db: pymongo.database.Database) -> list[dict[str, Any]]:
+    return list(db[predictions.RAW_PREDICTIONS].find().sort("_id", 1))
 
 
 @pytest.mark.integration
@@ -110,6 +135,39 @@ def test_rebuild_twice_gives_the_bronze_written_during_collection(mongo_db):
 
 
 @pytest.mark.integration
+def test_rebuild_twice_gives_the_predictions_written_during_collection(
+    mongo_db,
+):
+    _collect(mongo_db)
+    collected = _predictions(mongo_db)
+    raw_before = _raw_predictions(mongo_db)
+    assert len(raw_before) == 2
+    assert len(collected) > 0
+
+    first = rebuild.rebuild_bronze(mongo_db, RUN_ID)
+    after_first = _predictions(mongo_db)
+    second = rebuild.rebuild_bronze(mongo_db, RUN_ID)
+
+    assert after_first == collected
+    assert _predictions(mongo_db) == collected
+    assert first == second
+    assert _raw_predictions(mongo_db) == raw_before
+
+
+@pytest.mark.integration
+def test_rebuild_rebuilds_lost_predictions(mongo_db):
+    _collect(mongo_db)
+    collected = _predictions(mongo_db)
+    mongo_db[predictions.PREDICTIONS].drop()
+
+    result = rebuild.rebuild_bronze(mongo_db, RUN_ID)
+
+    assert _predictions(mongo_db) == collected
+    assert result.predictions_deleted == 0
+    assert result.predictions_inserted == len(collected)
+
+
+@pytest.mark.integration
 def test_rebuild_reports_what_it_did(mongo_db):
     _collect(mongo_db)
     collected = len(_bronze(mongo_db))
@@ -124,6 +182,13 @@ def test_rebuild_reports_what_it_did(mongo_db):
     assert result.schema_failures == 2
     assert result.conflicts == 1
     assert result.readings_unchanged == 0
+    # Two prediction rounds, three predictions in each.
+    assert result.raw_predictions == 2
+    assert result.predictions_deleted == 6
+    assert result.predictions_inserted == 6
+    assert result.predictions_unchanged == 0
+    assert result.prediction_schema_failures == 0
+    assert result.prediction_conflicts == 0
 
 
 @pytest.mark.integration
@@ -164,12 +229,18 @@ def test_rebuild_touches_only_its_own_run(mongo_db):
         .sort("_id", 1)
     )
     collected = _bronze(mongo_db)
+    collected_predictions = _predictions(mongo_db)
     mongo_db[store.READINGS].delete_many({"lineage.collection_run_id": "run-a"})
+    mongo_db[predictions.PREDICTIONS].delete_many(
+        {"lineage.collection_run_id": "run-a"}
+    )
 
     result = rebuild.rebuild_bronze(mongo_db, "run-a")
 
     assert _bronze(mongo_db) == collected
+    assert _predictions(mongo_db) == collected_predictions
     assert result.readings_deleted == 0
+    assert result.predictions_deleted == 0
     assert (
         list(
             mongo_db[store.READINGS]

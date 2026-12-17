@@ -35,9 +35,12 @@ shares keys with it is collecting: in the window between the delete and the
 replay, the other run could write the reading first. Do not rebuild a run
 while a run of the neighbouring day is collecting.
 
-The bronze ``predictions`` collection (arrival predictions, task C8) does
-not exist yet. When it does, its rebuild goes in ``rebuild_bronze``, next to
-the readings, reading its own raw.
+Bronze predictions are rebuilt the same way, after the readings: the
+run's ``predictions`` are deleted (by ``lineage.collection_run_id``), and
+its ``raw_predictions`` replayed in ``received_at`` order through
+``predictions.explode_answer`` and ``predictions.upsert_predictions``, one
+batch per answer, as ``predictions.MongoSink.save`` does. The ownership
+rule above holds for them too: a prediction ``_id`` has no run in it.
 """
 
 from collections.abc import Iterator
@@ -52,6 +55,7 @@ import pymongo.database
 from peabiru import config
 from peabiru.collector import explode
 from peabiru.collector import loop
+from peabiru.collector import predictions
 from peabiru.collector import store
 
 logger = logging.getLogger(__name__)
@@ -90,6 +94,16 @@ class RebuildResult:
             validation.
         conflicts: Readings whose key was taken by different content. The
             first value stayed.
+        raw_predictions: Raw prediction answers read and replayed.
+        predictions_deleted: Predictions of the run deleted before the
+            replay.
+        predictions_inserted: Predictions written to bronze.
+        predictions_unchanged: Predictions already stored with the same
+            content.
+        prediction_schema_failures: Vehicles, stops or answers left out of
+            bronze predictions by validation.
+        prediction_conflicts: Predictions whose key was taken by different
+            content. The first value stayed.
     """
 
     raw_snapshots: int
@@ -98,6 +112,12 @@ class RebuildResult:
     readings_unchanged: int
     schema_failures: int
     conflicts: int
+    raw_predictions: int = 0
+    predictions_deleted: int = 0
+    predictions_inserted: int = 0
+    predictions_unchanged: int = 0
+    prediction_schema_failures: int = 0
+    prediction_conflicts: int = 0
 
 
 def rebuild_bronze(
@@ -151,8 +171,6 @@ def rebuild_bronze(
         failures += len(result.failures)
         conflicts += len(written.conflicts)
 
-    # Bronze predictions (C8) will be rebuilt here, from their own raw.
-
     return RebuildResult(
         raw_snapshots=snapshots,
         readings_deleted=deleted,
@@ -160,7 +178,50 @@ def rebuild_bronze(
         readings_unchanged=unchanged,
         schema_failures=failures,
         conflicts=conflicts,
+        **_rebuild_predictions(db, collection_run_id),
     )
+
+
+def _rebuild_predictions(
+    db: pymongo.database.Database, collection_run_id: str
+) -> dict[str, int]:
+    """Deletes the run's bronze predictions and replays its raw answers.
+
+    Returns:
+        The prediction fields of ``RebuildResult``.
+    """
+    predictions.ensure_indexes(db)
+    deleted = (
+        db[predictions.PREDICTIONS]
+        .delete_many({"lineage.collection_run_id": collection_run_id})
+        .deleted_count
+    )
+    answers = inserted = unchanged = failures = conflicts = 0
+    for document in db[predictions.RAW_PREDICTIONS].find(
+        {"collection_run_id": collection_run_id},
+        sort=[("received_at", pymongo.ASCENDING), ("_id", pymongo.ASCENDING)],
+    ):
+        result = predictions.explode_answer(document)
+        written = predictions.upsert_predictions(db, result.predictions)
+        answers += 1
+        inserted += written.inserted
+        unchanged += written.unchanged
+        failures += len(result.failures)
+        conflicts += len(written.conflicts)
+    logger.info(
+        "collection run %s: deleted %d predictions, replayed %d answers",
+        collection_run_id,
+        deleted,
+        answers,
+    )
+    return {
+        "raw_predictions": answers,
+        "predictions_deleted": deleted,
+        "predictions_inserted": inserted,
+        "predictions_unchanged": unchanged,
+        "prediction_schema_failures": failures,
+        "prediction_conflicts": conflicts,
+    }
 
 
 def rebuild(settings: config.Settings, collection_run_id: str) -> RebuildResult:

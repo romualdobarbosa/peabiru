@@ -23,7 +23,11 @@ SIGINT through ``signal_handlers``), always after the current cycle ends.
 Restarting with the same collection run id goes on where it stopped: the
 last ``hr`` comes from Mongo, not from memory.
 
-Later capabilities (Redis, metrics, predictions, the day's GTFS) plug in at
+Arrival predictions (``predictions.Poller``) run at the end of a cycle,
+only while there is time left before the next poll, so they never delay
+the positions.
+
+Later capabilities (metrics, the day's GTFS) plug in at
 ``Collector.run_cycle``, which returns a ``CycleOutcome`` with what the
 cycle did, and at ``collect``, which builds the pieces.
 """
@@ -52,6 +56,7 @@ from peabiru.collector import api
 from peabiru.collector import explode
 from peabiru.collector import live
 from peabiru.collector import models
+from peabiru.collector import predictions
 from peabiru.collector import store
 from peabiru.collector import telemetry
 
@@ -230,6 +235,7 @@ class CycleOutcome:
         readings_inserted: Readings written to bronze in this cycle.
         schema_failures: Schema failures in the polled body.
         conflicts: Reading conflicts found while saving.
+        predictions_stored: ``/Previsao/Linha`` answers stored in raw.
         error: ``<exception type>: <message>`` of the last error, or None.
     """
 
@@ -241,6 +247,7 @@ class CycleOutcome:
     readings_inserted: int = 0
     schema_failures: int = 0
     conflicts: int = 0
+    predictions_stored: int = 0
     error: str | None = None
 
 
@@ -266,6 +273,7 @@ class Collector:
         sleep: Callable[[float], None] | None = None,
         live: Live | None = None,
         metrics: telemetry.CollectorMetrics | None = None,
+        prediction_poller: predictions.Poller | None = None,
     ) -> None:
         """Builds the collector. Nothing runs until ``run`` or ``run_cycle``.
 
@@ -281,6 +289,8 @@ class Collector:
             live: Where each new snapshot's positions go. None skips it.
             metrics: Where snapshots and cycles are recorded. None records
                 nothing.
+            prediction_poller: Runs the prediction rounds after each poll,
+                within the time left in the cycle. None skips them.
         """
         self._client = client
         self._sink = sink
@@ -295,6 +305,7 @@ class Collector:
         self._last_hr: str | None = None
         self._live = live
         self._metrics = metrics or telemetry.noop_metrics()
+        self._predictions = prediction_poller
 
     @property
     def stop_requested(self) -> bool:
@@ -358,6 +369,7 @@ class Collector:
         Returns:
             What the cycle did.
         """
+        cycle_start = self._monotonic()
         if not self._ready:
             try:
                 self._prepare()
@@ -381,6 +393,8 @@ class Collector:
             logger.error("poll failed, retrying next cycle: %s", error)
         else:
             received_at = self._now()
+            if self._predictions is not None:
+                self._predictions.learn(body)
             hr = body.get("hr")
             if explode.hr_changed(hr, self._last_hr):
                 new_hr = True
@@ -390,6 +404,13 @@ class Collector:
                 logger.debug("hr %s unchanged, nothing to store", hr)
 
         stored, inserted, conflicts, save_error = self._flush()
+        predictions_stored = (
+            0
+            if self._predictions is None
+            else self._predictions.poll(
+                cycle_start, cycle_start + self._interval_s
+            )
+        )
         outcome = CycleOutcome(
             polled=True,
             hr=hr,
@@ -399,6 +420,7 @@ class Collector:
             readings_inserted=inserted,
             schema_failures=schema_failures,
             conflicts=conflicts,
+            predictions_stored=predictions_stored,
             error=save_error or error,
         )
         self._metrics.record_cycle(outcome)
@@ -563,7 +585,7 @@ def collect(
 
     Args:
         settings: Collector settings (token, interval, Mongo, Redis and
-            OTLP endpoint).
+            OTLP endpoint and prediction routes).
         collection_run_id: Id of the collection run.
         duration: How long to collect. None runs until SIGTERM or SIGINT.
 
@@ -600,6 +622,17 @@ def collect(
             with api.OlhoVivoClient.from_settings(
                 settings, transport=transport
             ) as client:
+                poller = predictions.Poller(
+                    client,
+                    predictions.MongoSink(db),
+                    routes=settings.prediction_routes,
+                    collection_run_id=collection_run_id,
+                    now=lambda: dt.datetime.now(dt.UTC),
+                    monotonic=time.monotonic,
+                    reserve_s=min(
+                        api.REQUEST_TIMEOUT_S, settings.poll_interval_s / 2
+                    ),
+                )
                 collector = Collector(
                     client,
                     MongoSink(db),
@@ -607,6 +640,7 @@ def collect(
                     interval_s=settings.poll_interval_s,
                     live=positions,
                     metrics=metrics,
+                    prediction_poller=poller if poller.enabled else None,
                 )
                 with signal_handlers(collector):
                     return collector.run(duration)
