@@ -6,13 +6,13 @@ Verificação padrão de toda tarefa: `uv run pytest -m "not integration"`, `uv 
 
 ## Fase 1: caminho mínimo
 
-### - [ ] C1: Esqueleto do pacote, config e CLI (S)
+### - [x] C1: Esqueleto do pacote, config e CLI (S)
 
 Cria `src/peabiru/` como pacote instalável, a config lida do ambiente e o comando `peabiru` com subcomandos vazios.
 
-- [ ] `uv run peabiru --help` lista `collect`, `near`, `export` e `rebuild-bronze`.
-- [ ] A config lê `SPTRANS_TOKEN`, `POLL_INTERVAL_S`, `MONGO_URI`, `REDIS_URL`, `PREDICTION_ROUTES` e `STOPPED_AFTER_S` do `.env`, com valores padrão onde o spec define.
-- [ ] O `repr` da config não mostra o token (teste).
+- [x] `uv run peabiru --help` lista `collect`, `near`, `export` e `rebuild-bronze`.
+- [x] A config lê `SPTRANS_TOKEN`, `POLL_INTERVAL_S`, `MONGO_URI`, `REDIS_URL`, `PREDICTION_ROUTES` e `STOPPED_AFTER_S` do `.env`, com valores padrão onde o spec define.
+- [x] O `repr` da config não mostra o token (teste).
 
 Arquivos: `pyproject.toml`, `src/peabiru/__init__.py`, `src/peabiru/cli.py`, `src/peabiru/config.py`, `tests/test_config.py`. Depende de: nada.
 

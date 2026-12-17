@@ -2,7 +2,19 @@
 name = "peabiru"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
-dependencies = []
+description = "São Paulo buses on a map: 24 h collection, GIS medallion and a static replay site."
+dependencies = [
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+    "typer>=0.29.4",
+]
+
+[project.scripts]
+peabiru = "peabiru.cli:app"
+
+[build-system]
+requires = ["uv_build>=0.11.24,<0.12.0"]
+build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
@@ -42,7 +54,8 @@ single-line-exclusions = ["typing", "collections.abc"]
 [tool.ruff.lint.flake8-import-conventions]
 # Google style: import modules, not names. Enforced for these libraries.
 banned-from = [
-    "pydantic", "httpx", "pymongo", "redis", "typer", "geopandas",
+    "pydantic", "pydantic_settings", "httpx", "pymongo", "redis", "typer",
+    "geopandas",
     "shapely", "pyproj", "pyarrow", "duckdb", "opentelemetry",
 ]
 
@@ -52,3 +65,6 @@ banned-from = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
+markers = [
+    "integration: needs real Mongo and Redis via docker compose",
+]
