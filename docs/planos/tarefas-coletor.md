@@ -110,9 +110,9 @@ Arquivos: `src/peabiru/collector/rebuild.py`, `src/peabiru/cli.py`, `tests/colle
 
 Arquivos: `src/peabiru/collector/export.py`, `src/peabiru/cli.py`, `tests/collector/test_export.py`. Depende de: C10.
 
-### - [ ] C12: Teste de vazamento do token (XS)
+### - [x] C12: Teste de vazamento do token (XS)
 
-- [ ] Depois de uma coleta simulada, o valor do token não aparece em logs capturados, métricas, documentos do Mongo, export nem `tests/fixtures/`.
+- [x] Depois de uma coleta simulada, o valor do token não aparece em logs capturados, métricas, documentos do Mongo, export nem `tests/fixtures/`.
 
 Arquivos: `tests/collector/test_token_leak.py`. Depende de: C5 (ampliar conforme C7, C8 e C11 entram).
 
