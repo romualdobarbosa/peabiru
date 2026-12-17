@@ -52,10 +52,32 @@ O comando rodou duas vezes no mesmo dia, em diretórios diferentes. `corridors.p
 
 ## GTFS
 
-Pendente. O GTFS real da SPTrans ainda não foi baixado: o download exige login no site de desenvolvedores. Nenhuma contagem de traçados, linhas-sentido, pontos de parada ou intervalos planejados foi medida até aqui. Quando o zip for baixado, o comando é:
+Zip baixado em 2026-12-17 do site de desenvolvedores da SPTrans (exige login), salvo em `data/raw/gtfs/2026-12-17.zip` (14,2 MB, 10 arquivos).
+
+Comando:
 
 ```
-uv run peabiru reference gtfs data/raw/gtfs/<data>.zip
+uv run peabiru reference gtfs data/raw/gtfs/2026-12-17.zip
 ```
 
-e as contagens entram aqui com a data do download.
+Rodou em 2 min 50 s, código de saída 0 (nenhuma checagem falhou). Saída:
+
+```
+Wrote 2246 shapes and 2246 route directions to data/reference.
+Wrote 98431 stops.
+Wrote 40237 scheduled headways.
+2 issues:
+  stop 18987 (sequence 1) of route direction CPTM L12/0 is 4086.7 m from shape 17856, over the 50.0 m limit
+  stop 18987 (sequence 13) of route direction CPTM L12/1 is 4086.7 m from shape 17857, over the 50.0 m limit
+```
+
+| Arquivo | Linhas | CRS |
+|---|---|---|
+| `shapes.parquet` | 2246 | EPSG:31983 |
+| `route_directions.parquet` | 2246 | sem geometria |
+| `stops.parquet` | 98431 | EPSG:31983 |
+| `scheduled_headways.parquet` | 40237 | sem geometria |
+
+As contagens vêm do `feature_count` do `manifest.json` gravado pelo comando. Comprimento dos traçados, lido do `shapes.parquet` com `geopandas.read_parquet`: mínimo 772,4 m, máximo 57.009,3 m (dentro do limite de 100 km da checagem).
+
+As duas exceções são o mesmo ponto de parada da linha 12 da CPTM (trem, não ônibus), a 4,1 km do traçado nos dois sentidos.
