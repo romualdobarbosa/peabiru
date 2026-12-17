@@ -95,10 +95,10 @@ Arquivos: `src/peabiru/collector/predictions.py`, `src/peabiru/collector/loop.py
 
 Arquivos: `src/peabiru/collector/gtfs.py`, `tests/collector/test_gtfs.py`. Depende de: C5.
 
-### - [ ] C10: `rebuild-bronze` (S)
+### - [x] C10: `rebuild-bronze` (S)
 
-- [ ] Apaga e refaz o bronze de uma coleta só a partir do raw, com o mesmo código usado na coleta.
-- [ ] Rodar duas vezes produz coleções idênticas às gravadas durante a coleta (teste de integração).
+- [x] Apaga e refaz o bronze de uma coleta só a partir do raw, com o mesmo código usado na coleta.
+- [x] Rodar duas vezes produz coleções idênticas às gravadas durante a coleta (teste de integração).
 
 Arquivos: `src/peabiru/collector/rebuild.py`, `src/peabiru/cli.py`, `tests/collector/test_rebuild.py`. Depende de: C5.
 

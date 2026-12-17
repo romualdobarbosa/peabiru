@@ -14,6 +14,7 @@ import typer
 
 from peabiru import config
 from peabiru.collector import loop
+from peabiru.collector import rebuild
 from peabiru.reference import geosampa
 from peabiru.reference import gtfs
 from peabiru.reference import headways
@@ -106,7 +107,24 @@ def rebuild_bronze(
     collection_run_id: Annotated[str, typer.Argument(help="Collection run.")],
 ) -> None:
     """Drops and rebuilds the bronze of one collection run from the raw."""
-    _not_implemented("rebuild-bronze")
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
+    try:
+        result = rebuild.rebuild(config.Settings(), collection_run_id)
+    except rebuild.NoRawSnapshotsError as error:
+        typer.echo(f"peabiru rebuild-bronze: {error}.", err=True)
+        raise typer.Exit(code=1) from error
+    typer.echo(
+        f"Rebuilt bronze of collection run {collection_run_id}:\n"
+        f"  {result.raw_snapshots} raw snapshots read\n"
+        f"  {result.readings_deleted} readings deleted\n"
+        f"  {result.readings_inserted} readings written\n"
+        f"  {result.readings_unchanged} readings unchanged\n"
+        f"  {result.schema_failures} schema failures\n"
+        f"  {result.conflicts} conflicts (first value kept)"
+    )
 
 
 def _fail_on(failures: list[str]) -> None:

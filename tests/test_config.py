@@ -127,7 +127,7 @@ def test_cli_help_lists_subcommands():
 
 
 def test_cli_stub_exits_with_message():
-    result = typer.testing.CliRunner().invoke(cli.app, ["rebuild-bronze", "x"])
+    result = typer.testing.CliRunner().invoke(cli.app, ["export", "x", "out"])
 
     assert result.exit_code == 1
     assert "not implemented" in result.output
