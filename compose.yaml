@@ -9,6 +9,12 @@ services:
       - "127.0.0.1:27017:27017"
     volumes:
       - mongo-data:/data/db
+    # MongoDB keeps a file open per collection and index; the Docker
+    # default of 1024 runs out (production notes recommend 64000).
+    ulimits:
+      nofile:
+        soft: 64000
+        hard: 64000
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
       interval: 5s
