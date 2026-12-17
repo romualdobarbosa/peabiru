@@ -17,3 +17,6 @@ htmlcov/
 
 # Dados locais
 /data/
+
+# Worktrees dos subagentes do Claude Code
+.claude/worktrees/

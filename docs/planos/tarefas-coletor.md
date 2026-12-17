@@ -26,13 +26,13 @@ Login, manutenção da sessão por cookie e `GET /Posicao`, com retry e backoff.
 
 Arquivos: `src/peabiru/collector/api.py`, `tests/collector/test_api.py`, `tests/fixtures/posicao_sintetico.json`. Depende de: C1.
 
-### - [ ] C3: Modelos do snapshot e explosão em leituras (S)
+### - [x] C3: Modelos do snapshot e explosão em leituras (S)
 
 Modelos pydantic da resposta de `/Posicao` e uma função pura que transforma um snapshot em leituras com metadados de linhagem.
 
-- [ ] Uma leitura por veículo, com `vehicle_id`, `route` (`lt-tl`), `direction`, `captured_at` (UTC), ponto GeoJSON e linhagem (id da coleta, `hr`, id do snapshot, recebimento, versão do schema).
-- [ ] Veículo com campo inválido vira falha de schema com motivo e não derruba os outros.
-- [ ] Função que decide se o `hr` mudou em relação ao último gravado.
+- [x] Uma leitura por veículo, com `vehicle_id`, `route` (`lt-tl`), `direction`, `captured_at` (UTC), ponto GeoJSON e linhagem (id da coleta, `hr`, id do snapshot, recebimento, versão do schema).
+- [x] Veículo com campo inválido vira falha de schema com motivo e não derruba os outros.
+- [x] Função que decide se o `hr` mudou em relação ao último gravado.
 
 Arquivos: `src/peabiru/collector/models.py`, `src/peabiru/collector/explode.py`, `tests/collector/test_explode.py`. Depende de: C1.
 
