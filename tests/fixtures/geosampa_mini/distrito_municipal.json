@@ -1,0 +1,132 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "distrito_municipal.1",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        330000,
+        7390000
+       ],
+       [
+        331000,
+        7390000
+       ],
+       [
+        331000,
+        7392000
+       ],
+       [
+        330000,
+        7392000
+       ],
+       [
+        330000,
+        7390000
+       ]
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "ge_poligono",
+   "properties": {
+    "cd_distrito_municipal": 11,
+    "nm_distrito_municipal": "OESTE NORTE",
+    "cd_subprefeitura": 1
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "distrito_municipal.2",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        331000,
+        7390000
+       ],
+       [
+        332000,
+        7390000
+       ],
+       [
+        332000,
+        7392000
+       ],
+       [
+        331000,
+        7392000
+       ],
+       [
+        331000,
+        7390000
+       ]
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "ge_poligono",
+   "properties": {
+    "cd_distrito_municipal": 12,
+    "nm_distrito_municipal": "OESTE SUL",
+    "cd_subprefeitura": 1
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "distrito_municipal.3",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        332000,
+        7390000
+       ],
+       [
+        334000,
+        7390000
+       ],
+       [
+        334000,
+        7392000
+       ],
+       [
+        332000,
+        7392000
+       ],
+       [
+        332000,
+        7390000
+       ]
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "ge_poligono",
+   "properties": {
+    "cd_distrito_municipal": 21,
+    "nm_distrito_municipal": "LESTE",
+    "cd_subprefeitura": 2
+   }
+  }
+ ],
+ "totalFeatures": 3,
+ "numberMatched": 3,
+ "numberReturned": 3,
+ "timeStamp": "2026-12-17T12:00:00.000Z",
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::31983"
+  }
+ }
+}

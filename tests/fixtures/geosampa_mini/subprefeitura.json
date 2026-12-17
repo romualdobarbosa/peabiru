@@ -1,0 +1,93 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "subprefeitura.1",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        330000,
+        7390000
+       ],
+       [
+        332000,
+        7390000
+       ],
+       [
+        332000,
+        7392000
+       ],
+       [
+        330000,
+        7392000
+       ],
+       [
+        330000,
+        7390000
+       ]
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "ge_poligono",
+   "properties": {
+    "cd_subprefeitura": 1,
+    "nm_subprefeitura": "OESTE",
+    "sg_subprefeitura": "OE"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "subprefeitura.2",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        332000,
+        7390000
+       ],
+       [
+        334000,
+        7390000
+       ],
+       [
+        334000,
+        7392000
+       ],
+       [
+        332000,
+        7392000
+       ],
+       [
+        332000,
+        7390000
+       ]
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "ge_poligono",
+   "properties": {
+    "cd_subprefeitura": 2,
+    "nm_subprefeitura": "LESTE",
+    "sg_subprefeitura": "LE"
+   }
+  }
+ ],
+ "totalFeatures": 2,
+ "numberMatched": 2,
+ "numberReturned": 2,
+ "timeStamp": "2026-12-17T12:00:00.000Z",
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::31983"
+  }
+ }
+}

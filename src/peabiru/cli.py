@@ -11,6 +11,7 @@ from typing import Annotated, NoReturn
 
 import typer
 
+from peabiru.reference import geosampa
 from peabiru.reference import gtfs
 from peabiru.reference import headways
 from peabiru.reference import stops
@@ -125,3 +126,26 @@ def reference_gtfs(
         typer.echo(f"{len(issues)} issues:")
         for issue in issues:
             typer.echo(f"  {issue}")
+
+
+@reference_app.command("geosampa")
+def reference_geosampa(
+    out_dir: Annotated[
+        pathlib.Path, typer.Option(help="Where to write the files.")
+    ] = REFERENCE_DIR,
+    date: Annotated[
+        str | None,
+        typer.Option(
+            help="Download date to record (YYYY-MM-DD). Defaults to today.",
+            callback=_iso_date,
+        ),
+    ] = None,
+) -> None:
+    """Downloads corridors, subprefectures and districts from GeoSampa."""
+    download_date = dt.date.fromisoformat(date) if date else dt.date.today()
+    result = geosampa.build(out_dir, download_date=download_date)
+    typer.echo(
+        f"Wrote {result.corridors} corridors, "
+        f"{result.subprefectures} subprefectures, "
+        f"{result.districts} districts and the city boundary to {out_dir}."
+    )

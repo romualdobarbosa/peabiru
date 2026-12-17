@@ -38,11 +38,11 @@ Arquivos: `src/peabiru/reference/headways.py`, `tests/reference/test_headways.py
 
 ## Fase 2: GeoSampa e validação
 
-### - [ ] R4: Camadas do GeoSampa e limite do município (M)
+### - [x] R4: Camadas do GeoSampa e limite do município (M)
 
-- [ ] `peabiru reference geosampa` baixa `corredor_onibus`, `subprefeitura` e `distrito_municipal` pelo WFS e grava um GeoParquet por camada.
-- [ ] `city_boundary.parquet` sai da dissolução das subprefeituras.
-- [ ] Testes com GeoJSON pequeno no formato do WFS. Licença CC BY-SA 4.0 registrada no manifesto.
+- [x] `peabiru reference geosampa` baixa `corredor_onibus`, `subprefeitura` e `distrito_municipal` pelo WFS e grava um GeoParquet por camada.
+- [x] `city_boundary.parquet` sai da dissolução das subprefeituras.
+- [x] Testes com GeoJSON pequeno no formato do WFS. Licença CC BY-SA 4.0 registrada no manifesto.
 
 Arquivos: `src/peabiru/reference/geosampa.py`, `src/peabiru/cli.py`, `tests/reference/test_geosampa.py`, `tests/fixtures/geosampa_mini/`. Depende de: C1, R1 (manifesto).
 

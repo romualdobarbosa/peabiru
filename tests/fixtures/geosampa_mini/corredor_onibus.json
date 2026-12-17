@@ -1,0 +1,63 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "corredor_onibus.1",
+   "geometry": {
+    "type": "MultiLineString",
+    "coordinates": [
+     [
+      [
+       330500,
+       7391000
+      ],
+      [
+       333500,
+       7391000
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "ge_linha",
+   "properties": {
+    "nm_corredor": "CORREDOR LESTE-OESTE",
+    "qt_extensao_metros": 3000.0
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "corredor_onibus.2",
+   "geometry": {
+    "type": "MultiLineString",
+    "coordinates": [
+     [
+      [
+       333000,
+       7390000
+      ],
+      [
+       333000,
+       7392000
+      ]
+     ]
+    ]
+   },
+   "geometry_name": "ge_linha",
+   "properties": {
+    "nm_corredor": "CORREDOR NORTE-SUL",
+    "qt_extensao_metros": 2000.0
+   }
+  }
+ ],
+ "totalFeatures": 2,
+ "numberMatched": 2,
+ "numberReturned": 2,
+ "timeStamp": "2026-12-17T12:00:00.000Z",
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::31983"
+  }
+ }
+}
