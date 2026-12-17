@@ -6,11 +6,14 @@ reference data commands under ``peabiru reference``, are added with
 """
 
 import datetime as dt
+import logging
 import pathlib
 from typing import Annotated, NoReturn
 
 import typer
 
+from peabiru import config
+from peabiru.collector import loop
 from peabiru.reference import geosampa
 from peabiru.reference import gtfs
 from peabiru.reference import headways
@@ -34,15 +37,45 @@ def _not_implemented(command: str) -> NoReturn:
     raise typer.Exit(code=1)
 
 
+def _duration(value: str | None) -> dt.timedelta | None:
+    if value is None:
+        return None
+    try:
+        return loop.parse_duration(value)
+    except ValueError as error:
+        raise typer.BadParameter(str(error)) from error
+
+
 @app.command()
 def collect(
     duration: Annotated[
+        dt.timedelta | None,
+        typer.Option(
+            help="How long to collect, e.g. 24h, 2h, 1m, 90s or 1h30m. "
+            "Without it, runs until SIGTERM or Ctrl+C.",
+            parser=_duration,
+            metavar="DURATION",
+        ),
+    ] = None,
+    run_id: Annotated[
         str | None,
-        typer.Option(help="How long to collect, e.g. 2h or 24h."),
+        typer.Option(
+            help="Collection run id. Defaults to today's date in São Paulo "
+            "(YYYY-MM-DD). Reuse it to resume a run after a restart.",
+        ),
     ] = None,
 ) -> None:
-    """Polls the Olho Vivo API and writes raw, bronze and Redis."""
-    _not_implemented("collect")
+    """Polls the Olho Vivo API and writes raw and bronze to Mongo."""
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
+    settings = config.Settings()
+    loop.collect(
+        settings,
+        collection_run_id=run_id or loop.default_run_id(),
+        duration=duration,
+    )
 
 
 # Coordinates in São Paulo are negative, so "-23.5" must parse as a value.

@@ -1,78 +1,24 @@
 """Tests for the Olho Vivo API client, against httpx.MockTransport."""
 
-from collections.abc import Callable
-import json
 import logging
-import pathlib
 
 import httpx
 import pydantic
 import pytest
 
+from collector import fake_api as fake_api_module
 from peabiru import config
 from peabiru.collector import api
 
 FAKE_TOKEN = "fake-token-0123456789abcdef"
-SESSION_COOKIE = "apiCredentials"
-FIXTURE = (
-    pathlib.Path(__file__).parent.parent / "fixtures" / "posicao_sintetico.json"
-)
-
-Handler = Callable[[httpx.Request], httpx.Response]
+SESSION_COOKIE = fake_api_module.SESSION_COOKIE
+FakeApi = fake_api_module.FakeApi
+Handler = fake_api_module.Handler
 
 
 @pytest.fixture
 def positions_body() -> dict:
-    return json.loads(FIXTURE.read_text(encoding="utf-8"))
-
-
-class FakeApi:
-    """Scripted Olho Vivo API.
-
-    Each endpoint pops its next response from a queue; when the queue runs
-    dry, it falls back to the happy path. Every request is recorded.
-    """
-
-    def __init__(self, positions_body: dict) -> None:
-        self.positions_body = positions_body
-        self.requests: list[httpx.Request] = []
-        self.login_script: list[Handler] = []
-        self.positions_script: list[Handler] = []
-        self.session = 0
-
-    def login_ok(self, request: httpx.Request) -> httpx.Response:
-        self.session += 1
-        return httpx.Response(
-            200,
-            json=True,
-            headers={"set-cookie": f"{SESSION_COOKIE}=s{self.session}; Path=/"},
-        )
-
-    def positions_ok(self, request: httpx.Request) -> httpx.Response:
-        if request.headers.get("cookie") != f"{SESSION_COOKIE}=s{self.session}":
-            return httpx.Response(401, json={"Message": "denied"})
-        return httpx.Response(200, json=self.positions_body)
-
-    def __call__(self, request: httpx.Request) -> httpx.Response:
-        self.requests.append(request)
-        if request.url.path.endswith("/Login/Autenticar"):
-            assert request.method == "POST"
-            handler = (
-                self.login_script.pop(0) if self.login_script else self.login_ok
-            )
-        elif request.url.path.endswith("/Posicao"):
-            assert request.method == "GET"
-            handler = (
-                self.positions_script.pop(0)
-                if self.positions_script
-                else self.positions_ok
-            )
-        else:
-            return httpx.Response(404)
-        return handler(request)
-
-    def count(self, path_suffix: str) -> int:
-        return sum(1 for r in self.requests if r.url.path.endswith(path_suffix))
+    return fake_api_module.fixture_body()
 
 
 def respond(status: int, **kwargs) -> Handler:

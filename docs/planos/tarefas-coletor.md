@@ -46,20 +46,20 @@ Gravação do raw (só inserção) e do bronze (upsert pela chave natural), com 
 
 Arquivos: `compose.yaml`, `src/peabiru/collector/store.py`, `tests/collector/test_store.py`, `tests/conftest.py`. Depende de: C3.
 
-### - [ ] C5: Loop de coleta (M)
+### - [x] C5: Loop de coleta (M)
 
 `peabiru collect` junta cliente, explosão e armazenamento num loop com intervalo, duração e encerramento limpo.
 
-- [ ] Contra uma API simulada com `hr` avançando, uma coleta de 1 min grava só os `hr` novos no raw e as leituras no bronze.
-- [ ] SIGTERM ou fim do `--duration` encerra depois de terminar o ciclo corrente. Reiniciar com o mesmo `--run-id` continua sem duplicar.
-- [ ] Mongo fora do ar durante o ciclo gera erro registrado e nova tentativa, sem derrubar o processo.
+- [x] Contra uma API simulada com `hr` avançando, uma coleta de 1 min grava só os `hr` novos no raw e as leituras no bronze.
+- [x] SIGTERM ou fim do `--duration` encerra depois de terminar o ciclo corrente. Reiniciar com o mesmo `--run-id` continua sem duplicar.
+- [x] Mongo fora do ar durante o ciclo gera erro registrado e nova tentativa, sem derrubar o processo.
 
 Arquivos: `src/peabiru/collector/loop.py`, `src/peabiru/cli.py`, `tests/collector/fake_api.py`, `tests/collector/test_loop.py`. Depende de: C2, C4.
 
 ### Checkpoint 1
 
-- [ ] Coleta de ponta a ponta contra a API simulada, com raw e bronze corretos.
-- [ ] Todos os testes passando.
+- [x] Coleta de ponta a ponta contra a API simulada, com raw e bronze corretos.
+- [x] Todos os testes passando.
 - [ ] Revisão com o Romualdo antes de seguir.
 
 ## Fase 2: capacidades (dependem só da C5; qualquer ordem)

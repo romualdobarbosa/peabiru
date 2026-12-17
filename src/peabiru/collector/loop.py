@@ -1,0 +1,548 @@
+"""The collection loop: poll ``/Posicao``, store new snapshots, repeat.
+
+Every ``POLL_INTERVAL_S`` seconds a cycle polls the API and, when ``hr``
+changed (ADR 0006), stores the body in raw and its readings in bronze
+(ADR 0004). A cycle measures its own time and sleeps the rest of the
+interval.
+
+Nothing that goes wrong inside a cycle stops the loop:
+
+- API errors (``api.OlhoVivoError``) are logged; the next cycle polls again.
+- Mongo errors are logged and the snapshot stays in a pending queue, saved
+  in order at the start of the next cycles, so a Mongo outage loses no
+  ``hr`` as long as the queue holds (``MAX_PENDING`` snapshots, one hour at
+  15 s). Saving the same snapshot twice is harmless: raw and bronze dedup
+  on their unique keys.
+- Indexes are created and the last stored ``hr`` is read from Mongo before
+  the first poll. Until that works, cycles only retry it.
+
+The loop ends when the duration runs out or a stop is requested (SIGTERM or
+SIGINT through ``signal_handlers``), always after the current cycle ends.
+Restarting with the same collection run id goes on where it stopped: the
+last ``hr`` comes from Mongo, not from memory.
+
+Later capabilities (Redis, metrics, predictions, the day's GTFS) plug in at
+``Collector.run_cycle``, which returns a ``CycleOutcome`` with what the
+cycle did, and at ``collect``, which builds the pieces.
+"""
+
+import collections
+from collections.abc import Callable, Iterator, Mapping, Sequence
+import contextlib
+import dataclasses
+import datetime as dt
+import logging
+import re
+import signal
+import threading
+import time
+import types
+from typing import Any, Protocol
+
+import pymongo
+import pymongo.database
+import pymongo.errors
+
+from peabiru import config
+from peabiru.collector import api
+from peabiru.collector import explode
+from peabiru.collector import models
+from peabiru.collector import store
+
+DEFAULT_DATABASE = "peabiru"
+"""Database used when ``MONGO_URI`` names none."""
+
+MAX_PENDING = 240
+"""Snapshots kept while Mongo is down: one hour at the default 15 s."""
+
+MONGO_TIMEOUT_MS = 5000
+"""How long a Mongo call waits for a server before failing the cycle."""
+
+_DURATION = re.compile(r"(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?")
+
+logger = logging.getLogger(__name__)
+
+
+def parse_duration(text: str) -> dt.timedelta:
+    """Parses a duration such as ``24h``, ``2h``, ``1m``, ``90s`` or ``1h30m``.
+
+    Args:
+        text: Hours, minutes and seconds, in that order, each optional.
+            Case and surrounding spaces are ignored.
+
+    Returns:
+        The duration.
+
+    Raises:
+        ValueError: If the text is not a positive duration in that format.
+    """
+    match = _DURATION.fullmatch(text.strip().lower())
+    if match is None or not any(match.groups()):
+        raise ValueError(f"invalid duration {text!r}, use e.g. 24h, 1m or 90s")
+    hours, minutes, seconds = (int(part or 0) for part in match.groups())
+    duration = dt.timedelta(hours=hours, minutes=minutes, seconds=seconds)
+    if not duration:
+        raise ValueError(f"duration must be positive, got {text!r}")
+    return duration
+
+
+def default_run_id(now: dt.datetime | None = None) -> str:
+    """The default collection run id: the São Paulo date, ``YYYY-MM-DD``.
+
+    Args:
+        now: Current time, aware. Defaults to the system clock.
+
+    Returns:
+        The local date of ``now``, e.g. ``2026-12-17``.
+    """
+    now = now or dt.datetime.now(dt.UTC)
+    return now.astimezone(explode.SAO_PAULO).date().isoformat()
+
+
+@dataclasses.dataclass(frozen=True)
+class SaveResult:
+    """What saving one snapshot did.
+
+    Attributes:
+        raw_inserted: False when raw already had the snapshot (a retry or a
+            restart); the stored copy was not touched.
+        readings: What happened to its readings in bronze.
+    """
+
+    raw_inserted: bool
+    readings: store.UpsertResult
+
+
+class Sink(Protocol):
+    """Where snapshots go. ``MongoSink`` in the collector, fakes in tests."""
+
+    def prepare(self) -> None:
+        """Gets storage ready (indexes). Called until it succeeds."""
+
+    def last_hr(self, collection_run_id: str) -> str | None:
+        """``hr`` of the last snapshot stored in the run, or None."""
+
+    def save(
+        self,
+        body: Mapping[str, Any],
+        readings: Sequence[models.Reading],
+        *,
+        collection_run_id: str,
+        received_at: dt.datetime,
+    ) -> SaveResult:
+        """Stores the body in raw and the readings in bronze."""
+
+
+class MongoSink:
+    """Raw and bronze in MongoDB, through ``store``."""
+
+    def __init__(self, db: pymongo.database.Database) -> None:
+        """Wraps the collector database.
+
+        Args:
+            db: The database of the collector.
+        """
+        self._db = db
+
+    def prepare(self) -> None:
+        """Creates the indexes of raw and bronze."""
+        store.ensure_indexes(self._db)
+
+    def last_hr(self, collection_run_id: str) -> str | None:
+        """Reads the ``hr`` of the run's last snapshot from raw.
+
+        Args:
+            collection_run_id: Id of the collection run.
+
+        Returns:
+            The ``hr`` of the snapshot received last in the run, or None if
+            the run has none yet.
+        """
+        document = self._db[store.RAW_SNAPSHOTS].find_one(
+            {"collection_run_id": collection_run_id},
+            projection={"hr": True},
+            sort=[("received_at", pymongo.DESCENDING)],
+        )
+        return None if document is None else document["hr"]
+
+    def save(
+        self,
+        body: Mapping[str, Any],
+        readings: Sequence[models.Reading],
+        *,
+        collection_run_id: str,
+        received_at: dt.datetime,
+    ) -> SaveResult:
+        """Inserts the raw snapshot, then upserts its readings.
+
+        Raw goes first, so every reading in bronze has its snapshot in raw.
+
+        Args:
+            body: The ``/Posicao`` body, as received.
+            readings: The readings exploded from it.
+            collection_run_id: Id of the collection run.
+            received_at: When the body was received. Aware.
+
+        Returns:
+            What was written.
+
+        Raises:
+            pymongo.errors.PyMongoError: If Mongo fails.
+        """
+        raw_inserted = store.insert_raw_snapshot(
+            self._db,
+            body,
+            collection_run_id=collection_run_id,
+            received_at=received_at,
+        )
+        return SaveResult(
+            raw_inserted=raw_inserted,
+            readings=store.upsert_readings(self._db, readings),
+        )
+
+
+@dataclasses.dataclass(frozen=True)
+class CycleOutcome:
+    """What one cycle did.
+
+    Attributes:
+        polled: Whether the API was called. False while storage is not
+            ready.
+        hr: ``hr`` of the polled body, or None if the poll failed.
+        new_hr: Whether that ``hr`` was new and the body went to the queue.
+        stored: Snapshots saved in this cycle (new or retried).
+        pending: Snapshots still waiting for Mongo after the cycle.
+        readings_inserted: Readings written to bronze in this cycle.
+        schema_failures: Schema failures in the polled body.
+        conflicts: Reading conflicts found while saving.
+        error: ``<exception type>: <message>`` of the last error, or None.
+    """
+
+    polled: bool = False
+    hr: str | None = None
+    new_hr: bool = False
+    stored: int = 0
+    pending: int = 0
+    readings_inserted: int = 0
+    schema_failures: int = 0
+    conflicts: int = 0
+    error: str | None = None
+
+
+@dataclasses.dataclass
+class _Pending:
+    body: dict[str, Any]
+    readings: list[models.Reading]
+    received_at: dt.datetime
+
+
+class Collector:
+    """Runs the collection cycles of one collection run."""
+
+    def __init__(  # noqa: PLR0913 (all but two are keyword-only)
+        self,
+        client: api.OlhoVivoClient,
+        sink: Sink,
+        *,
+        collection_run_id: str,
+        interval_s: float,
+        now: Callable[[], dt.datetime] | None = None,
+        monotonic: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] | None = None,
+    ) -> None:
+        """Builds the collector. Nothing runs until ``run`` or ``run_cycle``.
+
+        Args:
+            client: Olho Vivo API client.
+            sink: Where snapshots are stored.
+            collection_run_id: Id of the collection run.
+            interval_s: Seconds from the start of one cycle to the next.
+            now: Wall clock, aware; gives each body its reception time.
+            monotonic: Clock that measures cycles and the duration.
+            sleep: Waits between cycles. By default the wait ends early
+                when a stop is requested.
+        """
+        self._client = client
+        self._sink = sink
+        self._run_id = collection_run_id
+        self._interval_s = interval_s
+        self._now = now or (lambda: dt.datetime.now(dt.UTC))
+        self._monotonic = monotonic
+        self._stop = threading.Event()
+        self._sleep = sleep or self._stop.wait
+        self._pending: collections.deque[_Pending] = collections.deque()
+        self._ready = False
+        self._last_hr: str | None = None
+
+    @property
+    def stop_requested(self) -> bool:
+        """Whether a stop was requested."""
+        return self._stop.is_set()
+
+    def request_stop(self) -> None:
+        """Asks the loop to end once the current cycle is done."""
+        self._stop.set()
+
+    def run(self, duration: dt.timedelta | None = None) -> int:
+        """Runs cycles until the duration ends or a stop is requested.
+
+        Args:
+            duration: How long to collect. None runs until a stop request.
+
+        Returns:
+            How many cycles ran.
+        """
+        started = self._monotonic()
+        deadline = (
+            None if duration is None else started + duration.total_seconds()
+        )
+        logger.info(
+            "collection run %s started, interval %s s, duration %s",
+            self._run_id,
+            self._interval_s,
+            duration or "until stopped",
+        )
+        cycles = 0
+        while not self.stop_requested and (
+            deadline is None or self._monotonic() < deadline
+        ):
+            cycle_start = self._monotonic()
+            self.run_cycle()
+            cycles += 1
+            if self.stop_requested:
+                break
+            wake_at = cycle_start + self._interval_s
+            if deadline is not None:
+                wake_at = min(wake_at, deadline)
+            wait_s = wake_at - self._monotonic()
+            if wait_s > 0:
+                self._sleep(wait_s)
+        logger.info(
+            "collection run %s ended after %d cycles (%s), %d snapshots"
+            " still pending",
+            self._run_id,
+            cycles,
+            "stop requested" if self.stop_requested else "duration reached",
+            len(self._pending),
+        )
+        return cycles
+
+    def run_cycle(self) -> CycleOutcome:
+        """Runs one cycle: poll, queue a new ``hr``, save what is queued.
+
+        Never raises for API or Mongo errors; they are logged and reported
+        in the outcome.
+
+        Returns:
+            What the cycle did.
+        """
+        if not self._ready:
+            try:
+                self._prepare()
+            except pymongo.errors.PyMongoError as error:
+                logger.error(
+                    "storage not ready, retrying next cycle: %s",
+                    _describe(error),
+                )
+                return CycleOutcome(
+                    pending=len(self._pending), error=_describe(error)
+                )
+
+        error: str | None = None
+        hr: str | None = None
+        new_hr = False
+        schema_failures = 0
+        try:
+            body = self._client.get_positions()
+        except api.OlhoVivoError as poll_error:
+            error = _describe(poll_error)
+            logger.error("poll failed, retrying next cycle: %s", error)
+        else:
+            received_at = self._now()
+            hr = body.get("hr")
+            if explode.hr_changed(hr, self._last_hr):
+                new_hr = True
+                schema_failures = self._enqueue(body, received_at)
+                self._last_hr = hr
+            else:
+                logger.debug("hr %s unchanged, nothing to store", hr)
+
+        stored, inserted, conflicts, save_error = self._flush()
+        return CycleOutcome(
+            polled=True,
+            hr=hr,
+            new_hr=new_hr,
+            stored=stored,
+            pending=len(self._pending),
+            readings_inserted=inserted,
+            schema_failures=schema_failures,
+            conflicts=conflicts,
+            error=save_error or error,
+        )
+
+    def _prepare(self) -> None:
+        self._sink.prepare()
+        self._last_hr = self._sink.last_hr(self._run_id)
+        self._ready = True
+        if self._last_hr is None:
+            logger.info("collection run %s has no snapshot yet", self._run_id)
+        else:
+            logger.info(
+                "resuming collection run %s after hr %s",
+                self._run_id,
+                self._last_hr,
+            )
+
+    def _enqueue(self, body: dict[str, Any], received_at: dt.datetime) -> int:
+        """Explodes the body and queues it; returns its schema failures."""
+        result = explode.explode(
+            body, collection_run_id=self._run_id, received_at=received_at
+        )
+        if result.failures:
+            reasons = collections.Counter(f.reason for f in result.failures)
+            logger.warning(
+                "hr %s: %d schema failures left out of bronze: %s",
+                body.get("hr"),
+                len(result.failures),
+                dict(reasons),
+            )
+        if len(self._pending) >= MAX_PENDING:
+            dropped = self._pending.popleft()
+            logger.error(
+                "pending queue full, dropping snapshot hr %s received at %s",
+                dropped.body.get("hr"),
+                dropped.received_at.isoformat(),
+            )
+        self._pending.append(_Pending(body, result.readings, received_at))
+        return len(result.failures)
+
+    def _flush(self) -> tuple[int, int, int, str | None]:
+        """Saves queued snapshots in order, stopping at the first failure.
+
+        Returns:
+            Snapshots saved, readings inserted, conflicts, and the error
+            that stopped the flush (or None).
+        """
+        stored = inserted = conflicts = 0
+        while self._pending:
+            item = self._pending[0]
+            try:
+                result = self._sink.save(
+                    item.body,
+                    item.readings,
+                    collection_run_id=self._run_id,
+                    received_at=item.received_at,
+                )
+            except pymongo.errors.PyMongoError as error:
+                logger.error(
+                    "saving hr %s failed, %d snapshots pending, retrying"
+                    " next cycle: %s",
+                    item.body.get("hr"),
+                    len(self._pending),
+                    _describe(error),
+                )
+                return stored, inserted, conflicts, _describe(error)
+            self._pending.popleft()
+            stored += 1
+            inserted += result.readings.inserted
+            conflicts += len(result.readings.conflicts)
+            for reading in result.readings.conflicts:
+                logger.warning(
+                    "reading conflict, first value kept: vehicle %s at %s",
+                    reading.vehicle_id,
+                    reading.captured_at.isoformat(),
+                )
+            logger.info(
+                "stored hr %s: %d readings new, %d unchanged%s",
+                item.body.get("hr"),
+                result.readings.inserted,
+                result.readings.unchanged,
+                "" if result.raw_inserted else " (raw already stored)",
+            )
+        return stored, inserted, conflicts, None
+
+
+def _describe(error: BaseException) -> str:
+    return f"{type(error).__name__}: {error}"
+
+
+def stop_handler(
+    collector: Collector,
+) -> Callable[[int, types.FrameType | None], None]:
+    """Builds a signal handler that asks the collector to stop.
+
+    Args:
+        collector: The collector to stop.
+
+    Returns:
+        A handler for ``signal.signal``.
+    """
+
+    def handle(signum: int, frame: types.FrameType | None) -> None:
+        logger.info(
+            "%s received, stopping after the current cycle",
+            signal.Signals(signum).name,
+        )
+        collector.request_stop()
+
+    return handle
+
+
+@contextlib.contextmanager
+def signal_handlers(collector: Collector) -> Iterator[None]:
+    """Stops the collector on SIGTERM and SIGINT while inside the block.
+
+    The previous handlers come back on exit. Only works in the main thread.
+
+    Args:
+        collector: The collector to stop.
+
+    Yields:
+        Nothing.
+    """
+    handler = stop_handler(collector)
+    previous = {
+        signum: signal.signal(signum, handler)
+        for signum in (signal.SIGTERM, signal.SIGINT)
+    }
+    try:
+        yield
+    finally:
+        for signum, old in previous.items():
+            signal.signal(signum, old)
+
+
+def collect(
+    settings: config.Settings,
+    *,
+    collection_run_id: str,
+    duration: dt.timedelta | None,
+) -> int:
+    """Runs a collection with real API and Mongo, until done or stopped.
+
+    Args:
+        settings: Collector settings (token, interval, Mongo URI).
+        collection_run_id: Id of the collection run.
+        duration: How long to collect. None runs until SIGTERM or SIGINT.
+
+    Returns:
+        How many cycles ran.
+    """
+    mongo: pymongo.MongoClient = pymongo.MongoClient(
+        settings.mongo_uri,
+        tz_aware=True,
+        serverSelectionTimeoutMS=MONGO_TIMEOUT_MS,
+    )
+    try:
+        db = mongo.get_default_database(DEFAULT_DATABASE)
+        with api.OlhoVivoClient.from_settings(settings) as client:
+            collector = Collector(
+                client,
+                MongoSink(db),
+                collection_run_id=collection_run_id,
+                interval_s=settings.poll_interval_s,
+            )
+            with signal_handlers(collector):
+                return collector.run(duration)
+    finally:
+        mongo.close()

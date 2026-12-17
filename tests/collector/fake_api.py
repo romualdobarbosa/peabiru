@@ -1,0 +1,154 @@
+"""Simulated Olho Vivo API and clock, shared by the collector tests.
+
+``FakeApi`` is an ``httpx.MockTransport`` handler with state: a session
+cookie, scripted responses per endpoint and, through ``AdvancingPositions``,
+an ``hr`` that moves with a ``FakeClock``. Wrap it with
+``httpx.MockTransport(fake_api)``.
+"""
+
+from collections.abc import Callable
+import copy
+import datetime as dt
+import json
+import pathlib
+from typing import Any
+
+import httpx
+
+from peabiru.collector import explode
+
+SESSION_COOKIE = "apiCredentials"
+FIXTURE = (
+    pathlib.Path(__file__).parent.parent / "fixtures" / "posicao_sintetico.json"
+)
+
+Handler = Callable[[httpx.Request], httpx.Response]
+Body = dict[str, Any]
+
+
+def fixture_body() -> Body:
+    """The synthetic ``/Posicao`` body from ``tests/fixtures``."""
+    return json.loads(FIXTURE.read_text(encoding="utf-8"))
+
+
+class FakeClock:
+    """Simulated time: ``sleep`` advances it, nothing really waits.
+
+    Attributes:
+        start: Wall clock time at monotonic zero. Aware.
+        elapsed_s: Seconds since ``start``.
+        sleeps: Every wait asked for, in order.
+    """
+
+    def __init__(self, start: dt.datetime) -> None:
+        self.start = start
+        self.elapsed_s = 0.0
+        self.sleeps: list[float] = []
+
+    def now(self) -> dt.datetime:
+        """Current wall clock time, aware."""
+        return self.start + dt.timedelta(seconds=self.elapsed_s)
+
+    def monotonic(self) -> float:
+        """Seconds since the clock started."""
+        return self.elapsed_s
+
+    def sleep(self, seconds: float) -> None:
+        """Records the wait and moves time forward."""
+        self.sleeps.append(seconds)
+        self.advance(seconds)
+
+    def advance(self, seconds: float) -> None:
+        """Moves time forward without recording a wait."""
+        self.elapsed_s += seconds
+
+
+class AdvancingPositions:
+    """``/Posicao`` bodies whose ``hr`` follows a clock, as the real API.
+
+    ``hr`` is the clock's minute in São Paulo time. Every vehicle's ``ta`` is
+    a few seconds before that minute ends, so each new ``hr`` brings new
+    readings and a repeated ``hr`` brings the same ones.
+    """
+
+    def __init__(self, clock: FakeClock, base: Body | None = None) -> None:
+        self.clock = clock
+        self.base = base if base is not None else fixture_body()
+
+    def __call__(self) -> Body:
+        """Builds the body the API would answer now."""
+        local = self.clock.now().astimezone(explode.SAO_PAULO)
+        minute = local.replace(second=0, microsecond=0)
+        body = copy.deepcopy(self.base)
+        body["hr"] = f"{minute:%H:%M}"
+        for line in body["l"]:
+            for index, vehicle in enumerate(line["vs"]):
+                captured = minute - dt.timedelta(seconds=index + 1)
+                vehicle["ta"] = captured.astimezone(dt.UTC).strftime(
+                    "%Y-%m-%dT%H:%M:%SZ"
+                )
+        return body
+
+
+class FakeApi:
+    """Scripted Olho Vivo API.
+
+    Each endpoint pops its next response from a queue; when the queue runs
+    dry, it falls back to the happy path. Every request is recorded.
+
+    Attributes:
+        positions_body: Body of a successful ``/Posicao``, or a callable that
+            builds it on each call (e.g. ``AdvancingPositions``).
+        on_request: Called with every request before it is answered; tests
+            use it to spend simulated time or to fire a stop signal mid-call.
+    """
+
+    def __init__(self, positions_body: Body | Callable[[], Body]) -> None:
+        self.positions_body = positions_body
+        self.requests: list[httpx.Request] = []
+        self.login_script: list[Handler] = []
+        self.positions_script: list[Handler] = []
+        self.on_request: Callable[[httpx.Request], None] | None = None
+        self.session = 0
+
+    def current_body(self) -> Body:
+        """The body a successful ``/Posicao`` answers right now."""
+        if callable(self.positions_body):
+            return self.positions_body()
+        return self.positions_body
+
+    def login_ok(self, request: httpx.Request) -> httpx.Response:
+        self.session += 1
+        return httpx.Response(
+            200,
+            json=True,
+            headers={"set-cookie": f"{SESSION_COOKIE}=s{self.session}; Path=/"},
+        )
+
+    def positions_ok(self, request: httpx.Request) -> httpx.Response:
+        if request.headers.get("cookie") != f"{SESSION_COOKIE}=s{self.session}":
+            return httpx.Response(401, json={"Message": "denied"})
+        return httpx.Response(200, json=self.current_body())
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        if self.on_request is not None:
+            self.on_request(request)
+        if request.url.path.endswith("/Login/Autenticar"):
+            assert request.method == "POST"
+            handler = (
+                self.login_script.pop(0) if self.login_script else self.login_ok
+            )
+        elif request.url.path.endswith("/Posicao"):
+            assert request.method == "GET"
+            handler = (
+                self.positions_script.pop(0)
+                if self.positions_script
+                else self.positions_ok
+            )
+        else:
+            return httpx.Response(404)
+        return handler(request)
+
+    def count(self, path_suffix: str) -> int:
+        return sum(1 for r in self.requests if r.url.path.endswith(path_suffix))
