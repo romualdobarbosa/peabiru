@@ -16,11 +16,11 @@ Lê o zip do GTFS e grava `route_directions.parquet` e `shapes.parquet` em EPSG:
 
 Arquivos: `src/peabiru/reference/gtfs.py`, `src/peabiru/reference/manifest.py`, `src/peabiru/cli.py`, `tests/reference/test_gtfs.py`, `tests/fixtures/gtfs_mini/`. Depende de: C1 (esqueleto e CLI).
 
-### - [ ] R2: Pontos de parada com distância na rota (M)
+### - [x] R2: Pontos de parada com distância na rota (M)
 
-- [ ] `stops.parquet` com cada ponto em cada linha-sentido, sequência e distância na rota.
-- [ ] A distância cresce em toda linha-sentido, inclusive na circular do mini GTFS.
-- [ ] Pontos a mais de `STOP_SNAP_MAX_M` do traçado são listados na saída do comando, não escondidos.
+- [x] `stops.parquet` com cada ponto em cada linha-sentido, sequência e distância na rota.
+- [x] A distância cresce em toda linha-sentido, inclusive na circular do mini GTFS.
+- [x] Pontos a mais de `STOP_SNAP_MAX_M` do traçado são listados na saída do comando, não escondidos.
 
 Arquivos: `src/peabiru/reference/stops.py`, `tests/reference/test_stops.py`. Depende de: R1.
 

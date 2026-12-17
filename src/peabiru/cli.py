@@ -13,6 +13,7 @@ import typer
 
 from peabiru.reference import gtfs
 from peabiru.reference import headways
+from peabiru.reference import stops
 
 REFERENCE_DIR = pathlib.Path("data/reference")
 
@@ -104,7 +105,7 @@ def reference_gtfs(
         ),
     ] = None,
 ) -> None:
-    """Writes shapes, route directions and headways from a GTFS zip."""
+    """Writes shapes, route directions, stops and headways from a GTFS zip."""
     feed_date = date or gtfs.feed_date_from_path(zip_path)
     if feed_date is None:
         raise typer.BadParameter(
@@ -115,9 +116,11 @@ def reference_gtfs(
         f"Wrote {result.shapes} shapes and "
         f"{result.route_directions} route directions to {out_dir}."
     )
+    stops_result = stops.build(zip_path, out_dir, feed_date=feed_date)
+    typer.echo(f"Wrote {stops_result.stops} stops.")
     headway_result = headways.build(zip_path, out_dir, feed_date=feed_date)
     typer.echo(f"Wrote {headway_result.scheduled_headways} scheduled headways.")
-    issues = result.issues + headway_result.issues
+    issues = result.issues + stops_result.issues + headway_result.issues
     if issues:
         typer.echo(f"{len(issues)} issues:")
         for issue in issues:
