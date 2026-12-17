@@ -30,8 +30,8 @@ Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 
 ## Planejamento
 
-- [ ] Plano e tarefas do `coletor`
-- [ ] Plano e tarefas do `referencia-gis`
+- [x] Plano e tarefas do `coletor` (2026-12-17)
+- [x] Plano e tarefas do `referencia-gis` (2026-12-17)
 - [ ] Spec do `observabilidade`
 - [ ] Spec do `infra-gcp`
 - [ ] Spec da `silver`

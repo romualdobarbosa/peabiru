@@ -5,6 +5,7 @@
 ## Onde está cada coisa
 
 - `docs/`: toda a documentação do projeto. Comece por `docs/README.md`, que explica a organização.
+- `docs/planos/orquestracao.md`: como a construção acontece (sessão orquestradora despachando subagentes por tarefa). Siga ao construir.
 - `docs/pendencias.md`: o que falta decidir e planejar. Ao concluir um item, marque `[x]` com a data no mesmo commit. Item novo que surgir entra na lista.
 - `docs/GLOSSARY.md`: vocabulário do domínio. Use esses termos em docs e os nomes em inglês dele no código.
 - `docs/adr/`: decisões já tomadas. Leia antes de propor algo que contrarie uma delas.
