@@ -41,6 +41,7 @@ import time
 import types
 from typing import Any, Protocol
 
+import httpx
 import pymongo
 import pymongo.database
 import pymongo.errors
@@ -52,6 +53,7 @@ from peabiru.collector import explode
 from peabiru.collector import live
 from peabiru.collector import models
 from peabiru.collector import store
+from peabiru.collector import telemetry
 
 DEFAULT_DATABASE = "peabiru"
 """Database used when ``MONGO_URI`` names none."""
@@ -263,6 +265,7 @@ class Collector:
         monotonic: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] | None = None,
         live: Live | None = None,
+        metrics: telemetry.CollectorMetrics | None = None,
     ) -> None:
         """Builds the collector. Nothing runs until ``run`` or ``run_cycle``.
 
@@ -276,6 +279,8 @@ class Collector:
             sleep: Waits between cycles. By default the wait ends early
                 when a stop is requested.
             live: Where each new snapshot's positions go. None skips it.
+            metrics: Where snapshots and cycles are recorded. None records
+                nothing.
         """
         self._client = client
         self._sink = sink
@@ -289,6 +294,7 @@ class Collector:
         self._ready = False
         self._last_hr: str | None = None
         self._live = live
+        self._metrics = metrics or telemetry.noop_metrics()
 
     @property
     def stop_requested(self) -> bool:
@@ -384,7 +390,7 @@ class Collector:
                 logger.debug("hr %s unchanged, nothing to store", hr)
 
         stored, inserted, conflicts, save_error = self._flush()
-        return CycleOutcome(
+        outcome = CycleOutcome(
             polled=True,
             hr=hr,
             new_hr=new_hr,
@@ -395,6 +401,8 @@ class Collector:
             conflicts=conflicts,
             error=save_error or error,
         )
+        self._metrics.record_cycle(outcome)
+        return outcome
 
     def _prepare(self) -> None:
         self._sink.prepare()
@@ -414,6 +422,7 @@ class Collector:
         result = explode.explode(
             body, collection_run_id=self._run_id, received_at=received_at
         )
+        self._metrics.record_snapshot(result, received_at)
         if result.failures:
             reasons = collections.Counter(f.reason for f in result.failures)
             logger.warning(
@@ -550,8 +559,11 @@ def collect(
 ) -> int:
     """Runs a collection with real API and Mongo, until done or stopped.
 
+    Metrics go over OTLP when ``OTEL_EXPORTER_OTLP_ENDPOINT`` is set.
+
     Args:
-        settings: Collector settings (token, interval, Mongo and Redis).
+        settings: Collector settings (token, interval, Mongo, Redis and
+            OTLP endpoint).
         collection_run_id: Id of the collection run.
         duration: How long to collect. None runs until SIGTERM or SIGINT.
 
@@ -566,18 +578,38 @@ def collect(
     redis_client = live.connect(settings.redis_url)
     try:
         db = mongo.get_default_database(DEFAULT_DATABASE)
-        with api.OlhoVivoClient.from_settings(settings) as client:
-            collector = Collector(
-                client,
-                MongoSink(db),
-                collection_run_id=collection_run_id,
-                interval_s=settings.poll_interval_s,
-                live=live.LivePositions(
-                    redis_client, stopped_after_s=settings.stopped_after_s
-                ),
+        positions = live.LivePositions(
+            redis_client, stopped_after_s=settings.stopped_after_s
+        )
+
+        def fleet_counts() -> telemetry.FleetCounts:
+            counts = positions.counts(now=dt.datetime.now(dt.UTC))
+            return telemetry.FleetCounts(counts.active, counts.stopped)
+
+        with telemetry.meter_provider(
+            settings.otel_exporter_otlp_endpoint,
+            collection_run_id=collection_run_id,
+        ) as provider:
+            metrics = telemetry.CollectorMetrics(
+                provider.get_meter(telemetry.METER_NAME),
+                fleet_counts=fleet_counts,
             )
-            with signal_handlers(collector):
-                return collector.run(duration)
+            transport = telemetry.InstrumentedTransport(
+                httpx.HTTPTransport(), metrics
+            )
+            with api.OlhoVivoClient.from_settings(
+                settings, transport=transport
+            ) as client:
+                collector = Collector(
+                    client,
+                    MongoSink(db),
+                    collection_run_id=collection_run_id,
+                    interval_s=settings.poll_interval_s,
+                    live=positions,
+                    metrics=metrics,
+                )
+                with signal_handlers(collector):
+                    return collector.run(duration)
     finally:
         redis_client.close()
         mongo.close()

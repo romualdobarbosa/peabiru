@@ -1,0 +1,19 @@
+# Local OpenTelemetry Collector: receives the collector's metrics over
+# OTLP/HTTP and prints them to its own log (`docker compose logs
+# otel-collector`). Sending to Grafana Cloud belongs to the observabilidade
+# module.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+exporters:
+  debug:
+    verbosity: detailed
+
+service:
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      exporters: [debug]

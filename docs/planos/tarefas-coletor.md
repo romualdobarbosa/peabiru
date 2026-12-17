@@ -72,11 +72,11 @@ Arquivos: `src/peabiru/collector/loop.py`, `src/peabiru/cli.py`, `tests/collecto
 
 Arquivos: `src/peabiru/collector/live.py`, `src/peabiru/cli.py`, `tests/collector/test_live.py`. Depende de: C5.
 
-### - [ ] C7: Métricas OTel e OTel Collector local (M)
+### - [x] C7: Métricas OTel e OTel Collector local (M)
 
-- [ ] As métricas da tabela do spec (incluindo `reading_conflicts_total`) são emitidas por OTLP.
-- [ ] `compose.yaml` sobe um OTel Collector que imprime as métricas recebidas. Uma coleta curta mostra todas elas.
-- [ ] Testes de unidade com leitor de métricas em memória conferem cadência, atraso de captura e contadores de erro.
+- [x] As métricas da tabela do spec (incluindo `reading_conflicts_total`) são emitidas por OTLP.
+- [x] `compose.yaml` sobe um OTel Collector que imprime as métricas recebidas. Uma coleta curta mostra todas elas.
+- [x] Testes de unidade com leitor de métricas em memória conferem cadência, atraso de captura e contadores de erro.
 
 Arquivos: `src/peabiru/collector/telemetry.py`, `docker/otel-collector.yaml`, `compose.yaml`, `tests/collector/test_telemetry.py`. Depende de: C5.
 

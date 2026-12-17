@@ -15,6 +15,10 @@ Variables:
         prediction collection off.
     STOPPED_AFTER_S: seconds without a position change after which a vehicle
         counts as stopped. Default 300.
+    OTEL_EXPORTER_OTLP_ENDPOINT: base OTLP/HTTP endpoint of the
+        OpenTelemetry Collector, e.g. ``http://localhost:4318``. Same name
+        and meaning as the standard OTel variable. Empty (the default)
+        turns metrics off.
 """
 
 from typing import Annotated, Any
@@ -38,6 +42,7 @@ class Settings(pydantic_settings.BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     prediction_routes: Annotated[list[str], pydantic_settings.NoDecode] = []
     stopped_after_s: pydantic.PositiveInt = 300
+    otel_exporter_otlp_endpoint: str | None = None
 
     @pydantic.field_validator("prediction_routes", mode="before")
     @classmethod

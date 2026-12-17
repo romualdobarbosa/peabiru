@@ -27,5 +27,16 @@ services:
       retries: 10
     restart: unless-stopped
 
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.167.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      # z relabels the file on SELinux hosts, which deny the read otherwise.
+      - ./docker/otel-collector.yaml:/etc/otelcol/config.yaml:ro,z
+    ports:
+      # OTLP/HTTP; the collector exports here (OTEL_EXPORTER_OTLP_ENDPOINT).
+      - "127.0.0.1:4318:4318"
+    restart: unless-stopped
+
 volumes:
   mongo-data:
