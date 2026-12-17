@@ -14,7 +14,7 @@ Capturar as posições de toda a frota durante uma coleta, sem perder snapshot e
    - Raw, imutável e só com inserção:
      - `raw_snapshots`: um documento por `hr` novo, com o corpo da API intacto, `hr`, horário de recebimento e id da coleta.
      - `raw_predictions`: a cada 60 s, a resposta de `/Previsao/Linha` pras linhas em `PREDICTION_ROUTES` (ADR 0007).
-     - GTFS: baixa o zip ao iniciar a coleta e guarda em `data/raw/gtfs/<data>.zip` (ADR 0011).
+     - GTFS: o zip do dia é baixado à mão logo antes da coleta (o site da SPTrans exige login) e fica em `data/raw/gtfs/<data>.zip`. Ao iniciar, o coletor confere se ele existe e, se faltar, registra um aviso e segue coletando (ADR 0011).
    - Bronze, derivado do raw na hora, com upsert pela chave natural:
      - `readings`: uma leitura por (`vehicle_id`, `captured_at`), com ponto GeoJSON e índice `2dsphere`.
      - `predictions`: uma previsão por (veículo, ponto de parada, momento da consulta).

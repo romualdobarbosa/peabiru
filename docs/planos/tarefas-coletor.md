@@ -90,8 +90,8 @@ Arquivos: `src/peabiru/collector/predictions.py`, `src/peabiru/collector/loop.py
 
 ### - [ ] C9: GTFS do dia (S)
 
-- [ ] Ao iniciar uma coleta, baixa o GTFS e salva em `data/raw/gtfs/<data>.zip`. Se o arquivo do dia já existir, não baixa de novo.
-- [ ] Falha no download é registrada e não impede a coleta.
+- [ ] Ao iniciar uma coleta, confere se `data/raw/gtfs/<data>.zip` existe e é um GTFS legível (zip com os arquivos obrigatórios). O download é manual, antes da coleta (ADR 0011, emenda de 2026-12-17).
+- [ ] Zip ausente ou inválido gera aviso registrado (log e métrica ou campo no resultado) e não impede a coleta.
 
 Arquivos: `src/peabiru/collector/gtfs.py`, `tests/collector/test_gtfs.py`. Depende de: C5.
 
