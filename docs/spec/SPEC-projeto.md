@@ -65,7 +65,7 @@ O módulo do mapa (em português) e a pasta de código (em inglês) se correspon
 Segue o [Google Python Style Guide](https://google.github.io/styleguide/pyguide.html), conferido pelo ruff (configuração em `pyproject.toml`):
 
 - Linha de 80 caracteres. `ruff format` cuida da formatação.
-- Importar módulos, não nomes: `import pydantic` e `pydantic.BaseModel`. Exceções do próprio guia: `typing` e `collections.abc`. Alguns módulos têm apelido fixo cobrado pelo ruff (ICN001): `import datetime as dt`, `import pandas as pd`, `import geopandas as gpd`. O ruff barra `from` nas bibliotecas listadas em `banned-from`. Biblioteca nova entra nessa lista.
+- Importar módulos, não nomes: `import pydantic` e `pydantic.BaseModel`. Exceções do próprio guia: `typing` e `collections.abc`. Alguns módulos têm apelido fixo cobrado pelo ruff (ICN001): `import datetime as dt`, `import pandas as pd`, `import pyarrow as pa`. Por convenção, `import geopandas as gpd`. O ruff barra `from` nas bibliotecas listadas em `banned-from`. Biblioteca nova entra nessa lista.
 - Um import por linha, ordenados.
 - Docstring no formato Google (`Args:`, `Returns:`, `Raises:`) em todo módulo, classe e função pública. Testes estão dispensados.
 - Regras do pylint e de nomes via ruff (`PL`, `N`).
