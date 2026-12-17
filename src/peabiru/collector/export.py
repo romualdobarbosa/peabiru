@@ -11,12 +11,18 @@ What goes in ``<destination>/<run_id>/``:
   (``collection_run_id``).
 - ``readings.jsonl.gz``: the run's bronze readings
   (``lineage.collection_run_id``).
+- ``raw_predictions.jsonl.gz`` and ``predictions.jsonl.gz``: the run's raw
+  and bronze arrival predictions, chosen the same way. A run without
+  predictions (``PREDICTION_ROUTES`` empty) gets both files empty, count 0:
+  every export has the same files, and an empty file says "none collected"
+  where a missing one could mean "not exported".
 - ``gtfs/<date>.zip``: the GTFS of the day the run started (ADR 0011), the
   local date of its first raw snapshot. If it is missing, the export goes
   on and the manifest says so.
 - ``manifest.json``: per file, its sha256 and, for collections, the count
   and the first and last time (``received_at`` in raw, ``captured_at`` in
-  bronze).
+  bronze readings, ``queried_at`` in bronze predictions). ``min`` and
+  ``max`` are null when the collection is empty.
 
 Format. One document per line in MongoDB Extended JSON v2, canonical mode
 (``bson.json_util``), gzip compressed. Canonical, not relaxed, because it
@@ -43,8 +49,11 @@ checksum first, so a corrupted export writes nothing. It lives here, next to
 the format it reads, because restoring a run (to rebuild bronze or rerun the
 pipeline after the VM is gone) needs it as much as the tests do.
 
-The bronze ``predictions`` collection (task C8) does not exist yet. When it
-does, it is one more entry in ``COLLECTIONS``.
+The time of a bronze prediction is ``queried_at``, the ``hr`` of the answer
+it came from: it is part of its key, as ``captured_at`` is of a reading's,
+and it tracks the collection clock. ``arrival_at`` is a forecast, up to
+hours ahead, and ``captured_at`` is the vehicle's last position, which can
+be stale; neither says when the run collected the prediction.
 """
 
 from collections.abc import Callable, Iterable, Iterator
@@ -66,6 +75,7 @@ import pymongo.database
 from peabiru import config
 from peabiru.collector import explode
 from peabiru.collector import loop
+from peabiru.collector import predictions
 from peabiru.collector import rebuild
 from peabiru.collector import store
 
@@ -118,6 +128,12 @@ COLLECTIONS = (
     CollectionExport(store.RAW_SNAPSHOTS, "collection_run_id", "received_at"),
     CollectionExport(
         store.READINGS, "lineage.collection_run_id", "captured_at"
+    ),
+    CollectionExport(
+        predictions.RAW_PREDICTIONS, "collection_run_id", "received_at"
+    ),
+    CollectionExport(
+        predictions.PREDICTIONS, "lineage.collection_run_id", "queried_at"
     ),
 )
 
@@ -273,8 +289,9 @@ def import_run(
 ) -> dict[str, int]:
     """Loads an export into ``db``, after checking every checksum.
 
-    The collections get the collector indexes (``store.ensure_indexes``),
-    so the database works as a collector database. Documents already there
+    The collections get the collector indexes (``store.ensure_indexes``
+    and ``predictions.ensure_indexes``), so the database works as a
+    collector database. Documents already there
     with the same ``_id`` make the import fail.
 
     Args:
@@ -296,6 +313,7 @@ def import_run(
             raise ChecksumError(f"{name} does not match the manifest")
 
     store.ensure_indexes(db)
+    predictions.ensure_indexes(db)
     counts = {}
     for spec in COLLECTIONS:
         if spec.file_name not in manifest["files"]:

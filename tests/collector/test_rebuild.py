@@ -3,97 +3,19 @@
 import datetime as dt
 from typing import Any
 
-import httpx
-import pydantic
 import pymongo.database
 import pytest
 import typer.testing
 
-from collector import fake_api
+from collector import scripted_run
 from peabiru import cli
-from peabiru.collector import api
-from peabiru.collector import loop
 from peabiru.collector import predictions
 from peabiru.collector import rebuild
 from peabiru.collector import store
 
-FAKE_TOKEN = "fake-token-0123456789abcdef"
-RUN_ID = "2026-12-17"
-INTERVAL_S = 15
-# 14:32:40 in São Paulo, as in test_loop: two polls per hr.
-START = dt.datetime(2026, 12, 17, 17, 32, 40, tzinfo=dt.UTC)
-REQUEST_S = 0.25
-
-
-class ScriptedPositions:
-    """``AdvancingPositions`` with per-``hr`` edits, to put every case in raw.
-
-    - 14:32: one vehicle with a bad latitude (a schema failure).
-    - 14:33: one extra vehicle that repeats a 14:32 reading (same vehicle and
-      ``ta``) somewhere else: a conflict, the first value must win.
-    - 14:34: ``hr`` is not ``HH:MM``, so raw keeps it under its reception
-      time and bronze gets nothing from it.
-    """
-
-    def __init__(self, clock: fake_api.FakeClock) -> None:
-        self.advancing = fake_api.AdvancingPositions(clock)
-        self.first_reading: dict[str, Any] | None = None
-
-    def __call__(self) -> fake_api.Body:
-        body = self.advancing()
-        hr = body["hr"]
-        if hr == "14:32":
-            body["l"][1]["vs"][0]["py"] = "north"
-            self.first_reading = dict(body["l"][0]["vs"][0])
-        elif hr == "14:33":
-            assert self.first_reading is not None
-            moved = {**self.first_reading, "px": -46.6}
-            body["l"][0]["vs"].append(moved)
-        elif hr == "14:34":
-            body["hr"] = "14h34"
-        return body
-
-
-def _collect(
-    db: pymongo.database.Database,
-    *,
-    run_id: str = RUN_ID,
-    duration: dt.timedelta = dt.timedelta(minutes=2),
-    start: dt.datetime = START,
-) -> None:
-    """Runs a simulated collection into ``db``, as ``peabiru collect`` does.
-
-    Predictions of ``8000-10`` (one direction in the fixture) are collected
-    too: a round at the start and one a minute later.
-    """
-    clock = fake_api.FakeClock(start)
-    olho_vivo = fake_api.FakeApi(
-        ScriptedPositions(clock), fake_api.AdvancingPredictions(clock)
-    )
-    olho_vivo.on_request = lambda request: clock.advance(REQUEST_S)
-    with api.OlhoVivoClient(
-        pydantic.SecretStr(FAKE_TOKEN),
-        transport=httpx.MockTransport(olho_vivo),
-        sleep=clock.sleep,
-    ) as client:
-        poller = predictions.Poller(
-            client,
-            predictions.MongoSink(db),
-            routes=[fake_api.PREDICTIONS_ROUTE],
-            collection_run_id=run_id,
-            now=clock.now,
-            monotonic=clock.monotonic,
-        )
-        loop.Collector(
-            client,
-            loop.MongoSink(db),
-            collection_run_id=run_id,
-            interval_s=INTERVAL_S,
-            now=clock.now,
-            monotonic=clock.monotonic,
-            sleep=clock.sleep,
-            prediction_poller=poller,
-        ).run(duration)
+FAKE_TOKEN = scripted_run.FAKE_TOKEN
+RUN_ID = scripted_run.RUN_ID
+START = scripted_run.START
 
 
 def _bronze(db: pymongo.database.Database) -> list[dict[str, Any]]:
@@ -116,7 +38,7 @@ def _raw_predictions(db: pymongo.database.Database) -> list[dict[str, Any]]:
 
 @pytest.mark.integration
 def test_rebuild_twice_gives_the_bronze_written_during_collection(mongo_db):
-    _collect(mongo_db)
+    scripted_run.collect(mongo_db)
     collected = _bronze(mongo_db)
     raw_before = _raw(mongo_db)
     # The scripted run really has every case: bad hr, failure, conflict.
@@ -138,7 +60,7 @@ def test_rebuild_twice_gives_the_bronze_written_during_collection(mongo_db):
 def test_rebuild_twice_gives_the_predictions_written_during_collection(
     mongo_db,
 ):
-    _collect(mongo_db)
+    scripted_run.collect(mongo_db)
     collected = _predictions(mongo_db)
     raw_before = _raw_predictions(mongo_db)
     assert len(raw_before) == 2
@@ -156,7 +78,7 @@ def test_rebuild_twice_gives_the_predictions_written_during_collection(
 
 @pytest.mark.integration
 def test_rebuild_rebuilds_lost_predictions(mongo_db):
-    _collect(mongo_db)
+    scripted_run.collect(mongo_db)
     collected = _predictions(mongo_db)
     mongo_db[predictions.PREDICTIONS].drop()
 
@@ -169,7 +91,7 @@ def test_rebuild_rebuilds_lost_predictions(mongo_db):
 
 @pytest.mark.integration
 def test_rebuild_reports_what_it_did(mongo_db):
-    _collect(mongo_db)
+    scripted_run.collect(mongo_db)
     collected = len(_bronze(mongo_db))
 
     result = rebuild.rebuild_bronze(mongo_db, RUN_ID)
@@ -193,7 +115,7 @@ def test_rebuild_reports_what_it_did(mongo_db):
 
 @pytest.mark.integration
 def test_rebuild_keeps_the_first_value_of_a_conflict(mongo_db):
-    _collect(mongo_db)
+    scripted_run.collect(mongo_db)
     # The first vehicle of 14:32, repeated elsewhere by 14:33.
     vehicle = mongo_db[store.READINGS].find_one(
         {"lineage.snapshot_hr": "14:32", "vehicle_id": "11433"}
@@ -209,7 +131,7 @@ def test_rebuild_keeps_the_first_value_of_a_conflict(mongo_db):
 
 @pytest.mark.integration
 def test_rebuild_rebuilds_a_lost_bronze(mongo_db):
-    _collect(mongo_db)
+    scripted_run.collect(mongo_db)
     collected = _bronze(mongo_db)
     mongo_db[store.READINGS].drop()
 
@@ -220,9 +142,11 @@ def test_rebuild_rebuilds_a_lost_bronze(mongo_db):
 
 @pytest.mark.integration
 def test_rebuild_touches_only_its_own_run(mongo_db):
-    _collect(mongo_db, run_id="run-a")
+    scripted_run.collect(mongo_db, run_id="run-a")
     # A later run, a day later: no key in common with run-a.
-    _collect(mongo_db, run_id="run-b", start=START + dt.timedelta(days=1))
+    scripted_run.collect(
+        mongo_db, run_id="run-b", start=START + dt.timedelta(days=1)
+    )
     run_b = list(
         mongo_db[store.READINGS]
         .find({"lineage.collection_run_id": "run-b"})
@@ -254,8 +178,8 @@ def test_rebuild_touches_only_its_own_run(mongo_db):
 @pytest.mark.integration
 def test_a_reading_shared_by_two_runs_stays_with_the_first(mongo_db):
     # Same clock, two run ids: every reading of run-b repeats one of run-a.
-    _collect(mongo_db, run_id="run-a")
-    _collect(mongo_db, run_id="run-b")
+    scripted_run.collect(mongo_db, run_id="run-a")
+    scripted_run.collect(mongo_db, run_id="run-b")
     collected = _bronze(mongo_db)
     assert {r["lineage"]["collection_run_id"] for r in collected} == {"run-a"}
 
@@ -271,7 +195,7 @@ def test_a_reading_shared_by_two_runs_stays_with_the_first(mongo_db):
 
 @pytest.mark.integration
 def test_rebuild_refuses_a_run_without_raw(mongo_db):
-    _collect(mongo_db)
+    scripted_run.collect(mongo_db)
     collected = _bronze(mongo_db)
 
     with pytest.raises(rebuild.NoRawSnapshotsError, match="typo-run"):
@@ -297,6 +221,12 @@ def test_cli_prints_the_counts(monkeypatch, tmp_path):
             readings_unchanged=1,
             schema_failures=2,
             conflicts=3,
+            raw_predictions=4,
+            predictions_deleted=9,
+            predictions_inserted=10,
+            predictions_unchanged=6,
+            prediction_schema_failures=11,
+            prediction_conflicts=12,
         )
 
     monkeypatch.setattr(rebuild, "rebuild", fake_rebuild)
@@ -314,6 +244,12 @@ def test_cli_prints_the_counts(monkeypatch, tmp_path):
         "1 readings unchanged",
         "2 schema failures",
         "3 conflicts",
+        "4 raw predictions read",
+        "9 predictions deleted",
+        "10 predictions written",
+        "6 predictions unchanged",
+        "11 prediction schema failures",
+        "12 prediction conflicts",
     ):
         assert expected in result.output
     assert FAKE_TOKEN not in result.output

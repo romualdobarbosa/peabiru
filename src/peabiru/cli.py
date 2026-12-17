@@ -170,7 +170,14 @@ def rebuild_bronze(
         f"  {result.readings_inserted} readings written\n"
         f"  {result.readings_unchanged} readings unchanged\n"
         f"  {result.schema_failures} schema failures\n"
-        f"  {result.conflicts} conflicts (first value kept)"
+        f"  {result.conflicts} conflicts (first value kept)\n"
+        f"  {result.raw_predictions} raw predictions read\n"
+        f"  {result.predictions_deleted} predictions deleted\n"
+        f"  {result.predictions_inserted} predictions written\n"
+        f"  {result.predictions_unchanged} predictions unchanged\n"
+        f"  {result.prediction_schema_failures} prediction schema failures\n"
+        f"  {result.prediction_conflicts} prediction conflicts"
+        " (first value kept)"
     )
 
 
