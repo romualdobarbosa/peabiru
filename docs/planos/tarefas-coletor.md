@@ -88,10 +88,10 @@ Arquivos: `src/peabiru/collector/telemetry.py`, `docker/otel-collector.yaml`, `c
 
 Arquivos: `src/peabiru/collector/predictions.py`, `src/peabiru/collector/loop.py`, `tests/collector/test_predictions.py`, `tests/fixtures/previsao_sintetico.json`. Depende de: C5.
 
-### - [ ] C9: GTFS do dia (S)
+### - [x] C9: GTFS do dia (S)
 
-- [ ] Ao iniciar uma coleta, confere se `data/raw/gtfs/<data>.zip` existe e é um GTFS legível (zip com os arquivos obrigatórios). O download é manual, antes da coleta (ADR 0011, emenda de 2026-12-17).
-- [ ] Zip ausente ou inválido gera aviso registrado (log e métrica ou campo no resultado) e não impede a coleta.
+- [x] Ao iniciar uma coleta, confere se `data/raw/gtfs/<data>.zip` existe e é um GTFS legível (zip com os arquivos obrigatórios). O download é manual, antes da coleta (ADR 0011, emenda de 2026-12-17).
+- [x] Zip ausente ou inválido gera aviso registrado (log e métrica ou campo no resultado) e não impede a coleta.
 
 Arquivos: `src/peabiru/collector/gtfs.py`, `tests/collector/test_gtfs.py`. Depende de: C5.
 

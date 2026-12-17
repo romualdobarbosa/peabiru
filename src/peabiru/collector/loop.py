@@ -54,6 +54,7 @@ import redis
 from peabiru import config
 from peabiru.collector import api
 from peabiru.collector import explode
+from peabiru.collector import gtfs
 from peabiru.collector import live
 from peabiru.collector import models
 from peabiru.collector import predictions
@@ -581,7 +582,8 @@ def collect(
 ) -> int:
     """Runs a collection with real API and Mongo, until done or stopped.
 
-    Metrics go over OTLP when ``OTEL_EXPORTER_OTLP_ENDPOINT`` is set.
+    Metrics go over OTLP when ``OTEL_EXPORTER_OTLP_ENDPOINT`` is set. The
+    GTFS zip of the day is checked first; a missing one is only a warning.
 
     Args:
         settings: Collector settings (token, interval, Mongo, Redis and
@@ -592,6 +594,7 @@ def collect(
     Returns:
         How many cycles ran.
     """
+    gtfs.check_day()
     mongo: pymongo.MongoClient = pymongo.MongoClient(
         settings.mongo_uri,
         tz_aware=True,
