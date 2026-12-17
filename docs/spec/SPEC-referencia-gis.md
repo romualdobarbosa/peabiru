@@ -27,12 +27,12 @@ ls data/reference/
 
 ## Critérios de sucesso
 
-- [ ] Todo arquivo de saída está em EPSG:31983, é GeoParquet válido (lido pelo GeoPandas e pelo DuckDB `spatial`) e tem uma entrada no manifesto.
-- [ ] As contagens batem com a fonte: 32 subprefeituras e 96 distritos (contados no WFS em 2026-12-17); traçados e linhas-sentido iguais ao GTFS de entrada.
-- [ ] Todo distrito cai dentro de exatamente uma subprefeitura, pelo código e pela geometria.
-- [ ] A distância na rota dos pontos de parada cresce ao longo de cada linha-sentido, e todo ponto fica a menos de `MAX_STOP_DISTANCE_FROM_SHAPE_M` do seu traçado (as exceções são listadas, não escondidas).
-- [ ] Comprimento dos traçados plausível: nenhum zerado e nenhum maior que 100 km (as exceções são listadas).
-- [ ] Rodar duas vezes com a mesma entrada produz os mesmos arquivos.
+- [x] Todo arquivo de saída com geometria está em EPSG:31983 e é GeoParquet válido (lido pelo GeoPandas e pelo DuckDB `spatial`). As tabelas sem geometria (`route_directions`, `scheduled_headways`) são Parquet comum. Todo arquivo tem uma entrada no manifesto.
+- [x] As contagens batem com a fonte: 32 subprefeituras e 96 distritos (contados no WFS em 2026-12-17); traçados e linhas-sentido iguais ao GTFS de entrada.
+- [x] Todo distrito cai dentro de exatamente uma subprefeitura, pelo código e pela geometria.
+- [x] A distância na rota dos pontos de parada cresce ao longo de cada linha-sentido, e todo ponto fica a menos de `MAX_STOP_DISTANCE_FROM_SHAPE_M` do seu traçado (as exceções são listadas, não escondidas).
+- [x] Comprimento dos traçados plausível: nenhum zerado e nenhum maior que 100 km (as exceções são listadas).
+- [x] Rodar duas vezes com a mesma entrada produz os mesmos arquivos.
 
 ## Testes
 

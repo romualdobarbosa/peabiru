@@ -56,5 +56,5 @@ Arquivos: `src/peabiru/reference/validate.py`, `tests/reference/test_validate.py
 
 ### Checkpoint final
 
-- [ ] Todos os critérios de sucesso do `SPEC-referencia-gis` marcados.
-- [ ] Arquivos lidos pelo GeoPandas e pelo DuckDB `spatial` sem erro.
+- [x] Todos os critérios de sucesso do `SPEC-referencia-gis` marcados.
+- [x] Arquivos lidos pelo GeoPandas e pelo DuckDB `spatial` sem erro.

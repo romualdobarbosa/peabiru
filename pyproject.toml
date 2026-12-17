@@ -4,6 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.12,<3.13"
 description = "São Paulo buses on a map: 24 h collection, GIS medallion and a static replay site."
 dependencies = [
+    "duckdb>=2.0.1",
     "geopandas>=1.2.1",
     "httpx>=0.29.0",
     "pandas>=3.1.2",
