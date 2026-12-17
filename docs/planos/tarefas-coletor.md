@@ -36,13 +36,13 @@ Modelos pydantic da resposta de `/Posicao` e uma função pura que transforma um
 
 Arquivos: `src/peabiru/collector/models.py`, `src/peabiru/collector/explode.py`, `tests/collector/test_explode.py`. Depende de: C1.
 
-### - [ ] C4: Raw e bronze no Mongo (M)
+### - [x] C4: Raw e bronze no Mongo (M)
 
 Gravação do raw (só inserção) e do bronze (upsert pela chave natural), com índices e detecção de conflito.
 
-- [ ] Índices criados na subida: único em `raw_snapshots.hr` por coleta, único em `readings.(vehicle_id, captured_at)` e `2dsphere` em `readings`.
-- [ ] Gravar o mesmo snapshot duas vezes não muda nada (teste de integração).
-- [ ] Mesma chave com conteúdo diferente mantém o primeiro valor e devolve o conflito para contagem.
+- [x] Índices criados na subida: único em `raw_snapshots.hr` por coleta, único em `readings.(vehicle_id, captured_at)` e `2dsphere` em `readings`.
+- [x] Gravar o mesmo snapshot duas vezes não muda nada (teste de integração).
+- [x] Mesma chave com conteúdo diferente mantém o primeiro valor e devolve o conflito para contagem.
 
 Arquivos: `compose.yaml`, `src/peabiru/collector/store.py`, `tests/collector/test_store.py`, `tests/conftest.py`. Depende de: C3.
 

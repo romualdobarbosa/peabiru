@@ -9,6 +9,7 @@ dependencies = [
     "pyarrow>=26.0.1",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
+    "pymongo>=4.20.3",
     "pyproj>=3.8.0",
     "shapely>=2.2.0",
     "typer>=0.29.4",
