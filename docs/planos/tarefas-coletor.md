@@ -60,7 +60,7 @@ Arquivos: `src/peabiru/collector/loop.py`, `src/peabiru/cli.py`, `tests/collecto
 
 - [x] Coleta de ponta a ponta contra a API simulada, com raw e bronze corretos.
 - [x] Todos os testes passando.
-- [ ] Revisão com o Romualdo antes de seguir.
+- [x] Revisão com o Romualdo antes de seguir.
 
 ## Fase 2: capacidades (dependem só da C5; qualquer ordem)
 

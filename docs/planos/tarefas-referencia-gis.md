@@ -33,8 +33,8 @@ Arquivos: `src/peabiru/reference/headways.py`, `tests/reference/test_headways.py
 
 ### Checkpoint 1
 
-- [ ] `uv run peabiru reference gtfs <zip real>` roda sobre o GTFS de hoje e as exceções listadas fazem sentido.
-- [ ] Revisão com o Romualdo.
+- [x] `uv run peabiru reference gtfs <zip real>` roda sobre o GTFS de hoje e as exceções listadas fazem sentido.
+- [x] Revisão com o Romualdo.
 
 ## Fase 2: GeoSampa e validação
 

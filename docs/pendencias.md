@@ -36,10 +36,10 @@ Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 - [x] Plano e tarefas do `referencia-gis` (2026-12-17)
 - [ ] Spec do `observabilidade`
 - [ ] Spec do `infra-gcp`
-- [ ] Spec da `silver`
+- [ ] Spec da `silver` (filtrar só ônibus: o GTFS da SPTrans traz também metrô e CPTM)
 - [ ] Spec do `gold`
 - [ ] Spec da `orquestracao`
-- [ ] Spec do `replay-web` (com as referências visuais em `referencias/`)
+- [ ] Spec do `replay-web` (com as referências visuais em `referencias/`). Decidido em 2026-12-17: o foco continua nos ônibus, e as linhas de metrô e trem entram desenhadas como referência de orientação no mapa
 - [ ] Spec do `registro`
 
 ## Textos e fechamento
