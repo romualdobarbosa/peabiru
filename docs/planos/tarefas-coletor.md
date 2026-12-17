@@ -118,7 +118,7 @@ Arquivos: `tests/collector/test_token_leak.py`. Depende de: C5 (ampliar conforme
 
 ### Checkpoint 2
 
-- [ ] Todos os critérios do spec verificáveis com API simulada passam.
+- [x] Todos os critérios do spec verificáveis com API simulada passam.
 - [ ] Revisão com o Romualdo antes de seguir.
 
 ## Fase 3: API real e amostra

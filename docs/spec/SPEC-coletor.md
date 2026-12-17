@@ -54,16 +54,16 @@ uv run peabiru rebuild-bronze <run_id>
 ## Critérios de sucesso
 
 - [ ] Coleta local de 2 h termina sozinha, com raw e bronze preenchidos e o GTFS do dia salvo.
-- [ ] Nenhum `hr` repetido em `raw_snapshots`, e nenhuma chave natural repetida no bronze.
-- [ ] Toda leitura do bronze aponta pro snapshot do raw que a gerou, e todo veículo do raw está no bronze ou contado como falha de schema ou conflito.
-- [ ] `rebuild-bronze` rodado duas vezes produz coleções idênticas às gravadas durante a coleta.
-- [ ] Derrubar o Mongo ou a rede no meio da coleta não mata o coletor: ele registra o erro, tenta de novo e volta a gravar quando o serviço volta.
-- [ ] Sessão expirada (401) gera novo login automático, visível em `api_login_total`.
-- [ ] Todas as métricas da tabela aparecem no OTel Collector local.
+- [x] Nenhum `hr` repetido em `raw_snapshots`, e nenhuma chave natural repetida no bronze.
+- [x] Toda leitura do bronze aponta pro snapshot do raw que a gerou, e todo veículo do raw está no bronze ou contado como falha de schema ou conflito.
+- [x] `rebuild-bronze` rodado duas vezes produz coleções idênticas às gravadas durante a coleta.
+- [x] Derrubar o Mongo ou a rede no meio da coleta não mata o coletor: ele registra o erro, tenta de novo e volta a gravar quando o serviço volta.
+- [x] Sessão expirada (401) gera novo login automático, visível em `api_login_total`.
+- [x] Todas as métricas da tabela aparecem no OTel Collector local.
 - [ ] `peabiru near` devolve ônibus reais durante uma coleta.
-- [ ] `peabiru export` gera arquivos que, reimportados, reproduzem as contagens das coleções.
-- [ ] O token não aparece em nenhum log, métrica, documento do Mongo ou fixture (teste automatizado verifica).
-- [ ] Testes de unidade cobrem: parse e validação do snapshot, decisão "hr mudou", upsert idempotente e detecção de conflito, retry de login, cálculo de atraso de captura e de cadência.
+- [x] `peabiru export` gera arquivos que, reimportados, reproduzem as contagens das coleções.
+- [x] O token não aparece em nenhum log, métrica, documento do Mongo ou fixture (teste automatizado verifica).
+- [x] Testes de unidade cobrem: parse e validação do snapshot, decisão "hr mudou", upsert idempotente e detecção de conflito, retry de login, cálculo de atraso de captura e de cadência.
 
 ## Testes
 
