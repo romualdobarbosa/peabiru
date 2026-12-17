@@ -4,8 +4,8 @@ Writes ``stops.parquet`` (GeoParquet, EPSG:31983): one row per stop visit of
 each route direction, with ``route_id``, ``direction_id``, ``stop_sequence``
 (from ``stop_times.txt``), ``stop_id``, ``stop_name``, ``distance_along_m``
 (meters along the shape from its start to the stop's projection),
-``snap_distance_m`` (meters from the stop to that projection) and the stop
-point. The same stop shows up twice when a trip visits it twice, as the
+``distance_from_shape_m`` (meters from the stop to that projection) and
+the stop point. The same stop shows up twice when a trip visits it twice, as the
 start and end of a circular route.
 
 The stop list of a route direction comes from one of its trips that uses
@@ -21,13 +21,15 @@ shape uses a street both ways, as circular routes do: a stop on the way back
 lands on the way out. Instead, each stop gets one candidate projection per
 shape segment, plus the end of the shape, and a dynamic program picks one
 candidate per stop so that distances never decrease along ``stop_sequence``
-and the sum of snap distances is the smallest. This is the forward window of
+and the sum of the distances from the shape is the smallest. This is the
+forward window of
 ADR 0012 applied to the whole trip at once. Adding the shape end as a
 candidate keeps every stop list solvable; stops forced there show up through
-their snap distance.
+their distance from the shape.
 
-Stops farther than ``STOP_SNAP_MAX_M`` from their shape are kept and come
-back as issues, as do route directions whose stops cannot be placed.
+Stops farther than ``MAX_STOP_DISTANCE_FROM_SHAPE_M`` from their shape are
+kept and come back as issues, as do route directions whose stops cannot be
+placed.
 """
 
 import dataclasses
@@ -36,6 +38,7 @@ import zipfile
 
 import geopandas as gpd
 import numpy as np
+import pandas as pd
 import pyarrow as pa
 import pyproj
 import shapely
@@ -45,10 +48,12 @@ from peabiru.reference import manifest
 
 STOPS_FILE = "stops.parquet"
 
-# A stop sits on the sidewalk or on a corridor platform, a few meters to
-# about 30 m from the shape drawn on the street axis. Past 50 m it is more
-# likely a wrong coordinate or a stop matched to the wrong shape.
-STOP_SNAP_MAX_M = 50.0
+# Largest expected distance between a stop's GTFS coordinate and the shape
+# of its route direction. Stops sit on the sidewalk or on a corridor
+# platform, up to about 30 m from a shape drawn on the street axis. Farther
+# than this, the coordinate is probably wrong or the stop was matched to
+# the wrong shape: the stop stays in the file and is listed as an issue.
+MAX_STOP_DISTANCE_FROM_SHAPE_M = 50.0
 
 _COLUMNS = [
     "route_id",
@@ -57,7 +62,7 @@ _COLUMNS = [
     "stop_id",
     "stop_name",
     "distance_along_m",
-    "snap_distance_m",
+    "distance_from_shape_m",
 ]
 
 
@@ -101,12 +106,12 @@ def locate_along(
         t = np.einsum("nij,ij->ni", offset, delta) / length2
     t = np.clip(np.nan_to_num(t, nan=0.0), 0.0, 1.0)
     closest = start[None, :, :] + t[:, :, None] * delta[None, :, :]
-    snap = np.linalg.norm(points[:, None, :] - closest, axis=2)
+    from_shape = np.linalg.norm(points[:, None, :] - closest, axis=2)
     along = cumulative[:-1][None, :] + t * np.sqrt(length2)[None, :]
 
     # Plus the end of the shape, so every stop has a reachable candidate.
-    snap = np.hstack(
-        [snap, np.linalg.norm(points - coords[-1], axis=1)[:, None]]
+    from_shape = np.hstack(
+        [from_shape, np.linalg.norm(points - coords[-1], axis=1)[:, None]]
     )
     along = np.hstack([along, np.full((len(points), 1), cumulative[-1])])
 
@@ -114,7 +119,7 @@ def locate_along(
     # best predecessor of a candidate is a prefix minimum of the row above.
     count = along.shape[1]
     indices = np.arange(count)
-    cost = snap[0].copy()
+    cost = from_shape[0].copy()
     back = np.zeros((len(points), count), dtype=np.int64)
     for row in range(1, len(points)):
         before = np.concatenate([[np.inf], np.minimum.accumulate(cost)[:-1]])
@@ -125,19 +130,19 @@ def locate_along(
         reachable = reach >= 0
         safe = np.where(reachable, reach, 0)
         back[row] = best_index[safe]
-        cost = np.where(reachable, best_cost[safe], np.inf) + snap[row]
+        cost = np.where(reachable, best_cost[safe], np.inf) + from_shape[row]
 
     chosen = np.empty(len(points), dtype=np.int64)
     chosen[-1] = int(np.argmin(cost))
     for row in range(len(points) - 1, 0, -1):
         chosen[row - 1] = back[row, chosen[row]]
     rows = np.arange(len(points))
-    return along[rows, chosen], snap[rows, chosen]
+    return along[rows, chosen], from_shape[rows, chosen]
 
 
 def _read_inputs(
     zip_path: pathlib.Path,
-) -> tuple[gpd.pd.DataFrame, gpd.pd.DataFrame, gpd.pd.DataFrame]:
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Reads trips, stop times and stops (projected) from the zip."""
     with zipfile.ZipFile(zip_path) as archive:
         trips = gtfs._read_txt(
@@ -180,9 +185,7 @@ def _read_inputs(
     return trips, stop_times, stops
 
 
-def _pick_trips(
-    trips: gpd.pd.DataFrame, stop_times: gpd.pd.DataFrame
-) -> gpd.pd.DataFrame:
+def _pick_trips(trips: pd.DataFrame, stop_times: pd.DataFrame) -> pd.DataFrame:
     """Returns one trip per (route_id, direction_id, shape_id).
 
     The trip with the most stop times wins, ties going to the smallest
@@ -204,8 +207,8 @@ def _pick_trips(
 def read_stops(
     zip_path: pathlib.Path,
     shapes: gpd.GeoDataFrame,
-    route_directions: gpd.pd.DataFrame,
-    snap_max_m: float = STOP_SNAP_MAX_M,
+    route_directions: pd.DataFrame,
+    max_distance_from_shape_m: float = MAX_STOP_DISTANCE_FROM_SHAPE_M,
 ) -> tuple[gpd.GeoDataFrame, list[str]]:
     """Places the stops of each route direction along its shape.
 
@@ -214,7 +217,8 @@ def read_stops(
         shapes: the shapes from ``gtfs.read_shapes``, in EPSG:31983.
         route_directions: the route directions from
             ``gtfs.read_route_directions``.
-        snap_max_m: stops farther than this from their shape are listed.
+        max_distance_from_shape_m: stops farther than this from their shape
+            are listed as issues.
 
     Returns:
         The stops, sorted by ``route_id``, ``direction_id`` and
@@ -261,10 +265,10 @@ def read_stops(
         if times.empty:
             continue
         located = stop_points.loc[times["stop_id"]]
-        along, snap = locate_along(
+        along, from_shape = locate_along(
             lines.loc[row.shape_id], located[["x", "y"]].to_numpy()
         )
-        frame = gpd.pd.DataFrame(
+        frame = pd.DataFrame(
             {
                 "route_id": row.route_id,
                 "direction_id": row.direction_id,
@@ -272,7 +276,7 @@ def read_stops(
                 "stop_id": times["stop_id"].to_numpy(),
                 "stop_name": located["stop_name"].to_numpy(),
                 "distance_along_m": along,
-                "snap_distance_m": snap,
+                "distance_from_shape_m": from_shape,
                 "x": located["x"].to_numpy(),
                 "y": located["y"].to_numpy(),
             }
@@ -280,15 +284,17 @@ def read_stops(
         frames.append(frame)
         issues.extend(
             f"stop {far.stop_id} (sequence {far.stop_sequence}) of {name} "
-            f"is {far.snap_distance_m:.1f} m from shape {row.shape_id}, "
-            f"over the {snap_max_m:.1f} m limit"
-            for far in frame[frame["snap_distance_m"] > snap_max_m].itertuples()
+            f"is {far.distance_from_shape_m:.1f} m from its shape "
+            f"{row.shape_id}, over the {max_distance_from_shape_m:.1f} m limit"
+            for far in frame[
+                frame["distance_from_shape_m"] > max_distance_from_shape_m
+            ].itertuples()
         )
 
     table = (
-        gpd.pd.concat(frames, ignore_index=True)
+        pd.concat(frames, ignore_index=True)
         if frames
-        else gpd.pd.DataFrame(columns=[*_COLUMNS, "x", "y"])
+        else pd.DataFrame(columns=[*_COLUMNS, "x", "y"])
     )
     table = table.sort_values(
         ["route_id", "direction_id", "stop_sequence"], kind="stable"
@@ -299,7 +305,7 @@ def read_stops(
                 "direction_id": "int64",
                 "stop_sequence": "int64",
                 "distance_along_m": "float64",
-                "snap_distance_m": "float64",
+                "distance_from_shape_m": "float64",
             }
         ),
         geometry=shapely.points(
@@ -314,7 +320,7 @@ def build(
     zip_path: pathlib.Path,
     out_dir: pathlib.Path,
     feed_date: str,
-    snap_max_m: float = STOP_SNAP_MAX_M,
+    max_distance_from_shape_m: float = MAX_STOP_DISTANCE_FROM_SHAPE_M,
 ) -> BuildResult:
     """Writes ``stops.parquet`` and its manifest entry.
 
@@ -326,18 +332,22 @@ def build(
         out_dir: directory with ``shapes.parquet`` and
             ``route_directions.parquet``, and where ``stops.parquet`` goes.
         feed_date: ISO date of the GTFS download.
-        snap_max_m: stops farther than this from their shape are listed.
+        max_distance_from_shape_m: stops farther than this from their shape
+            are listed as issues.
 
     Returns:
         The number of rows written and the issues found.
     """
     shapes = gpd.read_parquet(out_dir / gtfs.SHAPES_FILE)
-    route_directions = gpd.pd.read_parquet(out_dir / gtfs.ROUTE_DIRECTIONS_FILE)
+    route_directions = pd.read_parquet(out_dir / gtfs.ROUTE_DIRECTIONS_FILE)
     route_directions = route_directions.astype(object).where(
         route_directions.notna(), None
     )
     table, issues = read_stops(
-        zip_path, shapes, route_directions, snap_max_m=snap_max_m
+        zip_path,
+        shapes,
+        route_directions,
+        max_distance_from_shape_m=max_distance_from_shape_m,
     )
     table.to_parquet(out_dir / STOPS_FILE, index=False)
     manifest.update(

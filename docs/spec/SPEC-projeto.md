@@ -90,9 +90,7 @@ class Reading(pydantic.BaseModel):
     lat: float
 
 
-def capture_lag_seconds(
-    reading: Reading, received_at: dt.datetime
-) -> float:
+def capture_lag_seconds(reading: Reading, received_at: dt.datetime) -> float:
     """Returns how long SPTrans took to deliver a reading.
 
     Args:

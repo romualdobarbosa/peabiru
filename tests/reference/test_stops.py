@@ -72,7 +72,7 @@ def test_columns_and_crs(gtfs_zip):
         "stop_id",
         "stop_name",
         "distance_along_m",
-        "snap_distance_m",
+        "distance_from_shape_m",
         "geometry",
     ]
     assert table.crs.to_epsg() == 31983
@@ -119,10 +119,10 @@ def test_distance_grows_in_every_route_direction(gtfs_zip):
         assert distances.is_unique
 
 
-def test_snap_distance_and_point_geometry(gtfs_zip):
+def test_distance_from_shape_and_point_geometry(gtfs_zip):
     table, issues = _read(gtfs_zip)
 
-    assert table["snap_distance_m"].to_numpy() == pytest.approx(
+    assert table["distance_from_shape_m"].to_numpy() == pytest.approx(
         [10.0] * len(table), abs=TOLERANCE_M
     )
     stop = _rows(table, "8000-10", 0).iloc[3]
@@ -134,13 +134,13 @@ def test_snap_distance_and_point_geometry(gtfs_zip):
 
 
 def test_stops_far_from_shape_are_kept_and_listed(gtfs_zip):
-    table, issues = _read(gtfs_zip, snap_max_m=5.0)
+    table, issues = _read(gtfs_zip, max_distance_from_shape_m=5.0)
 
     assert len(table) == 11
     assert len(issues) == 11
     assert issues[0] == (
         "stop 100 (sequence 1) of route direction 1012-10/0 is 10.0 m "
-        "from shape 1001, over the 5.0 m limit"
+        "from its shape 1001, over the 5.0 m limit"
     )
 
 
@@ -269,7 +269,7 @@ def test_locate_along_never_goes_backwards_on_reversed_stops():
     line = shapely.LineString([(0, 0), (1000, 0)])
     points = np.array([[900.0, 5.0], [100.0, 5.0]])
 
-    along, snap = stops.locate_along(line, points)
+    along, from_shape = stops.locate_along(line, points)
 
     assert along[0] <= along[1]
-    assert snap.max() > stops.STOP_SNAP_MAX_M
+    assert from_shape.max() > stops.MAX_STOP_DISTANCE_FROM_SHAPE_M

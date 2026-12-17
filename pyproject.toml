@@ -6,6 +6,7 @@ description = "São Paulo buses on a map: 24 h collection, GIS medallion and a s
 dependencies = [
     "geopandas>=1.2.1",
     "httpx>=0.29.0",
+    "pandas>=3.1.2",
     "pyarrow>=26.0.1",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",

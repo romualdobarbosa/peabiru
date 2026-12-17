@@ -28,7 +28,7 @@ import pathlib
 import re
 import zipfile
 
-import geopandas as gpd
+import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
@@ -87,7 +87,7 @@ def parse_gtfs_time(text: str) -> int:
 
 def read_scheduled_headways(
     zip_path: pathlib.Path,
-) -> tuple[gpd.pd.DataFrame, list[str]]:
+) -> tuple[pd.DataFrame, list[str]]:
     """Builds the scheduled headways of each route direction.
 
     Args:
@@ -120,7 +120,7 @@ def read_scheduled_headways(
                 },
             )
         else:
-            frequencies = gpd.pd.DataFrame(
+            frequencies = pd.DataFrame(
                 columns=["trip_id", "start_time", "end_time", "headway_secs"]
             )
 

@@ -21,6 +21,7 @@ import pathlib
 import zipfile
 
 import geopandas as gpd
+import pandas as pd
 import pyarrow as pa
 import pyarrow.csv as pacsv
 import pyarrow.parquet as pq
@@ -69,7 +70,7 @@ def _read_txt(
     name: str,
     column_types: dict[str, pa.DataType],
     optional: frozenset[str] = frozenset(),
-) -> gpd.pd.DataFrame:
+) -> pd.DataFrame:
     """Reads one GTFS table with the given column types.
 
     Columns in ``column_types`` but not in ``optional`` must exist. Missing
@@ -146,7 +147,7 @@ def read_shapes(
 
 def read_route_directions(
     zip_path: pathlib.Path,
-) -> tuple[gpd.pd.DataFrame, list[str]]:
+) -> tuple[pd.DataFrame, list[str]]:
     """Picks the shape and headsign of each route direction from trips.txt.
 
     When the trips of a route direction disagree, the (shape, headsign) pair

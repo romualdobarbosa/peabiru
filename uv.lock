@@ -284,6 +284,7 @@ source = { editable = "." }
 dependencies = [
     { name = "geopandas" },
     { name = "httpx" },
+    { name = "pandas" },
     { name = "pyarrow" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
@@ -305,6 +306,7 @@ dev = [
 requires-dist = [
     { name = "geopandas", specifier = ">=1.2.1" },
     { name = "httpx", specifier = ">=0.29.0" },
+    { name = "pandas", specifier = ">=3.1.2" },
     { name = "pyarrow", specifier = ">=26.0.1" },
     { name = "pydantic", specifier = ">=2.14.4" },
     { name = "pydantic-settings", specifier = ">=2.16.4" },

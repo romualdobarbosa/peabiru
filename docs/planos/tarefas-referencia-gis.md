@@ -20,7 +20,7 @@ Arquivos: `src/peabiru/reference/gtfs.py`, `src/peabiru/reference/manifest.py`, 
 
 - [x] `stops.parquet` com cada ponto em cada linha-sentido, sequência e distância na rota.
 - [x] A distância cresce em toda linha-sentido, inclusive na circular do mini GTFS.
-- [x] Pontos a mais de `STOP_SNAP_MAX_M` do traçado são listados na saída do comando, não escondidos.
+- [x] Pontos a mais de `MAX_STOP_DISTANCE_FROM_SHAPE_M` do traçado são listados na saída do comando, não escondidos.
 
 Arquivos: `src/peabiru/reference/stops.py`, `tests/reference/test_stops.py`. Depende de: R1.
 
