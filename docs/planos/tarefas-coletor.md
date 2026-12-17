@@ -102,11 +102,11 @@ Arquivos: `src/peabiru/collector/gtfs.py`, `tests/collector/test_gtfs.py`. Depen
 
 Arquivos: `src/peabiru/collector/rebuild.py`, `src/peabiru/cli.py`, `tests/collector/test_rebuild.py`. Depende de: C5.
 
-### - [ ] C11: Export (M)
+### - [x] C11: Export (M)
 
-- [ ] `peabiru export <run_id> <destino>` gera JSONL comprimido de raw e bronze mais o GTFS, num diretório local. `gs://` fica pra quando existir o bucket (módulo `infra-gcp`).
-- [ ] Reimportar o export reproduz as contagens de cada coleção (teste de integração).
-- [ ] Um manifesto no export registra contagens, intervalo de horários e checksum de cada arquivo.
+- [x] `peabiru export <run_id> <destino>` gera JSONL comprimido de raw e bronze mais o GTFS, num diretório local. `gs://` fica pra quando existir o bucket (módulo `infra-gcp`).
+- [x] Reimportar o export reproduz as contagens de cada coleção (teste de integração).
+- [x] Um manifesto no export registra contagens, intervalo de horários e checksum de cada arquivo.
 
 Arquivos: `src/peabiru/collector/export.py`, `src/peabiru/cli.py`, `tests/collector/test_export.py`. Depende de: C10.
 

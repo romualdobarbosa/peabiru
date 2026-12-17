@@ -8,12 +8,13 @@ reference data commands under ``peabiru reference``, are added with
 import datetime as dt
 import logging
 import pathlib
-from typing import Annotated, NoReturn
+from typing import Annotated
 
 import redis
 import typer
 
 from peabiru import config
+from peabiru.collector import export
 from peabiru.collector import live
 from peabiru.collector import loop
 from peabiru.collector import rebuild
@@ -34,11 +35,6 @@ reference_app = typer.Typer(
     no_args_is_help=True,
 )
 app.add_typer(reference_app, name="reference")
-
-
-def _not_implemented(command: str) -> NoReturn:
-    typer.echo(f"peabiru {command}: not implemented yet.", err=True)
-    raise typer.Exit(code=1)
 
 
 def _duration(value: str | None) -> dt.timedelta | None:
@@ -107,15 +103,50 @@ def near(
         )
 
 
-@app.command()
-def export(
+@app.command("export")
+def export_command(
     collection_run_id: Annotated[str, typer.Argument(help="Collection run.")],
     destination: Annotated[
-        str, typer.Argument(help="Local directory or gs:// path.")
+        str,
+        typer.Argument(
+            help="Local directory; the export goes in <destination>/<run_id>. "
+            "gs:// is not supported yet."
+        ),
     ],
+    gtfs_dir: Annotated[
+        pathlib.Path, typer.Option(help="Where the GTFS zips of each day are.")
+    ] = export.GTFS_DIR,
 ) -> None:
     """Exports a collection run as compressed JSONL plus the GTFS."""
-    _not_implemented("export")
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
+    try:
+        result = export.export(
+            config.Settings(),
+            collection_run_id,
+            destination,
+            gtfs_dir=gtfs_dir,
+        )
+    except (
+        export.UnsupportedDestinationError,
+        export.NoRawSnapshotsError,
+        FileExistsError,
+    ) as error:
+        typer.echo(f"peabiru export: {error}.", err=True)
+        raise typer.Exit(code=1) from error
+    counts = "\n".join(f"  {n} {name}" for name, n in result.counts.items())
+    typer.echo(
+        f"Exported collection run {collection_run_id} to {result.directory}:"
+        f"\n{counts}"
+    )
+    if result.gtfs_missing:
+        typer.echo(
+            f"Warning: no GTFS at {result.gtfs_missing}; the export has none "
+            "(recorded in the manifest).",
+            err=True,
+        )
 
 
 @app.command("rebuild-bronze")
