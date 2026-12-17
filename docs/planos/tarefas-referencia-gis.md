@@ -24,10 +24,10 @@ Arquivos: `src/peabiru/reference/gtfs.py`, `src/peabiru/reference/manifest.py`, 
 
 Arquivos: `src/peabiru/reference/stops.py`, `tests/reference/test_stops.py`. Depende de: R1.
 
-### - [ ] R3: Intervalo planejado (S)
+### - [x] R3: Intervalo planejado (S)
 
-- [ ] `scheduled_headways.parquet` com linha-sentido, início e fim da faixa de horário e intervalo em segundos.
-- [ ] Linhas-sentido sem `frequencies` são listadas na saída.
+- [x] `scheduled_headways.parquet` com linha-sentido, início e fim da faixa de horário e intervalo em segundos.
+- [x] Linhas-sentido sem `frequencies` são listadas na saída.
 
 Arquivos: `src/peabiru/reference/headways.py`, `tests/reference/test_headways.py`. Depende de: R1.
 
