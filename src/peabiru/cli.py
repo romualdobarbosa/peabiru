@@ -10,9 +10,11 @@ import logging
 import pathlib
 from typing import Annotated, NoReturn
 
+import redis
 import typer
 
 from peabiru import config
+from peabiru.collector import live
 from peabiru.collector import loop
 from peabiru.collector import rebuild
 from peabiru.reference import geosampa
@@ -88,7 +90,21 @@ def near(
     radius_m: Annotated[float, typer.Argument(help="Radius in meters.")],
 ) -> None:
     """Lists the vehicles currently within a radius of a point."""
-    _not_implemented("near")
+    settings = config.Settings()
+    try:
+        found = live.find_near(settings.redis_url, lat, lon, radius_m)
+    except redis.RedisError as error:
+        typer.echo(f"Redis not reachable: {error}", err=True)
+        raise typer.Exit(code=1) from error
+    if not found:
+        typer.echo(f"No vehicles within {radius_m:g} m.")
+        return
+    typer.echo(f"{'vehicle':<10} {'route':<10} {'distance_m':>10}")
+    for vehicle in found:
+        typer.echo(
+            f"{vehicle.vehicle_id:<10} {vehicle.route:<10}"
+            f" {vehicle.distance_m:>10.0f}"
+        )
 
 
 @app.command()

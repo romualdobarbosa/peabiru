@@ -131,12 +131,3 @@ def test_cli_stub_exits_with_message():
 
     assert result.exit_code == 1
     assert "not implemented" in result.output
-
-
-def test_cli_near_accepts_negative_coordinates():
-    result = typer.testing.CliRunner().invoke(
-        cli.app, ["near", "-23.5505", "-46.6333", "500"]
-    )
-
-    assert result.exit_code == 1
-    assert "not implemented" in result.output

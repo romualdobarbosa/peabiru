@@ -13,6 +13,8 @@ Nothing that goes wrong inside a cycle stops the loop:
   ``hr`` as long as the queue holds (``MAX_PENDING`` snapshots, one hour at
   15 s). Saving the same snapshot twice is harmless: raw and bronze dedup
   on their unique keys.
+- Redis errors are logged and skipped: live positions (``live``) are the
+  present only, so the next new ``hr`` brings them up to date.
 - Indexes are created and the last stored ``hr`` is read from Mongo before
   the first poll. Until that works, cycles only retry it.
 
@@ -42,10 +44,12 @@ from typing import Any, Protocol
 import pymongo
 import pymongo.database
 import pymongo.errors
+import redis
 
 from peabiru import config
 from peabiru.collector import api
 from peabiru.collector import explode
+from peabiru.collector import live
 from peabiru.collector import models
 from peabiru.collector import store
 
@@ -201,6 +205,15 @@ class MongoSink:
         )
 
 
+class Live(Protocol):
+    """Where live positions go. ``live.LivePositions`` in the collector."""
+
+    def update(
+        self, readings: Sequence[models.Reading], *, now: dt.datetime
+    ) -> live.UpdateResult:
+        """Writes the latest position of each vehicle."""
+
+
 @dataclasses.dataclass(frozen=True)
 class CycleOutcome:
     """What one cycle did.
@@ -249,6 +262,7 @@ class Collector:
         now: Callable[[], dt.datetime] | None = None,
         monotonic: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] | None = None,
+        live: Live | None = None,
     ) -> None:
         """Builds the collector. Nothing runs until ``run`` or ``run_cycle``.
 
@@ -261,6 +275,7 @@ class Collector:
             monotonic: Clock that measures cycles and the duration.
             sleep: Waits between cycles. By default the wait ends early
                 when a stop is requested.
+            live: Where each new snapshot's positions go. None skips it.
         """
         self._client = client
         self._sink = sink
@@ -273,6 +288,7 @@ class Collector:
         self._pending: collections.deque[_Pending] = collections.deque()
         self._ready = False
         self._last_hr: str | None = None
+        self._live = live
 
     @property
     def stop_requested(self) -> bool:
@@ -414,7 +430,21 @@ class Collector:
                 dropped.received_at.isoformat(),
             )
         self._pending.append(_Pending(body, result.readings, received_at))
+        self._update_live(result.readings, received_at)
         return len(result.failures)
+
+    def _update_live(
+        self, readings: list[models.Reading], received_at: dt.datetime
+    ) -> None:
+        if self._live is None:
+            return
+        try:
+            self._live.update(readings, now=received_at)
+        except redis.RedisError as error:
+            logger.error(
+                "live positions not updated, next hr retries: %s",
+                _describe(error),
+            )
 
     def _flush(self) -> tuple[int, int, int, str | None]:
         """Saves queued snapshots in order, stopping at the first failure.
@@ -521,7 +551,7 @@ def collect(
     """Runs a collection with real API and Mongo, until done or stopped.
 
     Args:
-        settings: Collector settings (token, interval, Mongo URI).
+        settings: Collector settings (token, interval, Mongo and Redis).
         collection_run_id: Id of the collection run.
         duration: How long to collect. None runs until SIGTERM or SIGINT.
 
@@ -533,6 +563,7 @@ def collect(
         tz_aware=True,
         serverSelectionTimeoutMS=MONGO_TIMEOUT_MS,
     )
+    redis_client = live.connect(settings.redis_url)
     try:
         db = mongo.get_default_database(DEFAULT_DATABASE)
         with api.OlhoVivoClient.from_settings(settings) as client:
@@ -541,8 +572,12 @@ def collect(
                 MongoSink(db),
                 collection_run_id=collection_run_id,
                 interval_s=settings.poll_interval_s,
+                live=live.LivePositions(
+                    redis_client, stopped_after_s=settings.stopped_after_s
+                ),
             )
             with signal_handlers(collector):
                 return collector.run(duration)
     finally:
+        redis_client.close()
         mongo.close()

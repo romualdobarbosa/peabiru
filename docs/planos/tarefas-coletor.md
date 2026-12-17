@@ -64,11 +64,11 @@ Arquivos: `src/peabiru/collector/loop.py`, `src/peabiru/cli.py`, `tests/collecto
 
 ## Fase 2: capacidades (dependem só da C5; qualquer ordem)
 
-### - [ ] C6: Redis e `peabiru near` (M)
+### - [x] C6: Redis e `peabiru near` (M)
 
-- [ ] Cada ciclo faz GEOADD da última posição de cada veículo e guarda o horário da última mudança de posição.
-- [ ] `peabiru near <lat> <lon> <raio_m>` lista veículo, linha e distância via GEOSEARCH.
-- [ ] Contagem de ativos e de parados há mais de `STOPPED_AFTER_S` testada contra Redis real.
+- [x] Cada ciclo faz GEOADD da última posição de cada veículo e guarda o horário da última mudança de posição.
+- [x] `peabiru near <lat> <lon> <raio_m>` lista veículo, linha e distância via GEOSEARCH.
+- [x] Contagem de ativos e de parados há mais de `STOPPED_AFTER_S` testada contra Redis real.
 
 Arquivos: `src/peabiru/collector/live.py`, `src/peabiru/cli.py`, `tests/collector/test_live.py`. Depende de: C5.
 
