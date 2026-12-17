@@ -4,6 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.12,<3.13"
 description = "São Paulo buses on a map: 24 h collection, GIS medallion and a static replay site."
 dependencies = [
+    "httpx>=0.29.0",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
     "typer>=0.29.4",

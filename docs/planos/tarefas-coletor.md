@@ -16,13 +16,13 @@ Cria `src/peabiru/` como pacote instalável, a config lida do ambiente e o coman
 
 Arquivos: `pyproject.toml`, `src/peabiru/__init__.py`, `src/peabiru/cli.py`, `src/peabiru/config.py`, `tests/test_config.py`. Depende de: nada.
 
-### - [ ] C2: Cliente da API Olho Vivo (M)
+### - [x] C2: Cliente da API Olho Vivo (M)
 
 Login, manutenção da sessão por cookie e `GET /Posicao`, com retry e backoff.
 
-- [ ] Login `false` ou 401 em qualquer chamada dispara novo login com backoff exponencial e limite de tentativas.
-- [ ] 429, 5xx e timeout são repetidos com backoff. Erro definitivo sobe como exceção tipada.
-- [ ] Testes com `httpx.MockTransport` cobrem: sucesso, login `false`, 401 no meio da sessão, timeout e JSON quebrado.
+- [x] Login `false` ou 401 em qualquer chamada dispara novo login com backoff exponencial e limite de tentativas.
+- [x] 429, 5xx e timeout são repetidos com backoff. Erro definitivo sobe como exceção tipada.
+- [x] Testes com `httpx.MockTransport` cobrem: sucesso, login `false`, 401 no meio da sessão, timeout e JSON quebrado.
 
 Arquivos: `src/peabiru/collector/api.py`, `tests/collector/test_api.py`, `tests/fixtures/posicao_sintetico.json`. Depende de: C1.
 
