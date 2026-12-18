@@ -6,15 +6,15 @@ Verificação padrão de toda tarefa: `uv run pytest -m "not integration"` e `uv
 
 ## Fase 1: movimento na rota
 
-### - [ ] S1: Preparo do export (M)
+### - [x] S1: Preparo do export (M)
 
 Lê o export de uma coleta e grava as leituras em Parquet, projetadas e divididas em partes por veículo.
 
-- [ ] `readings.jsonl.gz` é lido em lotes, sem carregar o arquivo inteiro. As partes somam exatamente as leituras do `manifest.json` do export, e todas as leituras de um veículo caem na mesma parte.
-- [ ] As colunas são as do contrato do plano, com `x` e `y` em EPSG:31983 e o sentido da API convertido pra `direction_id`.
-- [ ] O comando para com mensagem clara se o GTFS de `data/reference/manifest.json` não for o do dia da coleta, ou se um arquivo do export não bater com o sha256 do manifesto.
-- [ ] `settings.py` tem todos os limites do spec, com os mesmos nomes.
-- [ ] A referência local foi regenerada com `uv run peabiru reference gtfs data/raw/gtfs/2026-12-18.zip`, e a amostra foi exportada pra `data/export/` (só leitura no Mongo).
+- [x] `readings.jsonl.gz` é lido em lotes, sem carregar o arquivo inteiro. As partes somam exatamente as leituras do `manifest.json` do export, e todas as leituras de um veículo caem na mesma parte.
+- [x] As colunas são as do contrato do plano, com `x` e `y` em EPSG:31983 e o sentido da API convertido pra `direction_id`.
+- [x] O comando para com mensagem clara se o GTFS de `data/reference/manifest.json` não for o do dia da coleta, ou se um arquivo do export não bater com o sha256 do manifesto.
+- [x] `settings.py` tem todos os limites do spec, com os mesmos nomes.
+- [x] A referência local foi regenerada com `uv run peabiru reference gtfs data/raw/gtfs/2026-12-18.zip`, e a amostra foi exportada pra `data/export/` (só leitura no Mongo).
 
 Arquivos: `src/peabiru/silver/__init__.py`, `src/peabiru/silver/settings.py`, `src/peabiru/silver/stage.py`, `tests/silver/__init__.py`, `tests/silver/test_stage.py`. Depende de: nada.
 
