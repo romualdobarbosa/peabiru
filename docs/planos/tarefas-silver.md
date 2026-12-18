@@ -1,0 +1,109 @@
+# Tarefas: silver
+
+Plano: `docs/planos/plano-silver.md`. Spec: `docs/spec/SPEC-silver.md`. Marque `[x]` ao concluir.
+
+Verificação padrão de toda tarefa: `uv run pytest -m "not integration"` e `uv run pre-commit run -a`. Regra de domínio entra por TDD.
+
+## Fase 1: movimento na rota
+
+### - [ ] S1: Preparo do export (M)
+
+Lê o export de uma coleta e grava as leituras em Parquet, projetadas e divididas em partes por veículo.
+
+- [ ] `readings.jsonl.gz` é lido em lotes, sem carregar o arquivo inteiro. As partes somam exatamente as leituras do `manifest.json` do export, e todas as leituras de um veículo caem na mesma parte.
+- [ ] As colunas são as do contrato do plano, com `x` e `y` em EPSG:31983 e o sentido da API convertido pra `direction_id`.
+- [ ] O comando para com mensagem clara se o GTFS de `data/reference/manifest.json` não for o do dia da coleta, ou se um arquivo do export não bater com o sha256 do manifesto.
+- [ ] `settings.py` tem todos os limites do spec, com os mesmos nomes.
+- [ ] A referência local foi regenerada com `uv run peabiru reference gtfs data/raw/gtfs/2026-12-18.zip`, e a amostra foi exportada pra `data/export/` (só leitura no Mongo).
+
+Arquivos: `src/peabiru/silver/__init__.py`, `src/peabiru/silver/settings.py`, `src/peabiru/silver/stage.py`, `tests/silver/__init__.py`, `tests/silver/test_stage.py`. Depende de: nada.
+
+### - [ ] S2: Ponto de corte (M)
+
+Corta em ida e volta os traçados de linha com um sentido só (ADR 0017).
+
+- [ ] Numa circular de teste que volta pela mesma rua, o ponto de corte estimado fica no lugar conhecido.
+- [ ] As duas metades somam o comprimento do original, e cada ponto de parada cai em uma delas, com a distância na rota contada do início da metade.
+- [ ] Linha abaixo de `SPLIT_MIN_READINGS` ou de `SPLIT_MIN_FIT` sai marcada como excluída, com o motivo.
+- [ ] Linha com dois sentidos no GTFS passa sem mudança.
+
+Arquivos: `src/peabiru/silver/split.py`, `tests/silver/test_split.py`. Depende de: S1.
+
+### - [ ] S3: Distância na rota (M)
+
+Projeta cada leitura no traçado da linha-sentido, com janela à frente da posição anterior do mesmo veículo (ADR 0012).
+
+- [ ] Em traçado que passa duas vezes pela mesma rua, um ônibus que avança recebe distâncias que avançam, na ida e na volta.
+- [ ] A janela recomeça depois de buraco maior que `TRIP_MAX_GAP_S`, de salto e de troca de linha ou sentido.
+- [ ] Com Hypothesis: a distância fica sempre entre zero e o comprimento do traçado, e a ordem de entrada não muda o resultado.
+- [ ] Sobre as leituras da amostra, os movimentos que avançam ficam em pelo menos 95% em cada sentido, nas linhas normais e nas cortadas. O relatório da tarefa traz os números.
+
+Arquivos: `pyproject.toml`, `uv.lock`, `src/peabiru/silver/progress.py`, `tests/silver/test_progress.py`. Depende de: S2.
+
+### - [ ] S4: Saltos e viagens (M)
+
+- [ ] Salto que volta na leitura seguinte marca só a leitura do meio pra quarentena, e a viagem continua. Salto que fica abre viagem nova. Os dois entram na tabela de saltos, com distância, velocidade aparente e o que foi feito.
+- [ ] Viagem nova também em troca de linha ou sentido, em buraco maior que `TRIP_MAX_GAP_S` e em recuo maior que `TRIP_MAX_BACKWARD_M`.
+- [ ] Dentro de uma viagem, o tempo sempre cresce e nenhum recuo passa do limite (Hypothesis).
+- [ ] Cada viagem traz início, fim, trecho coberto, número de leituras e se cobriu o traçado inteiro.
+- [ ] O relatório da tarefa diz quantos veículos alternam entre duas linhas a cada leitura, como o `3117`.
+
+Arquivos: `src/peabiru/silver/trips.py`, `tests/silver/test_trips.py`. Depende de: S3.
+
+### Checkpoint 1
+
+- [ ] Sobre a amostra real, os números de saltos e de avanço batem com os do plano ou a diferença está explicada.
+- [ ] Revisão com o Romualdo antes de seguir, com 3 ou 4 viagens reais desenhadas num gráfico de distância por tempo.
+
+## Fase 2: contexto geográfico e previsões
+
+### - [ ] S5: Trechos em corredor (M)
+
+- [ ] Usa só corredor em operação e de origem SPTrans.
+- [ ] Linha que só cruza o corredor não recebe trecho. Linha que acompanha por pelo menos `CORRIDOR_MIN_OVERLAP_M`, a até `CORRIDOR_MAX_DISTANCE_M`, recebe, aceitando falhas de até `CORRIDOR_MAX_GAP_M`.
+- [ ] Com as camadas reais, a `6450-10` fica perto de 96% em corredor e a `172R-10` em 0%.
+
+Arquivos: `src/peabiru/silver/corridors.py`, `tests/silver/test_corridors.py`. Depende de: S2.
+
+### - [ ] S6: Distrito e fora do município (S)
+
+- [ ] Toda leitura dentro do município recebe um distrito só, e a subprefeitura dele pelo código.
+- [ ] Leitura fora do município, a até `OUTSIDE_CITY_M`, segue válida e sem distrito. Além disso, vai pra quarentena.
+- [ ] Leitura em cima da divisa entre distritos recebe sempre o mesmo.
+
+Arquivos: `src/peabiru/silver/districts.py`, `tests/silver/test_districts.py`. Depende de: S1.
+
+### - [ ] S7: Previsões (S)
+
+- [ ] As previsões do export saem tipadas, com linha, sentido convertido, veículo, ponto de parada, momento da consulta e chegada prevista.
+- [ ] O ponto de parada casa com o GTFS. O que não casa fica com `stop_id` nulo e é contado.
+- [ ] Coleta sem previsões gera o arquivo vazio, com as mesmas colunas.
+- [ ] A taxa de casamento foi medida nas previsões reais do banco `peabiru_teste_prev` e registrada no relatório da tarefa.
+
+Arquivos: `src/peabiru/silver/predictions.py`, `tests/silver/test_predictions.py`. Depende de: S2.
+
+## Fase 3: montagem e prova
+
+### - [ ] S8: Comando, quarentena e relatório de qualidade (M)
+
+- [ ] `peabiru silver <dir do export>` grava todas as saídas do spec em `data/silver/<run_id>/`. Uma falha no meio não deixa uma pasta que pareça completa.
+- [ ] Toda leitura do export está em `readings.parquet` ou em `quarantine.parquet`, nunca nas duas. Cada uma em quarentena tem um motivo só, na ordem do spec.
+- [ ] Taxa acima do limite grava o relatório e sai com erro. O relatório traz totais, taxas, limites, linhas excluídas e leituras fora do município.
+- [ ] Rodar duas vezes dá arquivos idênticos, e mudar o número de partes não muda o conteúdo.
+- [ ] Os GeoParquet abrem no GeoPandas e no DuckDB `spatial`.
+- [ ] Um teste vai do export pequeno, de leituras reais, até as saídas.
+
+Arquivos: `src/peabiru/silver/build.py`, `src/peabiru/silver/quality.py`, `src/peabiru/cli.py`, `tests/silver/test_build.py`, `tests/silver/test_quality.py`, `tests/fixtures/export_mini/`. Depende de: S2 a S7.
+
+### - [ ] S9: Amostra real e evidência (S)
+
+- [ ] `peabiru silver data/export/amostra-2026-12-18` termina com código 0, e os números do plano foram comparados um a um.
+- [ ] Tempo e pico de memória medidos, com a projeção pras 24 h. Se a projeção não couber na máquina, isso vira pendência antes da coleta oficial.
+- [ ] Números e comandos em `docs/evidencias/silver-<data>.md`.
+
+Arquivos: `docs/evidencias/silver-<data>.md`. Depende de: S8.
+
+### Checkpoint final
+
+- [ ] Todos os critérios de sucesso do `SPEC-silver` marcados.
+- [ ] Revisão com o Romualdo.

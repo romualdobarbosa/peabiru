@@ -5,7 +5,7 @@ A construção é feita por uma sessão orquestradora que não escreve código. 
 ## Ao começar uma sessão
 
 1. Ler `CLAUDE.md`, `docs/pendencias.md` e as listas `docs/planos/tarefas-*.md`.
-2. Retestar o login da API Olho Vivo (o token está no `.env`; nunca imprimir o valor). Se passar, a C13 deixa de estar bloqueada: marcar em `docs/pendencias.md`.
+2. Se alguma tarefa da fila usa a API Olho Vivo, retestar o login antes (o token está no `.env`; nunca imprimir o valor).
 3. Montar a fila: tarefas não marcadas cujas dependências já estão marcadas.
 
 ## Despacho
@@ -18,6 +18,7 @@ A construção é feita por uma sessão orquestradora que não escreve código. 
 
 - Os trilhos `coletor` e `referencia-gis` correm em paralelo desde o começo (R1 depende só da C1).
 - Dentro da Fase 2 do coletor (C6 a C12), as tarefas compartilham `cli.py`, `loop.py` e `compose.yaml`. Em paralelo, cada uma roda com `isolation: "worktree"` e o orquestrador integra uma de cada vez, rodando a verificação depois de cada integração.
+- Na `silver`, os trilhos e a ordem estão em `plano-silver.md`, na seção de paralelização.
 - Na dúvida sobre conflito de arquivos, serializar.
 
 ## Depois de cada tarefa

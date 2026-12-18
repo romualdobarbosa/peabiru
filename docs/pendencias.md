@@ -44,7 +44,7 @@ Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 - [ ] Spec do `observabilidade`
 - [ ] Spec do `infra-gcp`
 - [x] Spec da `silver` (2026-12-18)
-- [ ] Plano e tarefas da `silver`
+- [x] Plano e tarefas da `silver` (2026-12-18)
 - [ ] Spec do `gold`
 - [ ] Spec da `orquestracao`
 - [ ] Spec do `replay-web` (com as referências visuais em `referencias/`). Decidido em 2026-12-17: o foco continua nos ônibus, e as linhas de metrô e trem entram desenhadas como referência de orientação no mapa
