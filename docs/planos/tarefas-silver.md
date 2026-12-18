@@ -18,14 +18,14 @@ Lê o export de uma coleta e grava as leituras em Parquet, projetadas e dividida
 
 Arquivos: `src/peabiru/silver/__init__.py`, `src/peabiru/silver/settings.py`, `src/peabiru/silver/stage.py`, `tests/silver/__init__.py`, `tests/silver/test_stage.py`. Depende de: nada.
 
-### - [ ] S2: Ponto de corte (M)
+### - [x] S2: Ponto de corte (M)
 
 Corta em ida e volta os traçados de linha com um sentido só (ADR 0017).
 
-- [ ] Numa circular de teste que volta pela mesma rua, o ponto de corte estimado fica no lugar conhecido.
-- [ ] As duas metades somam o comprimento do original, e cada ponto de parada cai em uma delas, com a distância na rota contada do início da metade.
-- [ ] Linha abaixo de `SPLIT_MIN_READINGS` ou de `SPLIT_MIN_FIT` sai marcada como excluída, com o motivo.
-- [ ] Linha com dois sentidos no GTFS passa sem mudança.
+- [x] Numa circular de teste que volta pela mesma rua, o ponto de corte estimado fica no lugar conhecido.
+- [x] As duas metades somam o comprimento do original, e cada ponto de parada cai em uma delas, com a distância na rota contada do início da metade.
+- [x] Linha abaixo de `SPLIT_MIN_READINGS` ou de `SPLIT_MIN_FIT` sai marcada como excluída, com o motivo.
+- [x] Linha com dois sentidos no GTFS passa sem mudança.
 
 Arquivos: `src/peabiru/silver/split.py`, `tests/silver/test_split.py`. Depende de: S1.
 
