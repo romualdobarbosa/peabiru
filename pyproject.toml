@@ -30,6 +30,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "hypothesis>=6.177.1",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
@@ -69,6 +70,7 @@ banned-from = [
     "pydantic", "pydantic_settings", "httpx", "pymongo", "redis", "typer",
     "geopandas",
     "shapely", "pyproj", "pyarrow", "duckdb", "opentelemetry",
+    "hypothesis",
 ]
 
 [tool.ruff.lint.per-file-ignores]
