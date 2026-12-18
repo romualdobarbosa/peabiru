@@ -22,6 +22,7 @@ Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 - [x] Rever o ADR 0006 antes da C14 (2026-12-18: o coletor passa a gravar quando o conteúdo muda, não o `hr`): o `hr` só identifica o minuto. Em 2026-12-18, duas respostas de `/Posicao` com 21 s de diferença e o mesmo `hr` (11:42) tinham `ta` novo em cerca de metade dos veículos, e o coletor descartava a segunda
 - [x] Escolher as 10 linhas de previsão, em 5 duplas comparáveis (2026-12-18, emenda do ADR 0007)
 - [x] Confirmar `STOPPED_AFTER_S`: 300 s, padrão da config (2026-12-17)
+- [x] Decidir o sentido 2 das linhas que o GTFS descreve com um sentido só (2026-12-18: cortar o traçado em ida e volta na silver, ADR 0017)
 - [ ] Escolher o dia da coleta de 24 h (dia útil, fora de 24, 25 e 31/12 e 1/1)
 
 ## A medir na amostra
@@ -41,7 +42,7 @@ Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 - [x] Plano e tarefas do `referencia-gis` (2026-12-17)
 - [ ] Spec do `observabilidade`
 - [ ] Spec do `infra-gcp`
-- [ ] Spec da `silver` (filtrar só ônibus: o GTFS da SPTrans traz também metrô e CPTM; decidir como tratar o sentido 2 das 211 linhas que o GTFS descreve com um sentido só, 189 delas circulares, ver `evidencias/amostra-2026-12-18.md`)
+- [ ] Spec da `silver` (filtrar só ônibus: o GTFS da SPTrans traz também metrô e CPTM; definir os limites do corte do ADR 0017)
 - [ ] Spec do `gold`
 - [ ] Spec da `orquestracao`
 - [ ] Spec do `replay-web` (com as referências visuais em `referencias/`). Decidido em 2026-12-17: o foco continua nos ônibus, e as linhas de metrô e trem entram desenhadas como referência de orientação no mapa

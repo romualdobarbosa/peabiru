@@ -1,3 +1,5 @@
 # Map-match by projecting onto the route shape within a forward window
 
 Each reading is projected onto the GTFS shape of its route direction (linear referencing), giving its distance along the route; the search is limited to a window ahead of the same vehicle's previous position so loops and streets used in both directions do not snap to the wrong part of the shape. Readings farther than a threshold from the shape are quarantined as off route. Probabilistic map matching (HMM, Valhalla) was rejected for V1 as far more machinery than a fixed, known shape per reading needs.
+
+Amended 2026-12-18: the positions from the API already lie on the shape. In the 2-hour sample, 99.98% of the readings were within 1 cm of the shape of their route direction and only 68 of 1.7 million were farther than 50 m (`docs/evidencias/sentido-unico-2026-12-18.md`). Projection is still needed to get the distance along the route, but it is not map matching of raw GPS and must not be described as such. The off-route rule stays as a check and is expected to catch very little. Shapes that cover a whole round trip are split first (ADR 0017).

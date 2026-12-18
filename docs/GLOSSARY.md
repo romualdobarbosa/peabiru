@@ -50,6 +50,10 @@ _Evitar_: viagem, trip (a programação da SPTrans chama isso de "trip", mas aqu
 O caminho planejado de uma linha-sentido, como uma linha no mapa.
 _Evitar_: rota, percurso, itinerário
 
+**Ponto de corte** (`split point`):
+O lugar do traçado em que a ida termina e a volta começa, nas linhas em que a programação da SPTrans descreve a volta completa como um sentido só.
+_Evitar_: ponto de virada, ponto final
+
 **Ponto de parada** (`stop`):
 Um local onde a linha-sentido para pra embarque e desembarque.
 _Evitar_: parada, estação
