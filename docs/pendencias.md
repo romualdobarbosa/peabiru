@@ -26,9 +26,12 @@ Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 
 ## A medir na amostra
 
-- [ ] Cadência real da API e intervalo de polling final (ADR 0006)
-- [ ] Duração da sessão da API
-- [ ] Validar o casamento de `sl` 1/2 com `direction_id` 0/1 do GTFS (ADR 0011)
+- [x] Cadência real da API (2026-12-18: cada veículo a cada 44 ou 45 s, resposta diferente a cada chamada; ver `evidencias/amostra-2026-12-18.md`)
+- [ ] Fechar o intervalo de polling da coleta de 24 h (ADR 0006). A amostra rodou com 10 s, o padrão da config é 15 s
+- [x] Duração da sessão da API (2026-12-18: um login durou as 2 h da amostra; o máximo segue desconhecido, e o coletor refaz o login se cair)
+- [x] Validar o casamento de `sl` 1/2 com `direction_id` 0/1 do GTFS (ADR 0011) (2026-12-18: 1.892 combinações de linha e sentido conferem, nenhuma invertida; 211 não têm aquele sentido no GTFS)
+- [ ] Testar a coleta de previsões contra a API real (depende da escolha das linhas)
+- [ ] Decidir como a coleta volta se a VM reiniciar: `restart: on-failure` não religa o container nesse caso
 - [ ] Calibrar os limites de quarentena (ADR 0013)
 
 ## Planejamento

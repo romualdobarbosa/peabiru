@@ -131,15 +131,15 @@ Arquivos: `tests/collector/test_token_leak.py`. Depende de: C5 (ampliar conforme
 
 Arquivos: `tests/fixtures/`, `src/peabiru/collector/models.py`. Depende de: login da API, C3, C8.
 
-### - [ ] C14: Docker e coleta de amostra de 2 h (M)
+### - [x] C14: Docker e coleta de amostra de 2 h (M)
 
-- [ ] Imagem do coletor e serviço no `compose.yaml`, com `restart: on-failure`. O `unless-stopped` da versão original reiniciaria também a coleta que terminou bem (saída 0). Com `--resume`, quem cai no meio volta e termina a mesma coleta.
-- [ ] `docker compose up collector` (comando completo no spec, em "Coleta pelo Docker") faz uma coleta de 2 h que termina sozinha e passa em todos os critérios do spec.
-- [ ] Números da amostra registrados em `docs/evidencias/` com a origem: cadência medida, veículos por snapshot, volume do Mongo por hora, duração da sessão e taxa de conflitos.
+- [x] Imagem do coletor e serviço no `compose.yaml`, com `restart: on-failure`. O `unless-stopped` da versão original reiniciaria também a coleta que terminou bem (saída 0). Com `--resume`, quem cai no meio volta e termina a mesma coleta.
+- [x] `docker compose up collector` (comando completo no spec, em "Coleta pelo Docker") faz uma coleta de 2 h que termina sozinha e passa em todos os critérios do spec.
+- [x] Números da amostra registrados em `docs/evidencias/` com a origem: cadência medida, veículos por snapshot, volume do Mongo por hora, duração da sessão e taxa de conflitos.
 
 Arquivos: `docker/collector.Dockerfile`, `.dockerignore`, `compose.yaml`, `src/peabiru/cli.py`, `src/peabiru/collector/loop.py`, `docs/evidencias/amostra-<data>.md`. Depende de: C6 a C13.
 
 ### Checkpoint final
 
-- [ ] Todos os critérios de sucesso do `SPEC-coletor` marcados.
-- [ ] Pendências de medição atualizadas em `docs/pendencias.md` (cadência, sessão).
+- [x] Todos os critérios de sucesso do `SPEC-coletor` marcados.
+- [x] Pendências de medição atualizadas em `docs/pendencias.md` (cadência, sessão).
