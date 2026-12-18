@@ -44,5 +44,48 @@ services:
       - "127.0.0.1:4318:4318"
     restart: unless-stopped
 
+  # One collection run against the real API. Behind a profile, so a plain
+  # `docker compose up` never starts it. How to run it: docs/spec/
+  # SPEC-coletor.md, "Comandos".
+  collector:
+    profiles: [collect]
+    build:
+      context: .
+      dockerfile: docker/collector.Dockerfile
+    image: peabiru-collector
+    # --resume counts the duration from the first snapshot of the run, so a
+    # restart finishes the same collection. Without COLLECT_RUN_ID it exits
+    # with an error before any call to the API.
+    command:
+      - collect
+      - --resume
+      - --duration=${COLLECT_DURATION:-2h}
+      - --run-id=${COLLECT_RUN_ID:-}
+    # SPTRANS_TOKEN and any other setting of the collector. Read when the
+    # container is created, never copied into the image.
+    env_file: .env
+    # These win over .env.
+    environment:
+      POLL_INTERVAL_S: ${POLL_INTERVAL_S:-15}
+      MONGO_URI: ${MONGO_URI:-mongodb://mongo:27017/peabiru}
+      REDIS_URL: redis://redis:6379/0
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+    volumes:
+      # Shared label (z, not Z): the host keeps using these files.
+      - ./data/raw/gtfs:/app/data/raw/gtfs:ro,z
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      otel-collector:
+        condition: service_started
+    # Forwards signals from the first second, before Python handles them.
+    init: true
+    # A stop waits for the current cycle, which may be retrying the API.
+    stop_grace_period: 90s
+    # Not unless-stopped: that would restart a collection that ended well.
+    restart: on-failure
+
 volumes:
   mongo-data:

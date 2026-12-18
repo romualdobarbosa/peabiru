@@ -22,7 +22,9 @@ Nothing that goes wrong inside a cycle stops the loop:
 The loop ends when the duration runs out or a stop is requested (SIGTERM or
 SIGINT through ``signal_handlers``), always after the current cycle ends.
 Restarting with the same collection run id goes on where it stopped: the
-last content hash comes from Mongo, not from memory.
+last content hash comes from Mongo, not from memory. The duration starts
+over, unless ``collect`` is told to ``resume``: then it counts from the
+first snapshot of the run, so a crash does not stretch the collection.
 
 Arrival predictions (``predictions.Poller``) run at the end of a cycle,
 only while there is time left before the next poll, so they never delay
@@ -582,11 +584,44 @@ def signal_handlers(collector: Collector) -> Iterator[None]:
             signal.signal(signum, old)
 
 
+def remaining_duration(
+    db: pymongo.database.Database,
+    collection_run_id: str,
+    duration: dt.timedelta,
+    *,
+    now: dt.datetime,
+) -> dt.timedelta:
+    """How much of a run is left, counting from its first stored snapshot.
+
+    Args:
+        db: The database of the collector.
+        collection_run_id: Id of the collection run.
+        duration: How long the whole run lasts.
+        now: Current time, aware.
+
+    Returns:
+        ``duration`` if the run has no snapshot yet, otherwise what is left
+        of it. Zero or negative when the run is over.
+
+    Raises:
+        pymongo.errors.PyMongoError: If Mongo fails.
+    """
+    first = db[store.RAW_SNAPSHOTS].find_one(
+        {"collection_run_id": collection_run_id},
+        projection={"received_at": True},
+        sort=[("received_at", pymongo.ASCENDING)],
+    )
+    if first is None:
+        return duration
+    return first["received_at"] + duration - now
+
+
 def collect(
     settings: config.Settings,
     *,
     collection_run_id: str,
     duration: dt.timedelta | None,
+    resume: bool = False,
 ) -> int:
     """Runs a collection with real API and Mongo, until done or stopped.
 
@@ -598,9 +633,15 @@ def collect(
             OTLP endpoint and prediction routes).
         collection_run_id: Id of the collection run.
         duration: How long to collect. None runs until SIGTERM or SIGINT.
+        resume: Count ``duration`` from the first snapshot of the run
+            instead of from now. A run already over collects nothing.
 
     Returns:
         How many cycles ran.
+
+    Raises:
+        pymongo.errors.PyMongoError: If ``resume`` is set and Mongo fails
+            before the first cycle.
     """
     gtfs.check_day()
     mongo: pymongo.MongoClient = pymongo.MongoClient(
@@ -611,6 +652,17 @@ def collect(
     redis_client = live.connect(settings.redis_url)
     try:
         db = mongo.get_default_database(DEFAULT_DATABASE)
+        if resume and duration is not None:
+            duration = remaining_duration(
+                db, collection_run_id, duration, now=dt.datetime.now(dt.UTC)
+            )
+            if duration <= dt.timedelta(0):
+                logger.info(
+                    "collection run %s is already complete, nothing to do;"
+                    " use another run id for a new collection",
+                    collection_run_id,
+                )
+                return 0
         positions = live.LivePositions(
             redis_client, stopped_after_s=settings.stopped_after_s
         )

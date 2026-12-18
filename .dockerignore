@@ -1,0 +1,10 @@
+# Only what docker/collector.Dockerfile copies goes into the build context.
+# Everything else stays out: .env (API token), .git, .venv, data/,
+# referencias/ and caches.
+*
+!pyproject.toml
+!uv.lock
+!src
+**/__pycache__
+**/*.py[cod]
+**/.env*

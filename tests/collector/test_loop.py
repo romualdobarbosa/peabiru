@@ -15,6 +15,7 @@ import typer.testing
 
 from collector import fake_api
 from peabiru import cli
+from peabiru import config
 from peabiru.collector import api
 from peabiru.collector import explode
 from peabiru.collector import loop
@@ -493,6 +494,17 @@ def test_api_unavailable_does_not_stop_the_loop(make_collector, olho_vivo):
     assert second.stored == 1
 
 
+def test_null_positions_do_not_lose_the_cycle(make_collector, olho_vivo):
+    olho_vivo.positions_script = [
+        lambda request: httpx.Response(200, content=b"null")
+    ]
+
+    outcome = make_collector(MemorySink()).run_cycle()
+
+    assert outcome.error is None
+    assert outcome.stored == 1
+
+
 def test_bad_vehicles_are_left_out_and_logged(
     make_collector, olho_vivo, caplog
 ):
@@ -652,9 +664,12 @@ def test_collect_wires_settings_into_the_loop(monkeypatch, tmp_path):
     monkeypatch.setenv("POLL_INTERVAL_S", "7")
     seen: dict[str, Any] = {}
 
-    def fake_collect(settings, *, collection_run_id, duration):
+    def fake_collect(settings, *, collection_run_id, duration, resume):
         seen.update(
-            settings=settings, run_id=collection_run_id, duration=duration
+            settings=settings,
+            run_id=collection_run_id,
+            duration=duration,
+            resume=resume,
         )
         return 3
 
@@ -667,6 +682,7 @@ def test_collect_wires_settings_into_the_loop(monkeypatch, tmp_path):
     assert result.exit_code == 0, result.output
     assert seen["run_id"] == "test-run"
     assert seen["duration"] == dt.timedelta(hours=2)
+    assert seen["resume"] is False
     assert seen["settings"].poll_interval_s == 7
     assert FAKE_TOKEN not in result.output
 
@@ -678,7 +694,7 @@ def test_collect_defaults_to_the_local_date(monkeypatch, tmp_path):
     monkeypatch.setattr(
         loop,
         "collect",
-        lambda settings, *, collection_run_id, duration: seen.update(
+        lambda settings, *, collection_run_id, duration, resume: seen.update(
             run_id=collection_run_id, duration=duration
         ),
     )
@@ -688,6 +704,81 @@ def test_collect_defaults_to_the_local_date(monkeypatch, tmp_path):
     assert result.exit_code == 0, result.output
     assert seen["run_id"] == loop.default_run_id()
     assert seen["duration"] is None
+
+
+@pytest.mark.parametrize("run_id", [[], ["--run-id", ""]])
+def test_collect_resume_needs_a_run_id(monkeypatch, run_id):
+    # The default id is today's date: after midnight a restart would begin
+    # another run instead of resuming.
+    monkeypatch.setattr(loop, "collect", lambda *a, **k: pytest.fail("ran"))
+
+    result = typer.testing.CliRunner().invoke(
+        cli.app, ["collect", "--duration", "2h", "--resume", *run_id]
+    )
+
+    assert result.exit_code == 2
+    assert "run-id" in result.output
+
+
+@pytest.mark.integration
+def test_remaining_duration_counts_from_the_first_snapshot(
+    make_collector, mongo_db, clock
+):
+    two_hours = dt.timedelta(hours=2)
+
+    def remaining() -> dt.timedelta:
+        return loop.remaining_duration(
+            mongo_db, RUN_ID, two_hours, now=clock.now()
+        )
+
+    assert remaining() == two_hours
+
+    make_collector(loop.MongoSink(mongo_db)).run(dt.timedelta(minutes=1))
+    make_collector(loop.MongoSink(mongo_db), run_id="other").run_cycle()
+    clock.advance(30 * 60)
+
+    first = mongo_db[store.RAW_SNAPSHOTS].find_one(
+        {"collection_run_id": RUN_ID}, sort=[("received_at", 1)]
+    )
+    assert first is not None
+    assert remaining() == first["received_at"] + two_hours - clock.now()
+
+    clock.advance(2 * 60 * 60)
+    assert remaining() < dt.timedelta(0)
+
+
+@pytest.mark.parametrize(
+    ("resume", "left", "ran_for"),
+    [
+        (True, dt.timedelta(minutes=40), [dt.timedelta(minutes=40)]),
+        (True, dt.timedelta(seconds=-5), []),
+        (False, dt.timedelta(seconds=-5), [dt.timedelta(hours=2)]),
+    ],
+    ids=["interrupted", "finished", "not resuming"],
+)
+def test_collect_resume_runs_only_the_time_left(  # noqa: PLR0913, PLR0917
+    monkeypatch, tmp_path, caplog, resume, left, ran_for
+):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("SPTRANS_TOKEN", FAKE_TOKEN)
+    caplog.set_level(logging.INFO, logger=loop.__name__)
+    durations: list[dt.timedelta | None] = []
+    monkeypatch.setattr(
+        loop.Collector,
+        "run",
+        lambda self, duration: durations.append(duration) or 1,
+    )
+    monkeypatch.setattr(loop, "remaining_duration", lambda *a, **k: left)
+
+    loop.collect(
+        config.Settings(),
+        collection_run_id=RUN_ID,
+        duration=dt.timedelta(hours=2),
+        resume=resume,
+    )
+
+    assert durations == ran_for
+    assert ("already complete" in caplog.text) == (ran_for == [])
 
 
 def test_readings_per_snapshot_matches_the_fixture():

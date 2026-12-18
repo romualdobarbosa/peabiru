@@ -6,7 +6,9 @@ The API authenticates with ``POST /Login/Autenticar?token=...``, which
 answers ``true`` or ``false`` and sets a session cookie. Every later call
 rides on that cookie. This client keeps the session, logs in again when the
 API answers 401 or the login answers ``false``, and retries 429, 5xx,
-timeouts and network errors with exponential backoff.
+timeouts and network errors with exponential backoff. ``/Posicao`` also
+answers HTTP 200 with the body ``null`` now and then (9 of 358 polls on
+2026-12-18); that is retried too. ``/Previsao/Linha`` does not retry it.
 
 The token travels in the login query string. It never shows up in the
 exceptions raised here (they carry the endpoint path only and drop the
@@ -50,14 +52,18 @@ class AuthenticationError(OlhoVivoError):
 
 
 class ApiUnavailableError(OlhoVivoError):
-    """429, 5xx, timeout or network errors outlasted every retry."""
+    """429, 5xx, timeout, network or ``null`` errors outlasted every retry.
+
+    ``null`` counts only for ``/Posicao``.
+    """
 
 
 class InvalidResponseError(OlhoVivoError):
     """The API answered something this client cannot use.
 
     Broken JSON, a body of the wrong shape or an unexpected status (a 4xx
-    other than 401 and 429). Not retried: the next poll tries again.
+    other than 401 and 429). Not retried: the next poll tries again. A
+    ``null`` body is one of these, except in ``/Posicao``, which retries it.
     """
 
 
@@ -213,13 +219,14 @@ class OlhoVivoClient:
 
         Raises:
             AuthenticationError: login kept failing.
-            ApiUnavailableError: 429, 5xx, timeouts or network errors
-                outlasted every retry.
+            ApiUnavailableError: 429, 5xx, timeouts, network errors or
+                ``null`` bodies outlasted every retry.
             InvalidResponseError: broken JSON, wrong shape or an unexpected
                 status.
         """
         return self._with_retry(
-            POSITIONS_PATH, lambda: self._try_get(POSITIONS_PATH)
+            POSITIONS_PATH,
+            lambda: self._try_get(POSITIONS_PATH, retry_null=True),
         )
 
     def get_line_predictions(
@@ -243,8 +250,8 @@ class OlhoVivoClient:
             AuthenticationError: login kept failing.
             ApiUnavailableError: 429, 5xx, timeouts or network errors
                 outlasted every retry.
-            InvalidResponseError: broken JSON, wrong shape or an unexpected
-                status.
+            InvalidResponseError: broken JSON, wrong shape (``null``
+                included, never retried here) or an unexpected status.
         """
         return self._with_retry(
             PREDICTIONS_PATH,
@@ -290,7 +297,11 @@ class OlhoVivoClient:
         raise ApiUnavailableError(message)
 
     def _try_get(
-        self, path: str, params: dict[str, Any] | None = None
+        self,
+        path: str,
+        params: dict[str, Any] | None = None,
+        *,
+        retry_null: bool = False,
     ) -> dict[str, Any]:
         if not self._logged_in:
             self._login()
@@ -299,6 +310,8 @@ class OlhoVivoClient:
             self._logged_in = False
             raise _RetryableError(_Failure.AUTH, "session rejected (401)")
         body = _parse_json(path, response)
+        if body is None and retry_null:
+            raise _RetryableError(_Failure.TRANSIENT, "answered null")
         if not isinstance(body, dict):
             raise InvalidResponseError(
                 f"{path} answered {type(body).__name__}, expected a JSON object"

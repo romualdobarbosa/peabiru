@@ -64,8 +64,21 @@ def collect(
             "(YYYY-MM-DD). Reuse it to resume a run after a restart.",
         ),
     ] = None,
+    resume: Annotated[
+        bool,
+        typer.Option(
+            "--resume",
+            help="Count --duration from the first snapshot of the run, so a "
+            "restart finishes the same collection instead of starting the "
+            "time over. Needs --run-id.",
+        ),
+    ] = False,
 ) -> None:
     """Polls the Olho Vivo API and writes raw and bronze to Mongo."""
+    if resume and not run_id:
+        raise typer.BadParameter(
+            "--resume needs the id of the run", param_hint="--run-id"
+        )
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
@@ -75,6 +88,7 @@ def collect(
         settings,
         collection_run_id=run_id or loop.default_run_id(),
         duration=duration,
+        resume=resume,
     )
 
 

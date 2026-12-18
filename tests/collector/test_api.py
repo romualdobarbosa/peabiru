@@ -202,14 +202,43 @@ def test_broken_json_raises_invalid_response(make_client, fake_api, sleeps):
     assert sleeps == []
 
 
+@pytest.mark.parametrize("body", [[1, 2], "busy", 7, False])
 def test_json_that_is_not_an_object_raises_invalid_response(
-    make_client, fake_api
+    make_client, fake_api, sleeps, body
 ):
-    fake_api.positions_script = [respond(200, json=[1, 2])]
+    fake_api.positions_script = [respond(200, json=body)]
     client = make_client()
 
     with pytest.raises(api.InvalidResponseError):
         client.get_positions()
+
+    assert fake_api.count("/Posicao") == 1
+    assert sleeps == []
+
+
+def test_null_positions_are_retried(make_client, fake_api, sleeps):
+    # Seen in 9 of 358 polls on 2026-12-18: HTTP 200 with the body ``null``.
+    fake_api.positions_script = [respond(200, content=b"null")] * 2
+    client = make_client()
+
+    assert client.get_positions() == fake_api.positions_body
+
+    assert fake_api.count("/Posicao") == 3
+    assert fake_api.count("/Login/Autenticar") == 1
+    assert sleeps == [1.0, 2.0]
+
+
+def test_null_positions_every_time_raise_api_unavailable(
+    make_client, fake_api, sleeps
+):
+    fake_api.positions_script = [respond(200, content=b"null")] * 10
+    client = make_client(retry_policy=api.RetryPolicy(max_attempts=3))
+
+    with pytest.raises(api.ApiUnavailableError, match="null"):
+        client.get_positions()
+
+    assert fake_api.count("/Posicao") == 3
+    assert sleeps == [1.0, 2.0]
 
 
 def test_unexpected_client_error_is_not_retried(make_client, fake_api, sleeps):

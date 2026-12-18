@@ -189,13 +189,17 @@ def test_get_line_predictions_logs_in_again_on_401(client, olho_vivo):
     assert olho_vivo.count("/Login/Autenticar") == 2
 
 
-def test_get_line_predictions_rejects_a_non_object(client, olho_vivo):
+def test_get_line_predictions_does_not_retry_null(client, olho_vivo, clock):
+    # Only /Posicao retries null; a wait here would hold the next poll back.
     olho_vivo.predictions_script.append(
-        lambda request: httpx.Response(200, json=None)
+        lambda request: httpx.Response(200, content=b"null")
     )
 
     with pytest.raises(api.InvalidResponseError, match="/Previsao/Linha"):
         client.get_line_predictions(ROUTE_CODE)
+
+    assert prediction_calls(olho_vivo) == [ROUTE_CODE]
+    assert clock.sleeps == []
 
 
 def test_single_try_policy_does_not_retry(client, olho_vivo, clock):
@@ -470,13 +474,16 @@ def test_no_poller_means_no_predictions(client, clock, olho_vivo):
     assert prediction_calls(olho_vivo) == []
 
 
+@pytest.mark.parametrize(
+    "answer",
+    [httpx.Response(500), httpx.Response(200, content=b"null")],
+    ids=["500", "null"],
+)
 def test_api_error_on_predictions_does_not_touch_positions(
-    make_collector, olho_vivo, clock, caplog
+    make_collector, olho_vivo, clock, caplog, answer
 ):
     caplog.set_level(logging.WARNING)
-    olho_vivo.predictions_script.extend(
-        [lambda request: httpx.Response(500)] * 2
-    )
+    olho_vivo.predictions_script.extend([lambda request: answer] * 2)
     sink = MemorySink()
 
     collector = make_collector(sink)

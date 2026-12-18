@@ -9,7 +9,7 @@ Capturar as posições de toda a frota durante uma coleta, sem perder snapshot e
 ## O que faz
 
 1. **Sessão**: autentica com `POST /Login/Autenticar?token=`. Se a API responder 401 ou o login voltar `false`, tenta de novo com backoff exponencial e conta a falha na métrica.
-2. **Polling**: chama `GET /Posicao` a cada `POLL_INTERVAL_S` (padrão 15). Só grava quando o conteúdo de `l` (linhas e veículos) é diferente do último snapshot gravado na coleta. Mudança só no `hr` não conta, porque ele marca apenas o minuto (ADR 0006, emenda de 2026-12-18).
+2. **Polling**: chama `GET /Posicao` a cada `POLL_INTERVAL_S` (padrão 15). Só grava quando o conteúdo de `l` (linhas e veículos) é diferente do último snapshot gravado na coleta. Mudança só no `hr` não conta, porque ele marca apenas o minuto (ADR 0006, emenda de 2026-12-18). Às vezes a API responde HTTP 200 com o corpo `null` (9 de 358 ciclos na coleta de 30 min de 2026-12-18). Em `/Posicao` isso é falha transitória e repete com o mesmo backoff de 429, 5xx e timeout. Outro formato errado não repete. Em `/Previsao/Linha` nada repete, pra não atrasar o próximo `/Posicao`.
 3. **Raw e bronze** (ADR 0004):
    - Raw, imutável e só com inserção:
      - `raw_snapshots`: um documento por conteúdo novo, com o corpo da API intacto, `hr`, horário de recebimento, hash do conteúdo e id da coleta. O `_id` vem do id da coleta e do horário de recebimento em UTC, com milissegundos.
@@ -38,7 +38,7 @@ Capturar as posições de toda a frota durante uma coleta, sem perder snapshot e
    | `reading_conflicts_total` | contador | mesma chave com conteúdo diferente |
    | `vehicles_active` / `vehicles_stopped` | gauge, lido do Redis | ônibus ativos e parados há mais de `STOPPED_AFTER_S` |
 
-7. **Encerramento**: `--duration` (ex.: `24h`) ou SIGTERM terminam a coleta de forma limpa. Se o processo reinicia, retoma com o mesmo id de coleta, e as chaves únicas evitam duplicata.
+7. **Encerramento**: `--duration` (ex.: `24h`) ou SIGTERM terminam a coleta de forma limpa. Se o processo reinicia, retoma com o mesmo id de coleta, e as chaves únicas evitam duplicata. Com `--resume`, a duração conta a partir do primeiro snapshot da coleta, então uma queda no meio não estica o total, e uma coleta que já acabou não recomeça.
 8. **Export**: `peabiru export <collection_run_id> <destino>` gera JSONL comprimido de cada coleção mais o GTFS, num diretório local ou `gs://`. É o que roda antes do destroy da VM.
 
 ## Comandos
@@ -50,6 +50,31 @@ uv run peabiru near -23.5505 -46.6333 500
 uv run peabiru export <run_id> data/export/
 uv run peabiru rebuild-bronze <run_id>
 ```
+
+### Coleta pelo Docker
+
+```
+COLLECT_RUN_ID=amostra-2026-12-18 COLLECT_DURATION=2h POLL_INTERVAL_S=10 \
+  docker compose up -d --build collector      # começa a coleta
+docker compose logs -f --tail 50 collector    # acompanha
+docker compose stop collector                 # para depois do ciclo corrente
+```
+
+O serviço `collector` fica no profile `collect`. Um `docker compose up` sem nome de serviço não sobe o coletor, só o comando acima, que também sobe Mongo, Redis e OTel Collector e espera os dois primeiros ficarem saudáveis.
+
+| Variável | Padrão | O que define |
+|---|---|---|
+| `COLLECT_RUN_ID` | nenhum, obrigatória | id da coleta. Sem ela o container sai com erro antes de chamar a API e fica tentando de novo, até um `docker compose stop collector` |
+| `COLLECT_DURATION` | `2h` | duração total, contada do primeiro snapshot da coleta |
+| `POLL_INTERVAL_S` | `15` | segundos entre dois polls |
+| `MONGO_URI` | `mongodb://mongo:27017/peabiru` | banco de destino. Dentro do container o servidor é `mongo`, não `localhost` |
+
+- As variáveis valem no terminal ou no `.env`, e o terminal ganha. O token e as outras configurações do coletor (`PREDICTION_ROUTES`, `STOPPED_AFTER_S`) vêm do `.env` quando o container é criado. Nada disso entra na imagem.
+- Se o coletor cair, o Docker reinicia o container e ele termina a mesma coleta, no horário previsto. Quando a duração acaba ou alguém para o serviço, ele fica parado (`restart: on-failure`).
+- O `on-failure` não religa o container quando o próprio Docker ou a máquina reinicia. Nesse caso, repita o comando com o mesmo `COLLECT_RUN_ID`: ele continua a coleta se ainda houver tempo.
+- O GTFS do dia entra por um bind mount somente leitura de `data/raw/gtfs/`. Copie o zip antes de subir o coletor.
+- `near`, `export` e `rebuild-bronze` rodam do host, com `uv run`.
+- `docker compose config` imprime o token. Não rode com a saída visível.
 
 ## Critérios de sucesso
 
