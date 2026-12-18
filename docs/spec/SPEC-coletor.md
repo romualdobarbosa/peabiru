@@ -98,5 +98,4 @@ O serviço `collector` fica no profile `collect`. Um `docker compose up` sem nom
 ## Perguntas em aberto
 
 - O login passou em 2026-12-18. A cadência e a sessão foram medidas na amostra (ver `docs/evidencias/amostra-2026-12-18.md`).
-- Quais são as cerca de 10 linhas de previsão (ADR 0007). O coletor aceita a lista por config, então isso não bloqueia o código.
 - A sessão da API dura pelo menos 2 h. O máximo não foi medido.

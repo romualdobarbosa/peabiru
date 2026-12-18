@@ -101,7 +101,8 @@ class Stop(pydantic.BaseModel):
 
     Attributes:
         cp: SPTrans code of the stop.
-        np: Stop name.
+        np: Stop name. Often empty, and sometimes null, which is read as
+            empty (the name can come from the GTFS, by ``cp``).
         py: Latitude.
         px: Longitude.
         vs: Vehicles on their way to the stop, validated one by one later.
@@ -114,6 +115,11 @@ class Stop(pydantic.BaseModel):
     py: models.Latitude
     px: models.Longitude
     vs: list[Any]
+
+    @pydantic.field_validator("np", mode="before")
+    @classmethod
+    def _null_name_is_empty(cls, value: Any) -> Any:
+        return "" if value is None else value
 
 
 class PredictedVehicle(pydantic.BaseModel):
@@ -152,7 +158,7 @@ class Prediction(pydantic.BaseModel):
         route: Full route sign, ``lt-tl``.
         route_code: Internal code of the route direction (``cl``) queried.
         direction: API direction ``sl`` of that ``cl``, 1 or 2.
-        stop_name: Stop name (``np``).
+        stop_name: Stop name (``np``), empty when the API gives none.
         stop_location: Stop position as a GeoJSON point.
         arrival_at: Predicted arrival (``t``) with its date, in UTC.
         accessible: Whether the vehicle is accessible (``a``).

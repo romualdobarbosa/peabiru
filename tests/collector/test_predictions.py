@@ -294,6 +294,17 @@ def test_explode_gives_one_prediction_per_vehicle_and_stop():
     assert first.lineage.collection_run_id == RUN_ID
 
 
+def test_explode_keeps_predictions_of_a_stop_with_null_name():
+    body = fake_api.predictions_fixture_body()
+    body["ps"][0]["np"] = None
+
+    result = predictions.explode_answer(raw_doc(body))
+
+    assert result.failures == []
+    assert len(result.predictions) == PREDICTIONS_PER_BODY
+    assert result.predictions[0].stop_name == ""
+
+
 def test_prediction_document_id_is_the_natural_key():
     prediction = predictions.explode_answer(raw_doc()).predictions[0]
 

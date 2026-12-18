@@ -20,7 +20,7 @@ Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 - [x] Glossário (2026-12-17)
 - [x] Aprovar `SPEC-projeto`, `SPEC-coletor` e `SPEC-referencia-gis` (2026-12-17)
 - [x] Rever o ADR 0006 antes da C14 (2026-12-18: o coletor passa a gravar quando o conteúdo muda, não o `hr`): o `hr` só identifica o minuto. Em 2026-12-18, duas respostas de `/Posicao` com 21 s de diferença e o mesmo `hr` (11:42) tinham `ta` novo em cerca de metade dos veículos, e o coletor descartava a segunda
-- [ ] Escolher as cerca de 10 linhas de previsão (ADR 0007)
+- [x] Escolher as 10 linhas de previsão, em 5 duplas comparáveis (2026-12-18, emenda do ADR 0007)
 - [x] Confirmar `STOPPED_AFTER_S`: 300 s, padrão da config (2026-12-17)
 - [ ] Escolher o dia da coleta de 24 h (dia útil, fora de 24, 25 e 31/12 e 1/1)
 
@@ -31,7 +31,7 @@ Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 - [x] Corrigir a reserva de tempo das previsões (2026-12-18): elas exigiam 10 s livres até o próximo `/Posicao` e nunca rodariam com polling de 10 s. Agora o timeout e a reserva são de 4 s
 - [x] Duração da sessão da API (2026-12-18: um login durou as 2 h da amostra; o máximo segue desconhecido, e o coletor refaz o login se cair)
 - [x] Validar o casamento de `sl` 1/2 com `direction_id` 0/1 do GTFS (ADR 0011) (2026-12-18: 1.892 combinações de linha e sentido conferem, nenhuma invertida; 211 não têm aquele sentido no GTFS)
-- [ ] Testar a coleta de previsões contra a API real (depende da escolha das linhas)
+- [x] Testar a coleta de previsões contra a API real (2026-12-18, 10 min, ver `evidencias/previsoes-2026-12-18.md`)
 - [ ] Decidir como a coleta volta se a VM reiniciar: `restart: on-failure` não religa o container nesse caso
 - [ ] Calibrar os limites de quarentena (ADR 0013)
 
