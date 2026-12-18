@@ -6,7 +6,7 @@ current directory second. Variable names are case insensitive.
 Variables:
     SPTRANS_TOKEN: access token for the Olho Vivo API. Required. Kept as a
         secret, so it never shows in repr, str or logs.
-    POLL_INTERVAL_S: seconds between calls to ``/Posicao``. Default 15.
+    POLL_INTERVAL_S: seconds between calls to ``/Posicao``. Default 10.
     MONGO_URI: MongoDB connection string. Default ``mongodb://localhost:27017``.
     REDIS_URL: Redis connection URL. Default ``redis://localhost:6379/0``.
     PREDICTION_ROUTES: routes (``lt-tl``, e.g. ``8000-10``) whose arrival
@@ -37,7 +37,7 @@ class Settings(pydantic_settings.BaseSettings):
     )
 
     sptrans_token: pydantic.SecretStr
-    poll_interval_s: pydantic.PositiveInt = 15
+    poll_interval_s: pydantic.PositiveInt = 10
     mongo_uri: str = "mongodb://localhost:27017"
     redis_url: str = "redis://localhost:6379/0"
     prediction_routes: Annotated[list[str], pydantic_settings.NoDecode] = []

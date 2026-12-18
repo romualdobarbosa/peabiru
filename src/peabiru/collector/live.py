@@ -47,7 +47,7 @@ DEFAULT_PREFIX = "peabiru:live"
 """Prefix of the keys the collector writes."""
 
 ACTIVE_WITHIN_S = 300
-"""A vehicle is active if seen at most this long ago: 20 polls at 15 s.
+"""A vehicle is active if seen at most this long ago: 30 polls at 10 s.
 
 The API lists the buses in service, and a parked bus in service keeps
 sending readings with new ``captured_at``. Missing for 5 minutes means it
@@ -59,7 +59,7 @@ MOVED_AFTER_M = 10.0
 """Distance from the last spot that counts as a position change.
 
 Below it is GPS noise of a vehicle that did not move. A bus doing 10 m in
-15 s (2.4 km/h) is, for this purpose, stopped.
+10 s (3.6 km/h) is, for this purpose, stopped.
 """
 
 REDIS_TIMEOUT_S = 5

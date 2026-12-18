@@ -63,6 +63,11 @@ PREDICTION_INTERVAL_S = 60.0
 SINGLE_TRY = api.RetryPolicy(max_attempts=1)
 """Retry policy of a prediction call: no retry, no wait."""
 
+CALL_TIMEOUT_S = 4.0
+"""Timeout of a prediction call, and time kept free before the next
+``/Posicao``. Must stay well below the poll interval (10 s by default), or no
+prediction call ever finds room to start."""
+
 ROUND_SLACK_S = 1.0
 """A round starts with a cycle that begins up to this early. Without it, a
 cycle starting a hair before the 60 s mark would push the round a whole
@@ -515,7 +520,7 @@ class Poller:
         now: Callable[[], dt.datetime],
         monotonic: Callable[[], float],
         interval_s: float = PREDICTION_INTERVAL_S,
-        reserve_s: float = api.REQUEST_TIMEOUT_S,
+        reserve_s: float = CALL_TIMEOUT_S,
     ) -> None:
         """Builds the poller. Nothing runs until ``poll``.
 
@@ -528,7 +533,7 @@ class Poller:
             monotonic: The collector's clock.
             interval_s: Seconds from the start of one round to the next.
             reserve_s: No call starts with less than this left before the
-                next ``/Posicao`` poll. One request timeout by default, so a
+                next ``/Posicao`` poll. One call timeout by default, so a
                 call that hangs still ends before that poll.
         """
         self._client = client
@@ -633,7 +638,9 @@ class Poller:
         """Queries one direction and stores the answer; 1 if stored."""
         try:
             body = self._client.get_line_predictions(
-                target.route_code, retry_policy=SINGLE_TRY
+                target.route_code,
+                retry_policy=SINGLE_TRY,
+                timeout_s=CALL_TIMEOUT_S,
             )
         except api.OlhoVivoError as error:
             logger.warning(

@@ -9,7 +9,7 @@ Capturar as posições de toda a frota durante uma coleta, sem perder snapshot e
 ## O que faz
 
 1. **Sessão**: autentica com `POST /Login/Autenticar?token=`. Se a API responder 401 ou o login voltar `false`, tenta de novo com backoff exponencial e conta a falha na métrica.
-2. **Polling**: chama `GET /Posicao` a cada `POLL_INTERVAL_S` (padrão 15). Só grava quando o conteúdo de `l` (linhas e veículos) é diferente do último snapshot gravado na coleta. Mudança só no `hr` não conta, porque ele marca apenas o minuto (ADR 0006, emenda de 2026-12-18). Às vezes a API responde HTTP 200 com o corpo `null` (9 de 358 ciclos na coleta de 30 min de 2026-12-18). Em `/Posicao` isso é falha transitória e repete com o mesmo backoff de 429, 5xx e timeout. Outro formato errado não repete. Em `/Previsao/Linha` nada repete, pra não atrasar o próximo `/Posicao`.
+2. **Polling**: chama `GET /Posicao` a cada `POLL_INTERVAL_S` (padrão 10). Só grava quando o conteúdo de `l` (linhas e veículos) é diferente do último snapshot gravado na coleta. Mudança só no `hr` não conta, porque ele marca apenas o minuto (ADR 0006, emenda de 2026-12-18). Às vezes a API responde HTTP 200 com o corpo `null` (9 de 358 ciclos na coleta de 30 min de 2026-12-18). Em `/Posicao` isso é falha transitória e repete com o mesmo backoff de 429, 5xx e timeout. Outro formato errado não repete. Em `/Previsao/Linha` nada repete, pra não atrasar o próximo `/Posicao`.
 3. **Raw e bronze** (ADR 0004):
    - Raw, imutável e só com inserção:
      - `raw_snapshots`: um documento por conteúdo novo, com o corpo da API intacto, `hr`, horário de recebimento, hash do conteúdo e id da coleta. O `_id` vem do id da coleta e do horário de recebimento em UTC, com milissegundos.
@@ -66,7 +66,7 @@ O serviço `collector` fica no profile `collect`. Um `docker compose up` sem nom
 |---|---|---|
 | `COLLECT_RUN_ID` | nenhum, obrigatória | id da coleta. Sem ela o container sai com erro antes de chamar a API e fica tentando de novo, até um `docker compose stop collector` |
 | `COLLECT_DURATION` | `2h` | duração total, contada do primeiro snapshot da coleta |
-| `POLL_INTERVAL_S` | `15` | segundos entre dois polls |
+| `POLL_INTERVAL_S` | `10` | segundos entre dois polls |
 | `MONGO_URI` | `mongodb://mongo:27017/peabiru` | banco de destino. Dentro do container o servidor é `mongo`, não `localhost` |
 
 - As variáveis valem no terminal ou no `.env`, e o terminal ganha. O token e as outras configurações do coletor (`PREDICTION_ROUTES`, `STOPPED_AFTER_S`) vêm do `.env` quando o container é criado. Nada disso entra na imagem.

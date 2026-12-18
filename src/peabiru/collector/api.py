@@ -35,7 +35,7 @@ LOGIN_PATH = "/Login/Autenticar"
 POSITIONS_PATH = "/Posicao"
 PREDICTIONS_PATH = "/Previsao/Linha"
 
-# A poll runs every 15 s by default; a call should give up well before that.
+# Longest wait for one call. A slow call delays the next poll.
 REQUEST_TIMEOUT_S = 10.0
 
 _TRANSIENT_STATUSES = frozenset({429}) | frozenset(range(500, 600))
@@ -230,7 +230,11 @@ class OlhoVivoClient:
         )
 
     def get_line_predictions(
-        self, route_code: int, *, retry_policy: RetryPolicy | None = None
+        self,
+        route_code: int,
+        *,
+        retry_policy: RetryPolicy | None = None,
+        timeout_s: float | None = None,
     ) -> dict[str, Any]:
         """Fetches the arrival predictions of one route direction.
 
@@ -241,6 +245,8 @@ class OlhoVivoClient:
             route_code: Internal SPTrans code of the route direction
                 (``cl``), not the route sign.
             retry_policy: Overrides the client's policy for this call.
+            timeout_s: Overrides the client's timeout for this call. A login
+                it needs still uses the client's.
 
         Returns:
             The response body as parsed JSON, untouched: ``{"hr": ...,
@@ -256,7 +262,9 @@ class OlhoVivoClient:
         return self._with_retry(
             PREDICTIONS_PATH,
             lambda: self._try_get(
-                PREDICTIONS_PATH, params={"codigoLinha": route_code}
+                PREDICTIONS_PATH,
+                params={"codigoLinha": route_code},
+                timeout_s=timeout_s,
             ),
             retry_policy,
         )
@@ -302,10 +310,12 @@ class OlhoVivoClient:
         params: dict[str, Any] | None = None,
         *,
         retry_null: bool = False,
+        timeout_s: float | None = None,
     ) -> dict[str, Any]:
         if not self._logged_in:
             self._login()
-        response = self._send("GET", path, params=params)
+        options = {} if timeout_s is None else {"timeout": timeout_s}
+        response = self._send("GET", path, params=params, **options)
         if response.status_code == httpx.codes.UNAUTHORIZED:
             self._logged_in = False
             raise _RetryableError(_Failure.AUTH, "session rejected (401)")

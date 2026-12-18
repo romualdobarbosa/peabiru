@@ -27,7 +27,8 @@ Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 ## A medir na amostra
 
 - [x] Cadência real da API (2026-12-18: cada veículo a cada 44 ou 45 s, resposta diferente a cada chamada; ver `evidencias/amostra-2026-12-18.md`)
-- [ ] Fechar o intervalo de polling da coleta de 24 h (ADR 0006). A amostra rodou com 10 s, o padrão da config é 15 s
+- [x] Fechar o intervalo de polling da coleta de 24 h (ADR 0006): 10 s (2026-12-18)
+- [x] Corrigir a reserva de tempo das previsões (2026-12-18): elas exigiam 10 s livres até o próximo `/Posicao` e nunca rodariam com polling de 10 s. Agora o timeout e a reserva são de 4 s
 - [x] Duração da sessão da API (2026-12-18: um login durou as 2 h da amostra; o máximo segue desconhecido, e o coletor refaz o login se cair)
 - [x] Validar o casamento de `sl` 1/2 com `direction_id` 0/1 do GTFS (ADR 0011) (2026-12-18: 1.892 combinações de linha e sentido conferem, nenhuma invertida; 211 não têm aquele sentido no GTFS)
 - [ ] Testar a coleta de previsões contra a API real (depende da escolha das linhas)
@@ -40,7 +41,7 @@ Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 - [x] Plano e tarefas do `referencia-gis` (2026-12-17)
 - [ ] Spec do `observabilidade`
 - [ ] Spec do `infra-gcp`
-- [ ] Spec da `silver` (filtrar só ônibus: o GTFS da SPTrans traz também metrô e CPTM)
+- [ ] Spec da `silver` (filtrar só ônibus: o GTFS da SPTrans traz também metrô e CPTM; decidir como tratar o sentido 2 das 211 linhas que o GTFS descreve com um sentido só, 189 delas circulares, ver `evidencias/amostra-2026-12-18.md`)
 - [ ] Spec do `gold`
 - [ ] Spec da `orquestracao`
 - [ ] Spec do `replay-web` (com as referências visuais em `referencias/`). Decidido em 2026-12-17: o foco continua nos ônibus, e as linhas de metrô e trem entram desenhadas como referência de orientação no mapa

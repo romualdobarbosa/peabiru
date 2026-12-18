@@ -38,7 +38,7 @@ def test_defaults(monkeypatch):
 
     settings = config.Settings(_env_file=None)
 
-    assert settings.poll_interval_s == 15
+    assert settings.poll_interval_s == 10
     assert settings.mongo_uri == "mongodb://localhost:27017"
     assert settings.redis_url == "redis://localhost:6379/0"
     assert settings.prediction_routes == []

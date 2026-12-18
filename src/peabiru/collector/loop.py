@@ -12,7 +12,7 @@ Nothing that goes wrong inside a cycle stops the loop:
 - Mongo errors are logged and the snapshot stays in a pending queue, saved
   in order at the start of the next cycles, so a Mongo outage loses no
   snapshot as long as the queue holds (``MAX_PENDING`` snapshots, at least
-  one hour at 15 s or 20 minutes at 5 s). Saving the same snapshot twice is
+  40 minutes at 10 s). Saving the same snapshot twice is
   harmless: raw and bronze dedup on their unique keys.
 - Redis errors are logged and skipped: live positions (``live``) are the
   present only, so the next snapshot brings them up to date.
@@ -68,7 +68,7 @@ DEFAULT_DATABASE = "peabiru"
 """Database used when ``MONGO_URI`` names none."""
 
 MAX_PENDING = 240
-"""Snapshots kept while Mongo is down: an hour or more at the default 15 s."""
+"""Snapshots kept while Mongo is down: at least 40 minutes at 10 s."""
 
 MONGO_TIMEOUT_MS = 5000
 """How long a Mongo call waits for a server before failing the cycle."""

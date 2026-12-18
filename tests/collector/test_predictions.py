@@ -544,6 +544,47 @@ def test_slow_predictions_spread_over_cycles_and_keep_the_poll_on_time(
     assert len(prediction_calls(olho_vivo)) == 2
 
 
+def test_predictions_run_at_the_default_poll_interval(client, olho_vivo, clock):
+    interval_s = config.Settings.model_fields["poll_interval_s"].default
+    sink = MemorySink()
+    poller = predictions.Poller(
+        client,
+        sink,
+        routes=[ROUTE],
+        collection_run_id=RUN_ID,
+        now=clock.now,
+        monotonic=clock.monotonic,
+    )
+    poller.learn(fake_api.fixture_body())
+    start = clock.monotonic()
+    clock.advance(3)  # /Posicao and Mongo take their share of the cycle.
+
+    poller.poll(start, start + interval_s)
+
+    assert len(sink.raw) == 2
+
+
+def test_prediction_call_times_out_within_the_reserve(client, olho_vivo, clock):
+    timeouts = []
+    olho_vivo.on_request = lambda request: timeouts.append(
+        (request.url.path, request.extensions["timeout"]["read"])
+    )
+    poller = predictions.Poller(
+        client,
+        MemorySink(),
+        routes=[ROUTE],
+        collection_run_id=RUN_ID,
+        now=clock.now,
+        monotonic=clock.monotonic,
+    )
+    poller.learn(fake_api.fixture_body())
+
+    poller.poll(0, clock.monotonic() + 60)
+
+    calls = [t for path, t in timeouts if path.endswith("/Previsao/Linha")]
+    assert calls == [predictions.CALL_TIMEOUT_S] * 2
+
+
 def test_cycle_outcome_counts_stored_predictions(make_collector):
     outcome = make_collector(MemorySink()).run_cycle()
 
