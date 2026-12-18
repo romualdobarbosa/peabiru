@@ -57,6 +57,64 @@ def test_rebuild_twice_gives_the_bronze_written_during_collection(mongo_db):
 
 
 @pytest.mark.integration
+def test_rebuild_with_several_snapshots_per_minute(mongo_db):
+    scripted_run.collect(mongo_db, refresh_s=15)
+    collected = _bronze(mongo_db)
+    raw = _raw(mongo_db)
+    hrs = [d["hr"] for d in raw]
+    assert hrs.count("14:32") == 2
+    assert hrs.count("14:33") == 4
+
+    result = rebuild.rebuild_bronze(mongo_db, RUN_ID)
+
+    assert _bronze(mongo_db) == collected
+    assert result.raw_snapshots == len(raw)
+    assert {r["lineage"]["snapshot_id"] for r in collected} <= {
+        d["_id"] for d in raw
+    }
+
+
+@pytest.mark.integration
+def test_rebuild_across_midnight(mongo_db):
+    # 23:59:20 in São Paulo: polls at :20, :35, :50, then 00:00:05 and :20.
+    scripted_run.collect(
+        mongo_db,
+        start=dt.datetime(2026, 12, 18, 2, 59, 20, tzinfo=dt.UTC),
+        duration=dt.timedelta(minutes=1, seconds=15),
+        refresh_s=15,
+    )
+    collected = _bronze(mongo_db)
+    collected_predictions = _predictions(mongo_db)
+    raw = _raw(mongo_db)
+    # Ids sort by reception, so the 23:59 snapshots come first.
+    assert [d["hr"] for d in raw] == ["23:59"] * 3 + ["00:00"] * 2
+
+    rebuild.rebuild_bronze(mongo_db, RUN_ID)
+
+    assert _bronze(mongo_db) == collected
+    assert _predictions(mongo_db) == collected_predictions
+
+
+@pytest.mark.integration
+def test_rebuild_points_to_raw_ids_of_the_old_format(mongo_db):
+    scripted_run.collect(mongo_db)
+    raw = mongo_db[store.RAW_SNAPSHOTS]
+    document = raw.find_one({"hr": "14:32"})
+    assert document is not None
+    raw.delete_one({"_id": document["_id"]})
+    old_id = f"{RUN_ID}:2026-12-17T14:32"
+    del document["content_hash"]
+    raw.insert_one(document | {"_id": old_id})
+
+    rebuild.rebuild_bronze(mongo_db, RUN_ID)
+
+    ids = mongo_db[store.READINGS].distinct(
+        "lineage.snapshot_id", {"lineage.snapshot_hr": "14:32"}
+    )
+    assert ids == [old_id]
+
+
+@pytest.mark.integration
 def test_rebuild_twice_gives_the_predictions_written_during_collection(
     mongo_db,
 ):

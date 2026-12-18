@@ -62,7 +62,8 @@ def test_raw_document_keeps_body_and_uses_snapshot_id():
     doc = store.raw_snapshot_document(
         body, collection_run_id=RUN_ID, received_at=received_at
     )
-    assert doc["_id"] == explode.snapshot_id(RUN_ID, "11:40", received_at)
+    assert doc["_id"] == explode.snapshot_id(RUN_ID, received_at)
+    assert doc["content_hash"] == explode.content_hash(body)
     assert doc["collection_run_id"] == RUN_ID
     assert doc["hr"] == "11:40"
     assert doc["hr_at"] == dt.datetime(2026, 12, 18, 14, 40, tzinfo=UTC)
@@ -76,7 +77,7 @@ def test_raw_document_hr_after_midnight_gets_previous_day():
     doc = store.raw_snapshot_document(
         {"hr": "23:59", "l": []}, collection_run_id=RUN_ID, received_at=received
     )
-    assert doc["_id"] == f"{RUN_ID}:2026-12-17T23:59"
+    assert doc["_id"] == f"{RUN_ID}:2026-12-18T03:00:20.000Z"
     assert doc["hr_at"] == dt.datetime(2026, 12, 18, 2, 59, tzinfo=UTC)
 
 
@@ -87,9 +88,19 @@ def test_raw_document_with_bad_hr_still_has_an_id(bad_hr):
         collection_run_id=RUN_ID,
         received_at=RECEIVED_AT,
     )
-    assert doc["_id"] == f"{RUN_ID}:received:2026-12-17T17:32:10.000000Z"
+    assert doc["_id"] == f"{RUN_ID}:2026-12-17T17:32:10.000Z"
     assert doc["hr"] == bad_hr
     assert doc["hr_at"] is None
+
+
+def test_raw_document_without_lines_still_has_an_id_and_a_hash():
+    body = {"hr": "14:32"}
+    doc = store.raw_snapshot_document(
+        body, collection_run_id=RUN_ID, received_at=RECEIVED_AT
+    )
+    assert doc["_id"] == explode.snapshot_id(RUN_ID, RECEIVED_AT)
+    assert doc["content_hash"] == explode.content_hash(body)
+    assert doc["body"] == body
 
 
 def test_raw_document_rejects_naive_received_at():
@@ -137,13 +148,6 @@ def test_ensure_indexes_creates_unique_and_geo_indexes(mongo_db):
     store.ensure_indexes(mongo_db)
     store.ensure_indexes(mongo_db)  # running again is harmless
 
-    raw = mongo_db[store.RAW_SNAPSHOTS].index_information()
-    assert raw["collection_run_id_1_hr_at_1"]["key"] == [
-        ("collection_run_id", 1),
-        ("hr_at", 1),
-    ]
-    assert raw["collection_run_id_1_hr_at_1"]["unique"] is True
-
     readings = mongo_db[store.READINGS].index_information()
     assert readings["vehicle_id_1_captured_at_1"]["key"] == [
         ("vehicle_id", 1),
@@ -156,6 +160,36 @@ def test_ensure_indexes_creates_unique_and_geo_indexes(mongo_db):
     ]
 
 
+def _create_old_raw_index(db: pymongo.database.Database) -> None:
+    """The unique index the collector created until 2026-12-18."""
+    db[store.RAW_SNAPSHOTS].create_index(
+        [("collection_run_id", 1), ("hr_at", 1)],
+        unique=True,
+        partialFilterExpression={"hr_at": {"$type": "date"}},
+    )
+
+
+@pytest.mark.integration
+def test_ensure_indexes_drops_the_old_unique_hr_index(mongo_db):
+    _create_old_raw_index(mongo_db)
+    body = _body()
+    store.insert_raw_snapshot(
+        mongo_db, body, collection_run_id=RUN_ID, received_at=RECEIVED_AT
+    )
+
+    store.ensure_indexes(mongo_db)
+    store.ensure_indexes(mongo_db)
+
+    assert list(mongo_db[store.RAW_SNAPSHOTS].index_information()) == ["_id_"]
+    assert store.insert_raw_snapshot(
+        mongo_db,
+        body | {"l": []},
+        collection_run_id=RUN_ID,
+        received_at=RECEIVED_AT + dt.timedelta(seconds=5),
+    )
+    assert mongo_db[store.RAW_SNAPSHOTS].count_documents({}) == 2
+
+
 @pytest.mark.integration
 def test_insert_raw_twice_keeps_one_untouched_copy(mongo_db):
     store.ensure_indexes(mongo_db)
@@ -165,10 +199,9 @@ def test_insert_raw_twice_keeps_one_untouched_copy(mongo_db):
     )
     stored = _dump(mongo_db, store.RAW_SNAPSHOTS)
 
-    later = RECEIVED_AT + dt.timedelta(seconds=15)
     body["l"] = []
     second = store.insert_raw_snapshot(
-        mongo_db, body, collection_run_id=RUN_ID, received_at=later
+        mongo_db, body, collection_run_id=RUN_ID, received_at=RECEIVED_AT
     )
 
     assert first is True

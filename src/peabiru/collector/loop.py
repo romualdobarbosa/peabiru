@@ -1,8 +1,9 @@
 """The collection loop: poll ``/Posicao``, store new snapshots, repeat.
 
-Every ``POLL_INTERVAL_S`` seconds a cycle polls the API and, when ``hr``
-changed (ADR 0006), stores the body in raw and its readings in bronze
-(ADR 0004). A cycle measures its own time and sleeps the rest of the
+Every ``POLL_INTERVAL_S`` seconds a cycle polls the API and, when the lines
+and vehicles differ from the last snapshot stored (ADR 0006), stores the body
+in raw and its readings in bronze (ADR 0004). A new ``hr`` alone stores
+nothing. A cycle measures its own time and sleeps the rest of the
 interval.
 
 Nothing that goes wrong inside a cycle stops the loop:
@@ -10,18 +11,18 @@ Nothing that goes wrong inside a cycle stops the loop:
 - API errors (``api.OlhoVivoError``) are logged; the next cycle polls again.
 - Mongo errors are logged and the snapshot stays in a pending queue, saved
   in order at the start of the next cycles, so a Mongo outage loses no
-  ``hr`` as long as the queue holds (``MAX_PENDING`` snapshots, one hour at
-  15 s). Saving the same snapshot twice is harmless: raw and bronze dedup
-  on their unique keys.
+  snapshot as long as the queue holds (``MAX_PENDING`` snapshots, at least
+  one hour at 15 s or 20 minutes at 5 s). Saving the same snapshot twice is
+  harmless: raw and bronze dedup on their unique keys.
 - Redis errors are logged and skipped: live positions (``live``) are the
-  present only, so the next new ``hr`` brings them up to date.
-- Indexes are created and the last stored ``hr`` is read from Mongo before
+  present only, so the next snapshot brings them up to date.
+- Indexes are created and the last stored content hash is read from Mongo before
   the first poll. Until that works, cycles only retry it.
 
 The loop ends when the duration runs out or a stop is requested (SIGTERM or
 SIGINT through ``signal_handlers``), always after the current cycle ends.
 Restarting with the same collection run id goes on where it stopped: the
-last ``hr`` comes from Mongo, not from memory.
+last content hash comes from Mongo, not from memory.
 
 Arrival predictions (``predictions.Poller``) run at the end of a cycle,
 only while there is time left before the next poll, so they never delay
@@ -65,7 +66,7 @@ DEFAULT_DATABASE = "peabiru"
 """Database used when ``MONGO_URI`` names none."""
 
 MAX_PENDING = 240
-"""Snapshots kept while Mongo is down: one hour at the default 15 s."""
+"""Snapshots kept while Mongo is down: an hour or more at the default 15 s."""
 
 MONGO_TIMEOUT_MS = 5000
 """How long a Mongo call waits for a server before failing the cycle."""
@@ -131,8 +132,8 @@ class Sink(Protocol):
     def prepare(self) -> None:
         """Gets storage ready (indexes). Called until it succeeds."""
 
-    def last_hr(self, collection_run_id: str) -> str | None:
-        """``hr`` of the last snapshot stored in the run, or None."""
+    def last_content_hash(self, collection_run_id: str) -> str | None:
+        """Content hash of the last snapshot stored in the run, or None."""
 
     def save(
         self,
@@ -160,22 +161,23 @@ class MongoSink:
         """Creates the indexes of raw and bronze."""
         store.ensure_indexes(self._db)
 
-    def last_hr(self, collection_run_id: str) -> str | None:
-        """Reads the ``hr`` of the run's last snapshot from raw.
+    def last_content_hash(self, collection_run_id: str) -> str | None:
+        """Reads the content hash of the run's last snapshot from raw.
 
         Args:
             collection_run_id: Id of the collection run.
 
         Returns:
-            The ``hr`` of the snapshot received last in the run, or None if
-            the run has none yet.
+            The ``content_hash`` of the snapshot received last in the run,
+            or None if the run has no snapshot yet or that one was stored
+            before the field existed (2026-12-18).
         """
         document = self._db[store.RAW_SNAPSHOTS].find_one(
             {"collection_run_id": collection_run_id},
-            projection={"hr": True},
+            projection={"content_hash": True},
             sort=[("received_at", pymongo.DESCENDING)],
         )
-        return None if document is None else document["hr"]
+        return None if document is None else document.get("content_hash")
 
     def save(
         self,
@@ -230,7 +232,8 @@ class CycleOutcome:
         polled: Whether the API was called. False while storage is not
             ready.
         hr: ``hr`` of the polled body, or None if the poll failed.
-        new_hr: Whether that ``hr`` was new and the body went to the queue.
+        new_content: Whether the body differed from the last snapshot
+            stored and went to the queue. None if the poll failed.
         stored: Snapshots saved in this cycle (new or retried).
         pending: Snapshots still waiting for Mongo after the cycle.
         readings_inserted: Readings written to bronze in this cycle.
@@ -242,7 +245,7 @@ class CycleOutcome:
 
     polled: bool = False
     hr: str | None = None
-    new_hr: bool = False
+    new_content: bool | None = None
     stored: int = 0
     pending: int = 0
     readings_inserted: int = 0
@@ -303,7 +306,7 @@ class Collector:
         self._sleep = sleep or self._stop.wait
         self._pending: collections.deque[_Pending] = collections.deque()
         self._ready = False
-        self._last_hr: str | None = None
+        self._last_content_hash: str | None = None
         self._live = live
         self._metrics = metrics or telemetry.noop_metrics()
         self._predictions = prediction_poller
@@ -362,7 +365,7 @@ class Collector:
         return cycles
 
     def run_cycle(self) -> CycleOutcome:
-        """Runs one cycle: poll, queue a new ``hr``, save what is queued.
+        """Runs one cycle: poll, queue new content, save what is queued.
 
         Never raises for API or Mongo errors; they are logged and reported
         in the outcome.
@@ -385,7 +388,7 @@ class Collector:
 
         error: str | None = None
         hr: str | None = None
-        new_hr = False
+        new_content: bool | None = None
         schema_failures = 0
         try:
             body = self._client.get_positions()
@@ -397,12 +400,13 @@ class Collector:
             if self._predictions is not None:
                 self._predictions.learn(body)
             hr = body.get("hr")
-            if explode.hr_changed(hr, self._last_hr):
-                new_hr = True
+            content_hash = explode.content_hash(body)
+            new_content = content_hash != self._last_content_hash
+            if new_content:
                 schema_failures = self._enqueue(body, received_at)
-                self._last_hr = hr
+                self._last_content_hash = content_hash
             else:
-                logger.debug("hr %s unchanged, nothing to store", hr)
+                logger.debug("content unchanged at hr %s, nothing to store", hr)
 
         stored, inserted, conflicts, save_error = self._flush()
         predictions_stored = (
@@ -415,7 +419,7 @@ class Collector:
         outcome = CycleOutcome(
             polled=True,
             hr=hr,
-            new_hr=new_hr,
+            new_content=new_content,
             stored=stored,
             pending=len(self._pending),
             readings_inserted=inserted,
@@ -429,15 +433,19 @@ class Collector:
 
     def _prepare(self) -> None:
         self._sink.prepare()
-        self._last_hr = self._sink.last_hr(self._run_id)
+        self._last_content_hash = self._sink.last_content_hash(self._run_id)
         self._ready = True
-        if self._last_hr is None:
-            logger.info("collection run %s has no snapshot yet", self._run_id)
+        if self._last_content_hash is None:
+            logger.info(
+                "collection run %s has no snapshot to compare with, the first"
+                " one will be stored",
+                self._run_id,
+            )
         else:
             logger.info(
-                "resuming collection run %s after hr %s",
+                "resuming collection run %s after content %.12s",
                 self._run_id,
-                self._last_hr,
+                self._last_content_hash,
             )
 
     def _enqueue(self, body: dict[str, Any], received_at: dt.datetime) -> int:
@@ -474,7 +482,7 @@ class Collector:
             self._live.update(readings, now=received_at)
         except redis.RedisError as error:
             logger.error(
-                "live positions not updated, next hr retries: %s",
+                "live positions not updated, next snapshot retries: %s",
                 _describe(error),
             )
 

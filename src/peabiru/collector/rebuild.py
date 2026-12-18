@@ -11,10 +11,10 @@ It runs the very code of the collection, in the same order:
 2. Reads the run's raw snapshots in ``received_at`` order (ties broken by
    ``_id``), the order the collector saved them.
 3. Passes each body through ``explode.explode`` with the ``received_at``
-   stored in raw, and writes the readings with ``store.upsert_readings``,
-   one batch per snapshot, as ``loop.MongoSink.save`` does. Snapshots whose
-   ``hr`` is not ``HH:MM`` go through too; as during collection they only
-   give a schema failure.
+   and ``_id`` stored in raw, and writes the readings with
+   ``store.upsert_readings``, one batch per snapshot, as
+   ``loop.MongoSink.save`` does. Snapshots whose ``hr`` is not ``HH:MM`` go
+   through too; as during collection they only give a schema failure.
 
 Same input, same order and same code give the same documents, ``_id`` and
 lineage included, and the same conflicts: the first value wins again.
@@ -163,6 +163,7 @@ def rebuild_bronze(
             document["body"],
             collection_run_id=collection_run_id,
             received_at=_aware(document["received_at"]),
+            raw_id=document["_id"],
         )
         written = store.upsert_readings(db, result.readings)
         snapshots += 1

@@ -25,7 +25,8 @@ FAKE_TOKEN = "fake-token-0123456789abcdef"
 RUN_ID = "2026-12-17"
 INTERVAL_S = 15
 # 14:32:40 in São Paulo: polls at :40 and :55 see hr 14:32, the next two
-# see 14:33, so a 1 min run sees two distinct hr values.
+# see 14:33. The fake API changes positions with hr, so a 1 min run sees two
+# distinct contents.
 START = dt.datetime(2026, 12, 17, 17, 32, 40, tzinfo=dt.UTC)
 # Time each request takes, so the loop has to subtract it from the wait.
 REQUEST_S = 0.25
@@ -51,7 +52,7 @@ class MemorySink:
             raise self.prepare_failures.pop(0)
         self.prepared += 1
 
-    def last_hr(self, collection_run_id: str) -> str | None:
+    def last_content_hash(self, collection_run_id: str) -> str | None:
         docs = [
             d
             for d in self.raw.values()
@@ -59,7 +60,7 @@ class MemorySink:
         ]
         if not docs:
             return None
-        return max(docs, key=lambda d: d["received_at"])["hr"]
+        return max(docs, key=lambda d: d["received_at"])["content_hash"]
 
     def save(
         self,
@@ -147,6 +148,21 @@ def _hr_count(olho_vivo: fake_api.FakeApi) -> int:
     return olho_vivo.count("/Posicao")
 
 
+def _body(hr: str, *, p: int = 11433) -> fake_api.Body:
+    """A fixture body with a given ``hr``; ``p`` tells contents apart."""
+    body = fake_api.fixture_body()
+    body["hr"] = hr
+    body["l"][0]["vs"][0]["p"] = p
+    return body
+
+
+def _answer_in_order(
+    olho_vivo: fake_api.FakeApi, *bodies: fake_api.Body
+) -> None:
+    """Makes the next polls answer these bodies, one each."""
+    olho_vivo.positions_body = iter(bodies).__next__
+
+
 # Durations and run ids.
 
 
@@ -180,7 +196,7 @@ def test_default_run_id_is_the_local_date():
 # The loop, against an in-memory sink.
 
 
-def test_one_minute_stores_only_new_hr(make_collector, olho_vivo, clock):
+def test_one_minute_stores_only_new_content(make_collector, olho_vivo, clock):
     sink = MemorySink()
     collector = make_collector(sink)
 
@@ -213,7 +229,7 @@ def test_last_wait_stops_at_the_deadline(make_collector, clock):
     assert clock.monotonic() == pytest.approx(20.0)
 
 
-def test_unchanged_hr_is_not_saved_again(make_collector):
+def test_unchanged_content_is_not_saved_again(make_collector):
     sink = MemorySink()
     collector = make_collector(sink)
 
@@ -223,7 +239,98 @@ def test_unchanged_hr_is_not_saved_again(make_collector):
     assert first.stored == 1
     assert second.stored == 0
     assert second.hr == "14:32"
+    assert first.new_content is True
+    assert second.new_content is False
     assert len(sink.raw) == 1
+
+
+def test_same_hr_with_other_content_is_saved(make_collector, olho_vivo):
+    _answer_in_order(olho_vivo, _body("14:32", p=1), _body("14:32", p=2))
+    sink = MemorySink()
+    collector = make_collector(sink)
+
+    outcomes = [collector.run_cycle(), collector.run_cycle()]
+
+    assert [o.stored for o in outcomes] == [1, 1]
+    assert [d["hr"] for d in sink.raw.values()] == ["14:32", "14:32"]
+
+
+def test_new_hr_with_the_same_content_is_not_saved(make_collector, olho_vivo):
+    _answer_in_order(olho_vivo, _body("14:32"), _body("14:33"))
+    sink = MemorySink()
+    collector = make_collector(sink)
+
+    outcomes = [collector.run_cycle(), collector.run_cycle()]
+
+    assert [o.stored for o in outcomes] == [1, 0]
+    assert outcomes[1].new_content is False
+    assert len(sink.raw) == 1
+
+
+def test_content_that_comes_back_is_saved_again(make_collector, olho_vivo):
+    # Only the last stored snapshot counts: A, B, A is three snapshots.
+    _answer_in_order(
+        olho_vivo,
+        _body("14:32", p=1),
+        _body("14:32", p=2),
+        _body("14:32", p=1),
+    )
+    sink = MemorySink()
+    collector = make_collector(sink)
+
+    assert [collector.run_cycle().stored for _ in range(3)] == [1, 1, 1]
+    assert len(sink.raw) == 3
+
+
+def test_midnight_alone_saves_nothing(make_collector, olho_vivo, clock):
+    clock.advance(
+        (
+            dt.datetime(2026, 12, 18, 2, 59, 50, tzinfo=dt.UTC) - START
+        ).total_seconds()
+    )
+    _answer_in_order(
+        olho_vivo,
+        _body("23:59", p=1),
+        _body("00:00", p=1),
+        _body("00:00", p=2),
+    )
+    sink = MemorySink()
+    collector = make_collector(sink)
+
+    outcomes = []
+    for _ in range(3):
+        outcomes.append(collector.run_cycle())
+        clock.advance(INTERVAL_S)
+
+    assert [o.stored for o in outcomes] == [1, 0, 1]
+    assert [d["hr_at"].isoformat() for d in sink.raw.values()] == [
+        "2026-12-18T02:59:00+00:00",
+        "2026-12-18T03:00:00+00:00",
+    ]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"hr": "14:32"},
+        {"hr": "14:32", "l": None},
+        {"hr": "14:32", "l": "broken"},
+        {"hr": "14:32", "l": ["broken", {"vs": 1}]},
+        {"Message": "unexpected"},
+    ],
+)
+def test_malformed_lines_go_to_raw_and_do_not_stop_the_cycle(
+    make_collector, olho_vivo, body
+):
+    _answer_in_order(olho_vivo, _body("14:32"), body, body, _body("14:32"))
+    sink = MemorySink()
+    collector = make_collector(sink)
+
+    outcomes = [collector.run_cycle() for _ in range(4)]
+
+    assert [o.stored for o in outcomes] == [1, 1, 0, 1]
+    assert outcomes[1].schema_failures > 0
+    assert [d["body"] for d in sink.raw.values()][1] == body
 
 
 def test_stop_request_mid_cycle_finishes_the_cycle(
@@ -277,18 +384,29 @@ def test_install_signal_handlers_handles_sigterm_and_restores(make_collector):
     assert signal.getsignal(signal.SIGTERM) is before
 
 
-def test_restart_reads_last_hr_from_the_sink(make_collector, olho_vivo, clock):
+def test_restart_reads_the_last_content_from_the_sink(make_collector):
     sink = MemorySink()
     make_collector(sink).run(dt.timedelta(seconds=15))
     assert len(sink.raw) == 1
 
-    # Same run id, new process: the first poll repeats hr 14:32.
+    # Same run id, new process: the first poll repeats the same content.
     restarted = make_collector(sink)
     outcome = restarted.run_cycle()
 
     assert outcome.hr == "14:32"
     assert outcome.stored == 0
     assert len(sink.raw) == 1
+
+
+def test_restart_saves_other_content_of_the_same_hr(make_collector, olho_vivo):
+    _answer_in_order(olho_vivo, _body("14:32", p=1), _body("14:32", p=2))
+    sink = MemorySink()
+    make_collector(sink).run_cycle()
+
+    outcome = make_collector(sink).run_cycle()
+
+    assert outcome.stored == 1
+    assert len(sink.raw) == 2
 
 
 def test_mongo_down_is_logged_and_retried(make_collector, caplog):
@@ -300,7 +418,7 @@ def test_mongo_down_is_logged_and_retried(make_collector, caplog):
     collector = make_collector(sink)
     caplog.set_level(logging.WARNING, logger=loop.__name__)
 
-    # Back to back, so all three polls see hr 14:32.
+    # Back to back, so all three polls see the same content.
     first = collector.run_cycle()
     second = collector.run_cycle()
     third = collector.run_cycle()
@@ -419,8 +537,9 @@ def test_restart_with_same_run_id_against_mongo(
 
     # A new sink and collector: nothing kept in memory between the runs.
     sink = loop.MongoSink(mongo_db)
-    assert sink.last_hr(RUN_ID) == "14:32"
-    assert sink.last_hr("another-run") is None
+    (stored,) = mongo_db[store.RAW_SNAPSHOTS].find()
+    assert sink.last_content_hash(RUN_ID) == stored["content_hash"]
+    assert sink.last_content_hash("another-run") is None
     restarted = make_collector(sink)
     first = restarted.run_cycle()
     assert first.hr == "14:32"
@@ -433,6 +552,58 @@ def test_restart_with_same_run_id_against_mongo(
     assert mongo_db[store.READINGS].count_documents({}) == (
         2 * VEHICLES_PER_SNAPSHOT
     )
+
+
+@pytest.mark.integration
+def test_several_snapshots_per_minute_against_mongo(
+    make_collector, mongo_db, olho_vivo, clock
+):
+    olho_vivo.positions_body = fake_api.AdvancingPositions(clock, refresh_s=15)
+
+    make_collector(loop.MongoSink(mongo_db)).run(dt.timedelta(minutes=1))
+
+    raw = list(mongo_db[store.RAW_SNAPSHOTS].find().sort("received_at", 1))
+    assert [d["hr"] for d in raw] == ["14:32", "14:32", "14:33", "14:33"]
+    for document in raw:
+        assert document["_id"] == explode.snapshot_id(
+            RUN_ID, document["received_at"]
+        )
+        assert mongo_db[store.READINGS].count_documents(
+            {"lineage.snapshot_id": document["_id"]}
+        )
+
+
+@pytest.mark.integration
+def test_resume_over_a_database_of_the_old_version(
+    make_collector, mongo_db, olho_vivo
+):
+    # Until 2026-12-18: one snapshot per hr, id from hr, no content hash.
+    raw = mongo_db[store.RAW_SNAPSHOTS]
+    raw.create_index(
+        [("collection_run_id", 1), ("hr_at", 1)],
+        unique=True,
+        partialFilterExpression={"hr_at": {"$type": "date"}},
+    )
+    raw.insert_one(
+        {
+            "_id": f"{RUN_ID}:2026-12-17T14:32",
+            "collection_run_id": RUN_ID,
+            "hr": "14:32",
+            "hr_at": dt.datetime(2026, 12, 17, 17, 32, tzinfo=dt.UTC),
+            "received_at": START - dt.timedelta(seconds=15),
+            "body": _body("14:32", p=1),
+        }
+    )
+    _answer_in_order(
+        olho_vivo, _body("14:32", p=2), _body("14:32", p=2), _body("14:32")
+    )
+    collector = make_collector(loop.MongoSink(mongo_db))
+
+    outcomes = [collector.run_cycle() for _ in range(3)]
+
+    assert [o.error for o in outcomes] == [None] * 3
+    assert [o.stored for o in outcomes] == [1, 0, 1]
+    assert raw.count_documents({"hr": "14:32"}) == 3
 
 
 @pytest.mark.integration

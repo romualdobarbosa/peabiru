@@ -4,18 +4,17 @@ Nothing here does I/O. The same code runs during a collection run and in
 ``peabiru rebuild-bronze``, so given the same raw snapshot it must always
 produce the same readings and failures.
 
-About ``hr`` and midnight: ``hr`` is only ``HH:MM`` in São Paulo local time,
-with no date. Two things depend on it:
+What identifies a response. ``hr`` only names a minute, and the positions can
+change within it (ADR 0006). So:
 
-- ``hr_changed`` compares by equality, never by order. ``23:59`` followed by
-  ``00:00`` is a change. The only way to miss a change would be the API
-  returning the very same ``HH:MM`` exactly 24 h later with nothing in
-  between, which polling every few seconds rules out.
-- ``resolve_hr`` gives ``hr`` a date by picking, among the day before, the
-  same day and the day after the reception date, the one closest to the
-  reception time. A snapshot with ``hr`` ``23:59`` received at 00:00:20 gets
-  the previous day. ``snapshot_id`` uses that date, so the same ``hr`` on two
-  days of one run never collides.
+- ``content_hash`` is what tells whether a polled body brought anything new.
+  It covers ``l`` (lines and vehicles) and leaves ``hr`` out.
+- ``snapshot_id`` is built from the reception time, in UTC milliseconds.
+
+``hr`` is ``HH:MM`` in São Paulo local time, with no date. ``resolve_hr``
+gives it one by picking, among the day before, the same day and the day
+after the reception date, the one closest to the reception time. A snapshot
+with ``hr`` ``23:59`` received at 00:00:20 gets the previous day.
 
 São Paulo has had no daylight saving time since 2019, so local time is a
 fixed UTC-3. If DST comes back, ``SAO_PAULO`` must become a real time zone.
@@ -24,6 +23,8 @@ fixed UTC-3. If DST comes back, ``SAO_PAULO`` must become a real time zone.
 from collections.abc import Mapping
 import dataclasses
 import datetime as dt
+import hashlib
+import json
 from typing import Any, Literal
 
 import pydantic
@@ -75,21 +76,27 @@ class ExplodeResult:
     failures: list[SchemaFailure]
 
 
-def hr_changed(current_hr: str, last_stored_hr: str | None) -> bool:
-    """Tells whether a polled snapshot is new and must be stored (ADR 0006).
+def content_hash(body: Mapping[str, Any]) -> str:
+    """Hashes what a ``/Posicao`` body says about lines and vehicles.
 
-    Compares by equality, so the turn of midnight (``23:59`` to ``00:00``)
-    counts as a change. See the module docstring.
+    Two bodies that differ only in ``hr`` have the same hash. When ``l`` is
+    missing or is not a list, the rest of the body is hashed instead, so
+    that different malformed answers are still told apart.
 
     Args:
-        current_hr: ``hr`` of the snapshot just polled.
-        last_stored_hr: ``hr`` of the last snapshot stored in this collection
-            run, or None if nothing was stored yet.
+        body: The JSON body, as received.
 
     Returns:
-        True if the snapshot must be stored.
+        SHA-256, in hex, of the content as JSON with sorted keys.
     """
-    return current_hr != last_stored_hr
+    lines = body.get("l")
+    content = (
+        lines
+        if isinstance(lines, list)
+        else {key: value for key, value in body.items() if key != "hr"}
+    )
+    text = json.dumps(content, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(text.encode()).hexdigest()
 
 
 def resolve_hr(hr: str, received_at: dt.datetime) -> dt.datetime:
@@ -123,22 +130,26 @@ def resolve_hr(hr: str, received_at: dt.datetime) -> dt.datetime:
     return min(candidates, key=lambda c: abs(c - received_local))
 
 
-def snapshot_id(
-    collection_run_id: str, hr: str, received_at: dt.datetime
-) -> str:
+def snapshot_id(collection_run_id: str, received_at: dt.datetime) -> str:
     """Builds the id of a raw snapshot, deterministic from raw data.
+
+    The time is cut to milliseconds, the precision Mongo keeps, so the id
+    is the same when ``received_at`` is read back from raw.
 
     Args:
         collection_run_id: Id of the collection run.
-        hr: ``hr`` of the snapshot.
         received_at: When Peabiru received the snapshot. Must be aware.
 
     Returns:
-        ``<collection_run_id>:<local date>T<hr>``, e.g.
-        ``2026-12-17:2026-12-17T14:03``.
+        ``<collection_run_id>:<received_at, UTC, milliseconds>Z``, e.g.
+        ``2026-12-17:2026-12-17T17:03:40.123Z``.
+
+    Raises:
+        ValueError: If ``received_at`` is naive.
     """
-    resolved = resolve_hr(hr, received_at)
-    return f"{collection_run_id}:{resolved:%Y-%m-%dT%H:%M}"
+    _require_aware(received_at)
+    received = received_at.astimezone(dt.UTC).replace(tzinfo=None)
+    return f"{collection_run_id}:{received.isoformat(timespec='milliseconds')}Z"
 
 
 def explode(
@@ -146,6 +157,7 @@ def explode(
     *,
     collection_run_id: str,
     received_at: dt.datetime,
+    raw_id: str | None = None,
 ) -> ExplodeResult:
     """Turns a ``/Posicao`` response into readings and schema failures.
 
@@ -156,6 +168,10 @@ def explode(
         body: The JSON body of ``/Posicao``, as stored in raw. Not changed.
         collection_run_id: Id of the collection run.
         received_at: When Peabiru received the snapshot. Must be aware.
+        raw_id: ``_id`` of the snapshot in raw, for the lineage. By default
+            ``snapshot_id`` of the other arguments; the rebuild passes the
+            stored one, which has another format in raw older than
+            2026-12-18.
 
     Returns:
         The readings, in snapshot order, and the failures.
@@ -174,7 +190,7 @@ def explode(
 
     lineage = models.Lineage(
         collection_run_id=collection_run_id,
-        snapshot_id=snapshot_id(collection_run_id, snapshot.hr, received_at),
+        snapshot_id=raw_id or snapshot_id(collection_run_id, received_at),
         snapshot_hr=snapshot.hr,
         received_at=received_at.astimezone(dt.UTC),
     )

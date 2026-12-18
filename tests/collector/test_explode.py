@@ -88,7 +88,7 @@ def test_lineage_metadata():
     lineage = result.readings[0].lineage
     assert lineage.collection_run_id == RUN_ID
     assert lineage.snapshot_hr == "14:03"
-    assert lineage.snapshot_id == "2026-12-17:2026-12-17T14:03"
+    assert lineage.snapshot_id == explode.snapshot_id(RUN_ID, RECEIVED_AT)
     assert lineage.received_at == RECEIVED_AT
     assert lineage.schema_version == models.SCHEMA_VERSION
 
@@ -284,7 +284,7 @@ def test_real_times_are_utc_in_ta_and_local_in_hr():
 
     assert body["hr"] == "11:40"
     assert result.readings[0].lineage.snapshot_id == (
-        f"{RUN_ID}:2026-12-18T11:40"
+        f"{RUN_ID}:2026-12-18T14:40:45.638Z"
     )
     assert result.readings[0].captured_at == dt.datetime(
         2026, 12, 18, 14, 40, 31, tzinfo=UTC
@@ -295,21 +295,48 @@ def test_real_times_are_utc_in_ta_and_local_in_hr():
     assert max(lags) > dt.timedelta(minutes=30)
 
 
-# hr changed
+# content hash
+
+
+def test_content_hash_ignores_hr_and_key_order():
+    line = _line([_vehicle()])
+    reordered = dict(reversed(line.items()))
+
+    assert explode.content_hash(
+        _snapshot([line], hr="14:03")
+    ) == explode.content_hash(_snapshot([reordered], hr="14:04"))
 
 
 @pytest.mark.parametrize(
-    ("current", "last", "expected"),
+    "lines",
     [
-        ("14:03", None, True),  # nothing stored yet in this run
-        ("14:03", "14:03", False),
-        ("14:04", "14:03", True),
-        ("00:00", "23:59", True),  # midnight
-        ("00:01", "23:58", True),
+        [],
+        [_line([_vehicle(ta="2026-12-17T17:03:23Z")])],
+        [_line([_vehicle(px=-46.6334)])],
+        [_line([_vehicle()], cl=1)],
+        [_line([_vehicle(), _vehicle(p=2)])],
     ],
 )
-def test_hr_changed(current, last, expected):
-    assert explode.hr_changed(current, last) is expected
+def test_content_hash_changes_with_lines_and_vehicles(lines):
+    original = explode.content_hash(_snapshot([_line([_vehicle()])]))
+
+    assert explode.content_hash(_snapshot(lines)) != original
+
+
+def test_content_hash_of_a_malformed_body():
+    bodies: list[dict[str, Any]] = [
+        {},
+        {"hr": "14:03", "l": None},
+        {"hr": "14:03", "l": "broken"},
+        {"hr": "14:03", "Message": "one error"},
+        {"hr": "14:03", "Message": "another error"},
+    ]
+
+    hashes = [explode.content_hash(body) for body in bodies]
+
+    # Without a list in ``l`` the rest of the body tells them apart.
+    assert len(set(hashes)) == len(bodies)
+    assert explode.content_hash({"hr": "14:04", "l": None}) == hashes[1]
 
 
 # hr resolution and snapshot id
@@ -340,22 +367,39 @@ def test_resolve_hr(hr, received_at, expected):
     assert resolved.isoformat() == expected
 
 
-def test_snapshot_id_tells_apart_the_same_hr_on_two_days():
-    day_one = explode.snapshot_id(
-        RUN_ID, "14:03", dt.datetime(2026, 12, 17, 17, 4, tzinfo=UTC)
+def test_snapshot_id_is_the_reception_time_in_utc_milliseconds():
+    received = dt.datetime(2026, 12, 17, 17, 3, 40, 123999, tzinfo=UTC)
+
+    expected = "2026-12-17:2026-12-17T17:03:40.123Z"
+    assert explode.snapshot_id(RUN_ID, received) == expected
+    # What Mongo gives back: cut to milliseconds. And any other time zone.
+    stored = received.replace(microsecond=123000)
+    assert explode.snapshot_id(RUN_ID, stored) == expected
+    local = received.astimezone(explode.SAO_PAULO)
+    assert explode.snapshot_id(RUN_ID, local) == expected
+
+
+def test_snapshot_id_tells_apart_two_responses_of_one_minute():
+    later = RECEIVED_AT + dt.timedelta(seconds=5)
+
+    assert explode.snapshot_id(RUN_ID, RECEIVED_AT) != explode.snapshot_id(
+        RUN_ID, later
     )
-    day_two = explode.snapshot_id(
-        RUN_ID, "14:03", dt.datetime(2026, 12, 18, 17, 4, tzinfo=UTC)
+
+
+def test_snapshot_id_rejects_naive_received_at():
+    with pytest.raises(ValueError, match="aware"):
+        explode.snapshot_id(RUN_ID, dt.datetime(2026, 12, 17, 17, 3))
+
+
+def test_explode_keeps_the_raw_id_it_is_given():
+    # Raw stored before 2026-12-18 has ids of another format.
+    result = explode.explode(
+        _snapshot([_line([_vehicle()])]),
+        collection_run_id=RUN_ID,
+        received_at=RECEIVED_AT,
+        raw_id="2026-12-17:2026-12-17T14:03",
     )
 
-    assert day_one == "2026-12-17:2026-12-17T14:03"
-    assert day_two == "2026-12-17:2026-12-18T14:03"
-
-
-def test_snapshot_id_across_midnight_uses_the_day_of_hr():
-    received_after_midnight = dt.datetime(2026, 12, 18, 3, 0, 20, tzinfo=UTC)
-
-    assert (
-        explode.snapshot_id(RUN_ID, "23:59", received_after_midnight)
-        == "2026-12-17:2026-12-17T23:59"
-    )
+    (reading,) = result.readings
+    assert reading.lineage.snapshot_id == "2026-12-17:2026-12-17T14:03"

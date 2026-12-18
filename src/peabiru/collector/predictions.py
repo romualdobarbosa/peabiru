@@ -16,14 +16,13 @@ not queried, and it would have no predictions anyway.
 
 Keys and ids, deterministic as in ``store``:
 
-- raw: ``<run id>:<cl>:<local date>T<hr>``, unique on (run, ``cl``,
-  ``hr_at``). A query whose ``hr`` did not move since the last one is a
-  duplicate and is not stored again. A body whose ``hr`` is not ``HH:MM`` is
-  kept under ``<run id>:<cl>:received:<received_at>``.
+- raw: ``<run id>:<cl>:<received_at, UTC, milliseconds>Z``. Every answer
+  is stored: ``hr`` only names a minute, so two answers with the same ``hr``
+  can differ (ADR 0006). A malformed body is stored too.
 - bronze: one prediction per (vehicle, stop, query moment), id
   ``<vehicle_id>@<stop_id>@<queried_at>Z``. The query moment
-  (``queried_at``) is the ``hr`` of the answer with its date. Same key with
-  other content is a conflict: the first value stays.
+  (``queried_at``) is when the answer was received. Same key with other
+  content is a conflict: the first value stays.
 
 The arrival ``t`` is ``HH:MM`` local time, like ``hr``. It gets its date from
 ``explode.resolve_hr`` against ``queried_at``, so an arrival at ``00:10``
@@ -144,7 +143,7 @@ class Prediction(pydantic.BaseModel):
     Attributes:
         vehicle_id: Vehicle prefix (``p``).
         stop_id: SPTrans code of the stop (``cp``).
-        queried_at: The answer's ``hr`` with its date, in UTC.
+        queried_at: When Peabiru received the answer, in UTC.
         route: Full route sign, ``lt-tl``.
         route_code: Internal code of the route direction (``cl``) queried.
         direction: API direction ``sl`` of that ``cl``, 1 or 2.
@@ -288,20 +287,16 @@ def raw_document(
     Raises:
         ValueError: If ``received_at`` is naive.
     """
-    if received_at.utcoffset() is None:
-        raise ValueError("received_at must be timezone-aware")
-    received_utc = received_at.astimezone(dt.UTC)
-    prefix = f"{collection_run_id}:{target.route_code}"
+    doc_id = explode.snapshot_id(
+        f"{collection_run_id}:{target.route_code}", received_at
+    )
     hr = body.get("hr")
     try:
         Response.model_validate({"hr": hr, "ps": []})
     except pydantic.ValidationError:
-        doc_id = f"{prefix}:received:{received_utc:%Y-%m-%dT%H:%M:%SZ}"
         hr_at = None
     else:
-        resolved = explode.resolve_hr(hr, received_at)
-        doc_id = f"{prefix}:{resolved:%Y-%m-%dT%H:%M}"
-        hr_at = resolved.astimezone(dt.UTC)
+        hr_at = explode.resolve_hr(hr, received_at).astimezone(dt.UTC)
     return {
         "_id": doc_id,
         "collection_run_id": collection_run_id,
@@ -310,7 +305,7 @@ def raw_document(
         "direction": target.direction,
         "hr": hr,
         "hr_at": hr_at,
-        "received_at": received_utc,
+        "received_at": received_at.astimezone(dt.UTC),
         "body": copy.deepcopy(dict(body)),
     }
 
@@ -336,12 +331,11 @@ def explode_answer(raw: Mapping[str, Any]) -> ExplodeResult:
     except pydantic.ValidationError as error:
         return ExplodeResult([], [_failure("response", error)])
 
-    queried_local = explode.resolve_hr(response.hr, received_at)
     context = _Context(
         route=raw["route"],
         route_code=raw["route_code"],
         direction=raw["direction"],
-        queried_local=queried_local,
+        queried_at=received_at.astimezone(dt.UTC),
         lineage=models.Lineage(
             collection_run_id=raw["collection_run_id"],
             snapshot_id=raw["_id"],
@@ -358,7 +352,8 @@ def explode_answer(raw: Mapping[str, Any]) -> ExplodeResult:
 def prediction_document(prediction: Prediction) -> dict[str, Any]:
     """Builds the bronze document of one prediction.
 
-    ``captured_at`` is cut to milliseconds, the precision Mongo keeps.
+    ``queried_at`` and ``captured_at`` are cut to milliseconds, the precision
+    Mongo keeps.
 
     Args:
         prediction: The prediction.
@@ -368,18 +363,22 @@ def prediction_document(prediction: Prediction) -> dict[str, Any]:
         natural key, with both points as GeoJSON.
     """
     document = prediction.model_dump(mode="python")
-    captured = prediction.captured_at.astimezone(dt.UTC)
-    document["captured_at"] = captured.replace(
-        microsecond=captured.microsecond // 1000 * 1000
-    )
+    for field in ("queried_at", "captured_at"):
+        moment = document[field].astimezone(dt.UTC)
+        document[field] = moment.replace(
+            microsecond=moment.microsecond // 1000 * 1000
+        )
     for field in _POINT_FIELDS:
         point: models.Point = getattr(prediction, field)
         document[field] = {
             "type": point.type,
             "coordinates": list(point.coordinates),
         }
-    queried = prediction.queried_at.astimezone(dt.UTC)
-    key_time = queried.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    key_time = (
+        document["queried_at"]
+        .isoformat(timespec="milliseconds")
+        .replace("+00:00", "Z")
+    )
     doc_id = f"{prediction.vehicle_id}@{prediction.stop_id}@{key_time}"
     return {"_id": doc_id, **document}
 
@@ -387,22 +386,16 @@ def prediction_document(prediction: Prediction) -> dict[str, Any]:
 def ensure_indexes(db: pymongo.database.Database) -> None:
     """Creates the indexes of raw and bronze predictions. Safe to repeat.
 
-    - ``raw_predictions``: unique (``collection_run_id``, ``route_code``,
-      ``hr_at``), partial on ``hr_at`` being a date.
+    - ``raw_predictions``: only ``_id``. The unique index on ``hr_at`` of
+      databases created before 2026-12-18 is dropped, as in ``store``.
     - ``predictions``: unique (``vehicle_id``, ``stop_id``, ``queried_at``)
       and an index on ``lineage.snapshot_id``.
 
     Args:
         db: The database of the collector.
     """
-    db[RAW_PREDICTIONS].create_index(
-        [
-            ("collection_run_id", pymongo.ASCENDING),
-            ("route_code", pymongo.ASCENDING),
-            ("hr_at", pymongo.ASCENDING),
-        ],
-        unique=True,
-        partialFilterExpression={"hr_at": {"$type": "date"}},
+    store.drop_index_if_exists(
+        db[RAW_PREDICTIONS], "collection_run_id_1_route_code_1_hr_at_1"
     )
     bronze = db[PREDICTIONS]
     bronze.create_index(
@@ -696,7 +689,7 @@ class _Context:
     route: str
     route_code: int
     direction: int
-    queried_local: dt.datetime
+    queried_at: dt.datetime
     lineage: models.Lineage
 
 
@@ -751,11 +744,11 @@ def _prediction(
     stop: Stop, vehicle: PredictedVehicle, context: _Context
 ) -> Prediction:
     """Builds the bronze prediction of one valid vehicle at one stop."""
-    arrival = explode.resolve_hr(vehicle.t, context.queried_local)
+    arrival = explode.resolve_hr(vehicle.t, context.queried_at)
     return Prediction(
         vehicle_id=vehicle.p,
         stop_id=stop.cp,
-        queried_at=context.queried_local.astimezone(dt.UTC),
+        queried_at=context.queried_at,
         route=context.route,
         route_code=context.route_code,
         direction=context.direction,

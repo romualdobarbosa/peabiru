@@ -160,7 +160,7 @@ def test_schema_errors_are_counted_by_reason(metrics, reader):
     assert points[(("reason", "vehicle.px:float_parsing"),)].value == 1
 
 
-def test_cadence_is_time_between_new_hr(metrics, reader):
+def test_cadence_is_time_between_content_changes(metrics, reader):
     metrics.record_snapshot(_result([5]), RECEIVED_AT)
     assert "snapshot_refresh_seconds" not in _points(reader)
 
@@ -179,10 +179,15 @@ def test_cadence_is_time_between_new_hr(metrics, reader):
 
 
 def test_cycle_counts_unchanged_polls_and_conflicts(metrics, reader):
-    metrics.record_cycle(loop.CycleOutcome(polled=True, hr="14:33"))
-    metrics.record_cycle(loop.CycleOutcome(polled=True, hr="14:33"))
     metrics.record_cycle(
-        loop.CycleOutcome(polled=True, hr="14:34", new_hr=True, conflicts=2)
+        loop.CycleOutcome(polled=True, hr="14:33", new_content=False)
+    )
+    # A new hr over the same content is unchanged; so is a body without hr.
+    metrics.record_cycle(loop.CycleOutcome(polled=True, new_content=False))
+    metrics.record_cycle(
+        loop.CycleOutcome(
+            polled=True, hr="14:33", new_content=True, conflicts=2
+        )
     )
     # A failed poll is neither unchanged nor new.
     metrics.record_cycle(loop.CycleOutcome(polled=True, error="x"))
@@ -357,6 +362,37 @@ class ConflictingSink(test_loop.MemorySink):
                 conflicts=list(readings[:1]),
             ),
         )
+
+
+def test_cadence_ignores_a_new_hr_over_the_same_content(metrics, reader):
+    clock = fake_api.FakeClock(test_loop.START)
+    bodies = []
+    # Content changes at the third poll, hr at the second.
+    for hr, vehicle in (("14:32", 1), ("14:33", 1), ("14:33", 2)):
+        body = fake_api.fixture_body() | {"hr": hr}
+        body["l"][0]["vs"][0]["p"] = vehicle
+        bodies.append(body)
+    with api.OlhoVivoClient(
+        pydantic.SecretStr(FAKE_TOKEN),
+        transport=httpx.MockTransport(fake_api.FakeApi(iter(bodies).__next__)),
+        sleep=clock.sleep,
+    ) as client:
+        loop.Collector(
+            client,
+            test_loop.MemorySink(),
+            collection_run_id=test_loop.RUN_ID,
+            interval_s=5,
+            now=clock.now,
+            monotonic=clock.monotonic,
+            sleep=clock.sleep,
+            metrics=metrics,
+        ).run(dt.timedelta(seconds=15))
+
+    points = _points(reader)
+    (refresh,) = points["snapshot_refresh_seconds"]
+    assert refresh.count == 1
+    assert refresh.sum == pytest.approx(10.0)
+    assert points["snapshot_unchanged_total"][0].value == 1
 
 
 def test_short_run_emits_every_metric_without_the_token(meter, reader):

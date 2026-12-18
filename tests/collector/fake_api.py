@@ -94,24 +94,36 @@ class FakeClock:
 class AdvancingPositions:
     """``/Posicao`` bodies whose ``hr`` follows a clock, as the real API.
 
-    ``hr`` is the clock's minute in São Paulo time. Every vehicle's ``ta`` is
-    a few seconds before that minute ends, so each new ``hr`` brings new
-    readings and a repeated ``hr`` brings the same ones.
+    ``hr`` is the clock's minute in São Paulo time. Positions change every
+    ``refresh_s`` seconds: every ``ta`` is a few seconds before the last
+    change. With the default, 60, each new ``hr`` brings new readings and a
+    repeated ``hr`` brings the same ones; a divisor of 60 gives several
+    contents under one ``hr``, as the real API does.
     """
 
-    def __init__(self, clock: FakeClock, base: Body | None = None) -> None:
+    def __init__(
+        self,
+        clock: FakeClock,
+        base: Body | None = None,
+        *,
+        refresh_s: int = 60,
+    ) -> None:
         self.clock = clock
+        self.refresh_s = refresh_s
         self.base = base if base is not None else fixture_body()
 
     def __call__(self) -> Body:
         """Builds the body the API would answer now."""
         local = self.clock.now().astimezone(explode.SAO_PAULO)
         minute = local.replace(second=0, microsecond=0)
+        refreshed = minute + dt.timedelta(
+            seconds=local.second // self.refresh_s * self.refresh_s
+        )
         body = copy.deepcopy(self.base)
         body["hr"] = f"{minute:%H:%M}"
         for line in body["l"]:
             for index, vehicle in enumerate(line["vs"]):
-                captured = minute - dt.timedelta(seconds=index + 1)
+                captured = refreshed - dt.timedelta(seconds=index + 1)
                 vehicle["ta"] = captured.astimezone(dt.UTC).strftime(
                     "%Y-%m-%dT%H:%M:%SZ"
                 )

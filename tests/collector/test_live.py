@@ -22,7 +22,7 @@ STOPPED_AFTER_S = 300
 # Praça da Sé.
 SE_LAT, SE_LON = -23.5505, -46.6333
 FAKE_TOKEN = "fake-token-0123456789abcdef"
-# Same start as test_loop: a 1 min run sees two distinct hr values.
+# Same start as test_loop: a 1 min run sees two distinct contents.
 LOOP_START = dt.datetime(2026, 12, 17, 17, 32, 40, tzinfo=dt.UTC)
 
 
@@ -251,7 +251,7 @@ class _MemorySink:
     def prepare(self) -> None:
         pass
 
-    def last_hr(self, collection_run_id: str) -> str | None:
+    def last_content_hash(self, collection_run_id: str) -> str | None:
         return None
 
     def save(self, body, readings, *, collection_run_id, received_at):
@@ -304,13 +304,13 @@ def make_collector():
         client.close()
 
 
-def test_each_new_hr_updates_the_live_positions(make_collector):
+def test_each_new_content_updates_the_live_positions(make_collector):
     recorder = _RecordingLive()
     collector = make_collector(recorder)
 
     collector.run(dt.timedelta(minutes=1))
 
-    # Four polls, two distinct hr: only new hr reach Redis.
+    # Four polls, two distinct contents: only those reach Redis.
     assert len(recorder.calls) == 2
     readings, now = recorder.calls[0]
     assert len(readings) == 50

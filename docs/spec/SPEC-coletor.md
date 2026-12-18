@@ -9,15 +9,15 @@ Capturar as posições de toda a frota durante uma coleta, sem perder snapshot e
 ## O que faz
 
 1. **Sessão**: autentica com `POST /Login/Autenticar?token=`. Se a API responder 401 ou o login voltar `false`, tenta de novo com backoff exponencial e conta a falha na métrica.
-2. **Polling**: chama `GET /Posicao` a cada `POLL_INTERVAL_S` (padrão 15). Só grava quando o `hr` muda (ADR 0006).
+2. **Polling**: chama `GET /Posicao` a cada `POLL_INTERVAL_S` (padrão 15). Só grava quando o conteúdo de `l` (linhas e veículos) é diferente do último snapshot gravado na coleta. Mudança só no `hr` não conta, porque ele marca apenas o minuto (ADR 0006, emenda de 2026-12-18).
 3. **Raw e bronze** (ADR 0004):
    - Raw, imutável e só com inserção:
-     - `raw_snapshots`: um documento por `hr` novo, com o corpo da API intacto, `hr`, horário de recebimento e id da coleta.
-     - `raw_predictions`: a cada 60 s, a resposta de `/Previsao/Linha` pras linhas em `PREDICTION_ROUTES` (ADR 0007).
+     - `raw_snapshots`: um documento por conteúdo novo, com o corpo da API intacto, `hr`, horário de recebimento, hash do conteúdo e id da coleta. O `_id` vem do id da coleta e do horário de recebimento em UTC, com milissegundos.
+     - `raw_predictions`: a cada 60 s, a resposta de `/Previsao/Linha` pras linhas em `PREDICTION_ROUTES` (ADR 0007). Toda resposta é gravada, com `_id` pelo horário de recebimento.
      - GTFS: o zip do dia é baixado à mão logo antes da coleta (o site da SPTrans exige login) e fica em `data/raw/gtfs/<data>.zip`. Ao iniciar, o coletor confere se ele existe e, se faltar, registra um aviso e segue coletando (ADR 0011).
    - Bronze, derivado do raw na hora, com upsert pela chave natural:
      - `readings`: uma leitura por (`vehicle_id`, `captured_at`), com ponto GeoJSON e índice `2dsphere`.
-     - `predictions`: uma previsão por (veículo, ponto de parada, momento da consulta).
+     - `predictions`: uma previsão por (veículo, ponto de parada, momento da consulta). O momento da consulta é o horário de recebimento da resposta.
      - Metadados de linhagem em todo documento: id da coleta, id e `hr` do snapshot de origem, horário de recebimento e versão do schema.
      - Mesma chave com conteúdo diferente é um conflito de leitura: entra na métrica `reading_conflicts_total` e no log, e o primeiro valor é mantido.
    - `peabiru rebuild-bronze <run_id>` apaga e refaz o bronze de uma coleta só a partir do raw, usando o mesmo código da coleta.
@@ -30,8 +30,8 @@ Capturar as posições de toda a frota durante uma coleta, sem perder snapshot e
    | `api_request_duration_seconds` | histograma, por endpoint e status | latência da API |
    | `api_requests_total` | contador, por endpoint e status | volume e erros |
    | `api_login_total` | contador, por resultado | falha de login e de sessão |
-   | `snapshot_refresh_seconds` | histograma | cadência real (diferença entre `hr` novos) |
-   | `snapshot_unchanged_total` | contador | polls que vieram com o mesmo `hr` |
+   | `snapshot_refresh_seconds` | histograma | cadência real (tempo entre duas mudanças de conteúdo) |
+   | `snapshot_unchanged_total` | contador | polls que vieram com o mesmo conteúdo |
    | `reading_capture_lag_seconds` | histograma | atraso entre `ta` e o recebimento |
    | `snapshot_vehicles` | gauge | veículos por snapshot |
    | `schema_errors_total` | contador, por motivo | falha de schema |
@@ -54,7 +54,7 @@ uv run peabiru rebuild-bronze <run_id>
 ## Critérios de sucesso
 
 - [ ] Coleta local de 2 h termina sozinha, com raw e bronze preenchidos e o GTFS do dia salvo.
-- [x] Nenhum `hr` repetido em `raw_snapshots`, e nenhuma chave natural repetida no bronze.
+- [x] Nenhum snapshot com o mesmo conteúdo do anterior em `raw_snapshots`, e nenhuma chave natural repetida no bronze.
 - [x] Toda leitura do bronze aponta pro snapshot do raw que a gerou, e todo veículo do raw está no bronze ou contado como falha de schema ou conflito.
 - [x] `rebuild-bronze` rodado duas vezes produz coleções idênticas às gravadas durante a coleta.
 - [x] Derrubar o Mongo ou a rede no meio da coleta não mata o coletor: ele registra o erro, tenta de novo e volta a gravar quando o serviço volta.
@@ -63,7 +63,7 @@ uv run peabiru rebuild-bronze <run_id>
 - [ ] `peabiru near` devolve ônibus reais durante uma coleta.
 - [x] `peabiru export` gera arquivos que, reimportados, reproduzem as contagens das coleções.
 - [x] O token não aparece em nenhum log, métrica, documento do Mongo ou fixture (teste automatizado verifica).
-- [x] Testes de unidade cobrem: parse e validação do snapshot, decisão "hr mudou", upsert idempotente e detecção de conflito, retry de login, cálculo de atraso de captura e de cadência.
+- [x] Testes de unidade cobrem: parse e validação do snapshot, decisão "o conteúdo mudou", upsert idempotente e detecção de conflito, retry de login, cálculo de atraso de captura e de cadência.
 
 ## Testes
 

@@ -13,7 +13,7 @@ C1 esqueleto (pacote, config, CLI)
  └── C2 cliente da API (login, sessão, /Posicao)
       └── C3 modelos do snapshot e explosão em leituras
            └── C4 raw e bronze no Mongo (upsert, conflito)
-                └── C5 loop de coleta (hr mudou, duração, SIGTERM, retomada)
+                └── C5 loop de coleta (conteúdo mudou, duração, SIGTERM, retomada)
                      ├── C6 Redis e `peabiru near`
                      ├── C7 métricas OTel e OTel Collector local
                      ├── C8 previsões
@@ -30,7 +30,7 @@ C14 Docker e coleta de amostra de 2 h      (depende de tudo acima)
 - **Fixture sintética primeiro.** Enquanto o login não funciona, as fixtures seguem o formato documentado da API e ficam marcadas como sintéticas no nome (`posicao_sintetico.json`). A C13 troca por respostas reais e ajusta os modelos se o formato real divergir. Isso destrava C2 a C12 sem esperar a SPTrans.
 - **`pydantic-settings` para a config.** Fica no mesmo ecossistema do pydantic, que já está na stack, e lê o `.env` num lugar só, como o spec pede. É a única dependência fora da tabela do `SPEC-projeto`, e entra na C1.
 - **Coleta síncrona.** Um GET a cada 15 s mais um a cada 60 s não justifica asyncio. httpx síncrono com timeout explícito.
-- **Fake API para testes de ponta a ponta.** Um `httpx.MockTransport` com estado (`hr` que avança, 401 programado) serve aos testes de integração de C5 em diante.
+- **Fake API para testes de ponta a ponta.** Um `httpx.MockTransport` com estado (`hr` e posições que avançam, 401 programado) serve aos testes de integração de C5 em diante.
 - **OTel Collector local exporta pra console.** O envio pro Grafana Cloud é do módulo `observabilidade`. Aqui basta provar que as métricas saem do coletor.
 
 ## Riscos

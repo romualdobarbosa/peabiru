@@ -91,7 +91,7 @@ class NullSink:
     def prepare(self) -> None:
         pass
 
-    def last_hr(self, collection_run_id: str) -> str | None:
+    def last_content_hash(self, collection_run_id: str) -> str | None:
         return None
 
     def save(self, body, readings, *, collection_run_id, received_at):
@@ -240,10 +240,10 @@ def test_route_directions_skips_other_routes_and_bad_lines():
 # Raw document and explosion.
 
 
-def test_raw_document_keys_on_run_route_code_and_hr():
+def test_raw_document_keys_on_run_route_code_and_reception():
     doc = raw_doc()
 
-    assert doc["_id"] == f"{RUN_ID}:{ROUTE_CODE}:2026-12-18T11:40"
+    assert doc["_id"] == f"{RUN_ID}:{ROUTE_CODE}:2026-12-18T14:40:50.110Z"
     assert doc["route"] == ROUTE
     assert doc["route_code"] == ROUTE_CODE
     assert doc["direction"] == 2
@@ -251,12 +251,12 @@ def test_raw_document_keys_on_run_route_code_and_hr():
     assert doc["body"] == fake_api.predictions_fixture_body()
 
 
-def test_raw_document_with_bad_hr_is_kept_under_its_reception_time():
+def test_raw_document_with_bad_hr_is_kept():
     body = fake_api.predictions_fixture_body() | {"hr": "14h32"}
 
     doc = raw_doc(body)
 
-    assert doc["_id"] == f"{RUN_ID}:{ROUTE_CODE}:received:2026-12-18T14:40:50Z"
+    assert doc["_id"] == f"{RUN_ID}:{ROUTE_CODE}:2026-12-18T14:40:50.110Z"
     assert doc["hr_at"] is None
 
 
@@ -275,7 +275,7 @@ def test_explode_gives_one_prediction_per_vehicle_and_stop():
     assert first.route == ROUTE
     assert first.route_code == ROUTE_CODE
     assert first.direction == 2
-    assert first.queried_at == dt.datetime(2026, 12, 18, 14, 40, tzinfo=dt.UTC)
+    assert first.queried_at == RECEIVED_AT
     assert first.arrival_at == dt.datetime(2026, 12, 18, 14, 50, tzinfo=dt.UTC)
     assert first.captured_at == dt.datetime(
         2026, 12, 18, 14, 40, 14, tzinfo=dt.UTC
@@ -295,7 +295,7 @@ def test_prediction_document_id_is_the_natural_key():
 
     document = predictions.prediction_document(prediction)
 
-    assert document["_id"] == "64701@260016780@2026-12-18T14:40:00.000Z"
+    assert document["_id"] == "64701@260016780@2026-12-18T14:40:50.110Z"
     assert document["location"] == {
         "type": "Point",
         "coordinates": [-46.65023333333333, -23.548379999999998],
@@ -385,7 +385,10 @@ def test_real_answer_validates_whole():
     for item in result.predictions:
         # SPTrans leaves many stop names empty; bronze keeps them so.
         assert item.stop_name == stops[item.stop_id]["np"]
-        assert item.arrival_at >= item.queried_at
+        # Arrivals only have minutes, so compare with the query's minute.
+        assert item.arrival_at >= item.queried_at.replace(
+            second=0, microsecond=0
+        )
         assert item.captured_at <= RECEIVED_AT
     assert "" in {item.stop_name for item in result.predictions}
 
@@ -588,10 +591,10 @@ def test_mongo_sink_keeps_the_first_value_of_a_conflict(mongo_db):
     sink.save(raw_doc(), predictions.explode_answer(raw_doc()).predictions)
     changed = fake_api.predictions_fixture_body()
     changed["ps"][0]["vs"][0]["t"] = "11:55"
-    # Same hr, received a few seconds later: same keys, another arrival.
-    later = raw_doc(changed, received_at=RECEIVED_AT + dt.timedelta(seconds=5))
+    # Same reception time: same keys, another arrival.
+    other = raw_doc(changed)
 
-    result = sink.save(later, predictions.explode_answer(later).predictions)
+    result = sink.save(other, predictions.explode_answer(other).predictions)
 
     assert len(result.predictions.conflicts) == 1
     stored = mongo_db[predictions.PREDICTIONS].find_one(
@@ -601,6 +604,31 @@ def test_mongo_sink_keeps_the_first_value_of_a_conflict(mongo_db):
     assert stored["arrival_at"] == dt.datetime(
         2026, 12, 18, 14, 50, tzinfo=dt.UTC
     )
+
+
+@pytest.mark.integration
+def test_two_answers_of_one_minute_are_both_kept(mongo_db):
+    # The unique index of the version before 2026-12-18 must go.
+    mongo_db[predictions.RAW_PREDICTIONS].create_index(
+        [("collection_run_id", 1), ("route_code", 1), ("hr_at", 1)],
+        unique=True,
+        partialFilterExpression={"hr_at": {"$type": "date"}},
+    )
+    sink = predictions.MongoSink(mongo_db)
+    sink.prepare()
+    sink.save(raw_doc(), predictions.explode_answer(raw_doc()).predictions)
+    changed = fake_api.predictions_fixture_body()
+    changed["ps"][0]["vs"][0]["t"] = "11:55"
+    later = raw_doc(changed, received_at=RECEIVED_AT + dt.timedelta(seconds=5))
+
+    result = sink.save(later, predictions.explode_answer(later).predictions)
+
+    assert result.raw_inserted
+    assert result.predictions.conflicts == []
+    stored = mongo_db[predictions.PREDICTIONS].find(
+        {"vehicle_id": "64701", "stop_id": 260016780}, sort=[("queried_at", 1)]
+    )
+    assert [d["arrival_at"].minute for d in stored] == [50, 55]
 
 
 @pytest.mark.integration
@@ -615,8 +643,6 @@ def test_ensure_indexes_makes_the_natural_key_unique(mongo_db):
         "stop_id",
         "queried_at",
     ]
-    raw_indexes = mongo_db[predictions.RAW_PREDICTIONS].index_information()
-    assert any(i.get("unique") for i in raw_indexes.values())
 
 
 @pytest.mark.integration

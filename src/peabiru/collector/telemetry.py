@@ -5,7 +5,7 @@
 
 - ``InstrumentedTransport`` wraps the httpx transport of the API client and
   times every request (``api_*``), so ``api.py`` knows nothing of metrics.
-- ``loop.Collector`` calls ``record_snapshot`` for each new ``hr`` and
+- ``loop.Collector`` calls ``record_snapshot`` for each new content and
   ``record_cycle`` at the end of each cycle.
 - ``vehicles_active`` and ``vehicles_stopped`` are observable gauges read at
   export time from an injected ``fleet_counts`` function (Redis, C6).
@@ -65,8 +65,8 @@ METRIC_NAMES = (
 API_DURATION_BUCKETS_S = (0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10)
 """A request times out at ``api.REQUEST_TIMEOUT_S`` (10 s)."""
 
-REFRESH_BUCKETS_S = (15, 30, 45, 60, 75, 90, 120, 180, 300, 600)
-"""Polls every 15 s; reports put the real cadence between 36 and 85 s."""
+REFRESH_BUCKETS_S = (5, 10, 15, 20, 30, 45, 60, 75, 90, 120, 180, 300, 600)
+"""Positions were seen changing within 21 s; polls run every 5 to 15 s."""
 
 CAPTURE_LAG_BUCKETS_S = (5, 15, 30, 60, 90, 120, 180, 300, 600, 1800, 3600)
 """Most readings should be a minute or two old; stale ones go up to hours."""
@@ -141,7 +141,7 @@ class CollectorMetrics:
                 gauges without data until a source exists.
         """
         self._fleet_counts = fleet_counts
-        self._last_new_hr_at: dt.datetime | None = None
+        self._last_change_at: dt.datetime | None = None
         self._api_duration = meter.create_histogram(
             "api_request_duration_seconds",
             unit="s",
@@ -159,12 +159,12 @@ class CollectorMetrics:
         self._refresh = meter.create_histogram(
             "snapshot_refresh_seconds",
             unit="s",
-            description="Cadence: time between snapshots with a new hr.",
+            description="Cadence: time between changes of content.",
             explicit_bucket_boundaries_advisory=REFRESH_BUCKETS_S,
         )
         self._unchanged = meter.create_counter(
             "snapshot_unchanged_total",
-            description="Polls that brought the same hr as the last one.",
+            description="Polls that brought the same content as the last one.",
         )
         self._capture_lag = meter.create_histogram(
             "reading_capture_lag_seconds",
@@ -222,21 +222,22 @@ class CollectorMetrics:
     def record_snapshot(
         self, result: explode.ExplodeResult, received_at: dt.datetime
     ) -> None:
-        """Records a snapshot with a new ``hr``.
+        """Records a snapshot with new content.
 
-        The cadence is the time between the receptions of two new ``hr``
-        seen by this process, so the first snapshot after a start records
-        none. Its precision is the polling interval.
+        The cadence is the time between the receptions of two changes of
+        content (lines and vehicles, not ``hr``) seen by this process, so
+        the first snapshot after a start records none. Its precision is the
+        polling interval.
 
         Args:
             result: Readings and schema failures of the snapshot.
             received_at: When the snapshot was received. Aware.
         """
-        if self._last_new_hr_at is not None:
+        if self._last_change_at is not None:
             self._refresh.record(
-                (received_at - self._last_new_hr_at).total_seconds()
+                (received_at - self._last_change_at).total_seconds()
             )
-        self._last_new_hr_at = received_at
+        self._last_change_at = received_at
         for reading in result.readings:
             self._capture_lag.record(capture_lag_seconds(reading, received_at))
         for failure in result.failures:
@@ -252,7 +253,7 @@ class CollectorMetrics:
         Args:
             outcome: The cycle's outcome.
         """
-        if outcome.hr is not None and not outcome.new_hr:
+        if outcome.new_content is False:
             self._unchanged.add(1)
         if outcome.conflicts:
             self._conflicts.add(outcome.conflicts)

@@ -32,12 +32,14 @@ class ScriptedPositions:
     - 14:32: one vehicle with a bad latitude (a schema failure).
     - 14:33: one extra vehicle that repeats a 14:32 reading (same vehicle and
       ``ta``) somewhere else: a conflict, the first value must win.
-    - 14:34: ``hr`` is not ``HH:MM``, so raw keeps it under its reception
-      time and bronze gets nothing from it.
+    - 14:34: ``hr`` is not ``HH:MM``, so raw keeps it and bronze gets
+      nothing from it.
     """
 
-    def __init__(self, clock: fake_api.FakeClock) -> None:
-        self.advancing = fake_api.AdvancingPositions(clock)
+    def __init__(
+        self, clock: fake_api.FakeClock, *, refresh_s: int = 60
+    ) -> None:
+        self.advancing = fake_api.AdvancingPositions(clock, refresh_s=refresh_s)
         self.first_reading: dict[str, Any] | None = None
 
     def __call__(self) -> fake_api.Body:
@@ -55,24 +57,27 @@ class ScriptedPositions:
         return body
 
 
-def collect(
+def collect(  # noqa: PLR0913 (all but one are keyword-only)
     db: pymongo.database.Database,
     *,
     run_id: str = RUN_ID,
     duration: dt.timedelta = dt.timedelta(minutes=2),
     start: dt.datetime = START,
     prediction_routes: Sequence[str] = (fake_api.PREDICTIONS_ROUTE,),
+    refresh_s: int = 60,
 ) -> None:
     """Runs a simulated collection into ``db``, as ``peabiru collect`` does.
 
     By default predictions of both directions of ``875A-10`` are collected
     too: a round at the start and one a minute later. Only direction 2 gets
     stops in the answer. Pass empty ``prediction_routes`` for a run without
-    predictions.
+    predictions. ``refresh_s`` is how often positions change; below 60 one
+    ``hr`` gets several snapshots.
     """
     clock = fake_api.FakeClock(start)
     olho_vivo = fake_api.FakeApi(
-        ScriptedPositions(clock), fake_api.AdvancingPredictions(clock)
+        ScriptedPositions(clock, refresh_s=refresh_s),
+        fake_api.AdvancingPredictions(clock),
     )
     olho_vivo.on_request = lambda request: clock.advance(REQUEST_S)
     with api.OlhoVivoClient(

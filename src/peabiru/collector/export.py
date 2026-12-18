@@ -49,11 +49,11 @@ checksum first, so a corrupted export writes nothing. It lives here, next to
 the format it reads, because restoring a run (to rebuild bronze or rerun the
 pipeline after the VM is gone) needs it as much as the tests do.
 
-The time of a bronze prediction is ``queried_at``, the ``hr`` of the answer
-it came from: it is part of its key, as ``captured_at`` is of a reading's,
-and it tracks the collection clock. ``arrival_at`` is a forecast, up to
-hours ahead, and ``captured_at`` is the vehicle's last position, which can
-be stale; neither says when the run collected the prediction.
+The time of a bronze prediction is ``queried_at``, when the answer it came
+from was received: it is part of its key, as ``captured_at`` is of a
+reading's, and it tracks the collection clock. ``arrival_at`` is a forecast,
+up to hours ahead, and ``captured_at`` is the vehicle's last position, which
+can be stale; neither says when the run collected the prediction.
 """
 
 from collections.abc import Callable, Iterable, Iterator

@@ -9,7 +9,7 @@ Uma janela contínua de captura das posições da frota, identificada pela data.
 _Evitar_: execução, ingestão
 
 **Snapshot** (`snapshot`):
-Uma resposta completa da API com as posições de toda a frota, marcada pelo horário de referência `hr` que a SPTrans atribui a ela.
+Uma resposta completa da API com as posições de toda a frota, identificada pelo momento em que o Peabiru a recebeu. Traz o horário de referência `hr` da SPTrans, que só marca o minuto: um mesmo `hr` pode ter vários snapshots diferentes.
 _Evitar_: foto, dump
 
 **Leitura** (`reading`):
@@ -21,7 +21,7 @@ Duas leituras do mesmo veículo com o mesmo `ta` mas conteúdo diferente, como o
 _Evitar_: duplicata (só pra repetição idêntica)
 
 **Cadência** (`refresh cadence`):
-O tempo entre dois snapshots com `hr` diferentes, ou seja, de quanto em quanto tempo a SPTrans de fato atualiza os dados.
+O tempo entre dois snapshots com conteúdo diferente (linhas e veículos, sem contar o `hr`), ou seja, de quanto em quanto tempo a SPTrans de fato atualiza os dados.
 _Evitar_: frequência (reservado ao intervalo planejado)
 
 **Atraso de captura** (`capture lag`):

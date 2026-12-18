@@ -32,7 +32,7 @@ Modelos pydantic da resposta de `/Posicao` e uma função pura que transforma um
 
 - [x] Uma leitura por veículo, com `vehicle_id`, `route` (`lt-tl`), `direction`, `captured_at` (UTC), ponto GeoJSON e linhagem (id da coleta, `hr`, id do snapshot, recebimento, versão do schema).
 - [x] Veículo com campo inválido vira falha de schema com motivo e não derruba os outros.
-- [x] Função que decide se o `hr` mudou em relação ao último gravado.
+- [x] Função que decide se o snapshot mudou em relação ao último gravado (pelo `hr` na entrega original, pelo conteúdo desde 2026-12-18, ADR 0006).
 
 Arquivos: `src/peabiru/collector/models.py`, `src/peabiru/collector/explode.py`, `tests/collector/test_explode.py`. Depende de: C1.
 
@@ -40,7 +40,7 @@ Arquivos: `src/peabiru/collector/models.py`, `src/peabiru/collector/explode.py`,
 
 Gravação do raw (só inserção) e do bronze (upsert pela chave natural), com índices e detecção de conflito.
 
-- [x] Índices criados na subida: único em `raw_snapshots.hr` por coleta, único em `readings.(vehicle_id, captured_at)` e `2dsphere` em `readings`.
+- [x] Índices criados na subida: único em `raw_snapshots.hr` por coleta (removido em 2026-12-18, ADR 0006), único em `readings.(vehicle_id, captured_at)` e `2dsphere` em `readings`.
 - [x] Gravar o mesmo snapshot duas vezes não muda nada (teste de integração).
 - [x] Mesma chave com conteúdo diferente mantém o primeiro valor e devolve o conflito para contagem.
 
@@ -50,7 +50,7 @@ Arquivos: `compose.yaml`, `src/peabiru/collector/store.py`, `tests/collector/tes
 
 `peabiru collect` junta cliente, explosão e armazenamento num loop com intervalo, duração e encerramento limpo.
 
-- [x] Contra uma API simulada com `hr` avançando, uma coleta de 1 min grava só os `hr` novos no raw e as leituras no bronze.
+- [x] Contra uma API simulada com `hr` avançando, uma coleta de 1 min grava só os snapshots com conteúdo novo no raw e as leituras no bronze.
 - [x] SIGTERM ou fim do `--duration` encerra depois de terminar o ciclo corrente. Reiniciar com o mesmo `--run-id` continua sem duplicar.
 - [x] Mongo fora do ar durante o ciclo gera erro registrado e nova tentativa, sem derrubar o processo.
 

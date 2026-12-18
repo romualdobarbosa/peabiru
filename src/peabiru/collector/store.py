@@ -7,11 +7,9 @@ touched again. Bronze (``readings``) keeps one document per natural key
 Document ids are deterministic, so rebuilding bronze from raw gives the very
 same documents, ``_id`` included:
 
-- raw: ``explode.snapshot_id``, ``<run id>:<local date>T<hr>``. The date
-  comes from ``explode.resolve_hr``, so the same ``hr`` on two days of one
-  run gives two snapshots. A body whose ``hr`` is not ``HH:MM`` is still
-  stored (the spec wants every response in raw), under
-  ``<run id>:received:<received_at>``.
+- raw: ``explode.snapshot_id``, ``<run id>:<received_at, UTC,
+  milliseconds>Z``. It names the response, not its ``hr``: one minute can
+  have several snapshots (ADR 0006). A malformed body is stored too.
 - readings: ``<vehicle_id>@<captured_at, UTC, milliseconds>Z``.
 
 How a reading conflict is found, in one round trip per batch: each reading
@@ -76,9 +74,9 @@ class UpsertResult[T]:
 def ensure_indexes(db: pymongo.database.Database) -> None:
     """Creates the indexes of raw and bronze. Safe to call on every start.
 
-    - ``raw_snapshots``: unique (``collection_run_id``, ``hr_at``), so one
-      ``hr`` is stored once per run and per day. Partial on ``hr_at`` being
-      a date, because bodies with a bad ``hr`` have none.
+    - ``raw_snapshots``: only ``_id``. The unique index on ``hr_at`` of
+      databases created before 2026-12-18 is dropped: it would reject every
+      snapshot of a minute but the first.
     - ``readings``: unique (``vehicle_id``, ``captured_at``), ``2dsphere`` on
       ``location`` and an index on ``lineage.snapshot_id`` (to find the
       readings of one snapshot).
@@ -86,14 +84,7 @@ def ensure_indexes(db: pymongo.database.Database) -> None:
     Args:
         db: The database of the collector.
     """
-    db[RAW_SNAPSHOTS].create_index(
-        [
-            ("collection_run_id", pymongo.ASCENDING),
-            ("hr_at", pymongo.ASCENDING),
-        ],
-        unique=True,
-        partialFilterExpression={"hr_at": {"$type": "date"}},
-    )
+    drop_index_if_exists(db[RAW_SNAPSHOTS], "collection_run_id_1_hr_at_1")
     readings = db[READINGS]
     readings.create_index(
         [("vehicle_id", pymongo.ASCENDING), ("captured_at", pymongo.ASCENDING)],
@@ -101,6 +92,19 @@ def ensure_indexes(db: pymongo.database.Database) -> None:
     )
     readings.create_index([("location", pymongo.GEOSPHERE)])
     readings.create_index([("lineage.snapshot_id", pymongo.ASCENDING)])
+
+
+def drop_index_if_exists(
+    collection: pymongo.collection.Collection, name: str
+) -> None:
+    """Drops an index an older version created, if it is there.
+
+    Args:
+        collection: The collection, which may not exist yet.
+        name: Name of the index.
+    """
+    if name in collection.index_information():
+        collection.drop_index(name)
 
 
 def raw_snapshot_document(
@@ -119,31 +123,27 @@ def raw_snapshot_document(
     Returns:
         A document with ``_id``, ``collection_run_id``, ``hr`` (as received),
         ``hr_at`` (``hr`` with its date, in UTC, or None if ``hr`` is not
-        ``HH:MM``), ``received_at`` (UTC) and ``body``.
+        ``HH:MM``), ``received_at`` (UTC), ``content_hash``
+        (``explode.content_hash``, compared when a run resumes) and ``body``.
 
     Raises:
         ValueError: If ``received_at`` is naive.
     """
-    if received_at.utcoffset() is None:
-        raise ValueError("received_at must be timezone-aware")
-    received_utc = received_at.astimezone(dt.UTC)
+    doc_id = explode.snapshot_id(collection_run_id, received_at)
     hr = body.get("hr")
     try:
         models.Snapshot.model_validate({"hr": hr, "l": []})
     except ValueError:
-        doc_id = (
-            f"{collection_run_id}:received:{received_utc:%Y-%m-%dT%H:%M:%S.%fZ}"
-        )
         hr_at = None
     else:
-        doc_id = explode.snapshot_id(collection_run_id, hr, received_at)
         hr_at = explode.resolve_hr(hr, received_at).astimezone(dt.UTC)
     return {
         "_id": doc_id,
         "collection_run_id": collection_run_id,
         "hr": hr,
         "hr_at": hr_at,
-        "received_at": received_utc,
+        "received_at": received_at.astimezone(dt.UTC),
+        "content_hash": explode.content_hash(body),
         "body": copy.deepcopy(dict(body)),
     }
 
