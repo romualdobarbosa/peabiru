@@ -19,27 +19,42 @@ from peabiru.collector import explode
 
 SESSION_COOKIE = "apiCredentials"
 FIXTURES = pathlib.Path(__file__).parent.parent / "fixtures"
-FIXTURE = FIXTURES / "posicao_sintetico.json"
-PREDICTIONS_FIXTURE = FIXTURES / "previsao_sintetico.json"
-PREDICTIONS_ROUTE = "8000-10"
+FIXTURE = FIXTURES / "posicao_2026-12-18.json"
+PREDICTIONS_FIXTURE = FIXTURES / "previsao_2026-12-18.json"
+FIXTURE_RECEIVED_AT = dt.datetime(
+    2026, 12, 18, 14, 40, 45, 638974, tzinfo=dt.UTC
+)
+"""When the API answered ``fixture_body``."""
+PREDICTIONS_RECEIVED_AT = dt.datetime(
+    2026, 12, 18, 14, 40, 50, 110104, tzinfo=dt.UTC
+)
+"""When the API answered ``predictions_fixture_body``."""
+PREDICTIONS_ROUTE = "875A-10"
 """Route of the predictions fixture; its vehicles run on this route."""
-PREDICTIONS_ROUTE_CODE = 33435
-"""``cl`` of the predictions fixture (``8000-10``, direction 1)."""
+PREDICTIONS_ROUTE_CODE = 33377
+"""``cl`` of the predictions fixture (``875A-10``, direction 2)."""
 
 Handler = Callable[[httpx.Request], httpx.Response]
 Body = dict[str, Any]
 
 
 def fixture_body() -> Body:
-    """The synthetic ``/Posicao`` body from ``tests/fixtures``."""
+    """A real ``/Posicao`` answer, cut down to 11 of its 2041 lines.
+
+    The lines are whole and byte for byte as received, in the original
+    order. They were picked for variety: both directions of two routes, a
+    one-digit ``tl``, a padded sign, letters in the route, a four-digit
+    prefix, vehicles that are not accessible and a ``ta`` 32 minutes old.
+    """
     return json.loads(FIXTURE.read_text(encoding="utf-8"))
 
 
 def predictions_fixture_body() -> Body:
-    """The synthetic ``/Previsao/Linha`` body from ``tests/fixtures``.
+    """A real ``/Previsao/Linha`` answer, whole.
 
     It answers for ``PREDICTIONS_ROUTE_CODE``; its vehicles are the ones of
-    that line in ``fixture_body``.
+    that line in ``fixture_body``. Most stops have an empty name and the last
+    one has no vehicles.
     """
     return json.loads(PREDICTIONS_FIXTURE.read_text(encoding="utf-8"))
 

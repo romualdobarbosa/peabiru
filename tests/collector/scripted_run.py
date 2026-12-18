@@ -65,9 +65,10 @@ def collect(
 ) -> None:
     """Runs a simulated collection into ``db``, as ``peabiru collect`` does.
 
-    By default predictions of ``8000-10`` (one direction in the fixture) are
-    collected too: a round at the start and one a minute later. Pass empty
-    ``prediction_routes`` for a run without predictions.
+    By default predictions of both directions of ``875A-10`` are collected
+    too: a round at the start and one a minute later. Only direction 2 gets
+    stops in the answer. Pass empty ``prediction_routes`` for a run without
+    predictions.
     """
     clock = fake_api.FakeClock(start)
     olho_vivo = fake_api.FakeApi(

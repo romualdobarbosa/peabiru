@@ -29,7 +29,7 @@ INTERVAL_S = 15
 START = dt.datetime(2026, 12, 17, 17, 32, 40, tzinfo=dt.UTC)
 # Time each request takes, so the loop has to subtract it from the wait.
 REQUEST_S = 0.25
-VEHICLES_PER_SNAPSHOT = 4
+VEHICLES_PER_SNAPSHOT = 50
 
 
 class MemorySink:

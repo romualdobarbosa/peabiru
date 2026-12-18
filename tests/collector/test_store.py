@@ -1,14 +1,13 @@
 """Tests for writing raw snapshots and bronze readings to Mongo."""
 
 import datetime as dt
-import json
-import pathlib
 from typing import Any
 
 import pymongo
 import pymongo.database
 import pytest
 
+from collector import fake_api
 from peabiru.collector import explode
 from peabiru.collector import models
 from peabiru.collector import store
@@ -16,11 +15,10 @@ from peabiru.collector import store
 UTC = dt.UTC
 RUN_ID = "2026-12-17"
 RECEIVED_AT = dt.datetime(2026, 12, 17, 17, 32, 10, tzinfo=UTC)
-FIXTURE = pathlib.Path(__file__).parent.parent / "fixtures"
 
 
 def _body() -> dict[str, Any]:
-    return json.loads((FIXTURE / "posicao_sintetico.json").read_text())
+    return fake_api.fixture_body()
 
 
 def _readings(
@@ -60,14 +58,15 @@ def _dump(db: pymongo.database.Database, name: str) -> list[dict[str, Any]]:
 
 def test_raw_document_keeps_body_and_uses_snapshot_id():
     body = _body()
+    received_at = fake_api.FIXTURE_RECEIVED_AT
     doc = store.raw_snapshot_document(
-        body, collection_run_id=RUN_ID, received_at=RECEIVED_AT
+        body, collection_run_id=RUN_ID, received_at=received_at
     )
-    assert doc["_id"] == explode.snapshot_id(RUN_ID, "14:32", RECEIVED_AT)
+    assert doc["_id"] == explode.snapshot_id(RUN_ID, "11:40", received_at)
     assert doc["collection_run_id"] == RUN_ID
-    assert doc["hr"] == "14:32"
-    assert doc["hr_at"] == dt.datetime(2026, 12, 17, 17, 32, tzinfo=UTC)
-    assert doc["received_at"] == RECEIVED_AT
+    assert doc["hr"] == "11:40"
+    assert doc["hr_at"] == dt.datetime(2026, 12, 18, 14, 40, tzinfo=UTC)
+    assert doc["received_at"] == received_at
     assert doc["body"] == body
     assert doc["body"] is not body
 
@@ -309,14 +308,14 @@ def test_readings_answer_geo_queries(mongo_db):
                 "$nearSphere": {
                     "$geometry": {
                         "type": "Point",
-                        "coordinates": [-46.70412, -23.52187],
+                        "coordinates": [-46.752177, -23.6758195],
                     },
                     "$maxDistance": 50,
                 }
             }
         }
     )
-    assert [doc["vehicle_id"] for doc in near] == ["11433"]
+    assert [doc["vehicle_id"] for doc in near] == ["7314"]
 
 
 @pytest.mark.integration

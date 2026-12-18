@@ -1,7 +1,6 @@
 """Tests for arrival predictions: API call, explosion, storage and cadence."""
 
 from collections.abc import Callable, Iterator
-import copy
 import datetime as dt
 import itertools
 import logging
@@ -15,6 +14,7 @@ import pytest
 from collector import fake_api
 from peabiru import config
 from peabiru.collector import api
+from peabiru.collector import explode
 from peabiru.collector import loop
 from peabiru.collector import predictions
 from peabiru.collector import store
@@ -27,24 +27,17 @@ START = dt.datetime(2026, 12, 17, 17, 32, 40, tzinfo=dt.UTC)
 REQUEST_S = 0.25
 ROUTE = fake_api.PREDICTIONS_ROUTE
 ROUTE_CODE = fake_api.PREDICTIONS_ROUTE_CODE
-# The way back of 8000-10, added to the positions so both directions show.
-ROUTE_CODE_BACK = 33435 + 32768
-TARGET = predictions.RouteDirection(ROUTE, ROUTE_CODE, 1)
-PREDICTIONS_PER_BODY = 3
-
-
-def positions_with_both_directions() -> fake_api.Body:
-    body = fake_api.fixture_body()
-    back = copy.deepcopy(body["l"][0])
-    back.update(cl=ROUTE_CODE_BACK, sl=2, vs=[back["vs"][0] | {"p": 11999}])
-    body["l"].append(back)
-    return body
+# Direction 1 of the same route, also in the positions fixture.
+OTHER_ROUTE_CODE = 609
+TARGET = predictions.RouteDirection(ROUTE, ROUTE_CODE, 2)
+RECEIVED_AT = fake_api.PREDICTIONS_RECEIVED_AT
+PREDICTIONS_PER_BODY = 57
 
 
 def raw_doc(
     body: fake_api.Body | None = None,
     *,
-    received_at: dt.datetime = START,
+    received_at: dt.datetime = RECEIVED_AT,
     target: predictions.RouteDirection = TARGET,
 ) -> dict[str, Any]:
     return predictions.raw_document(
@@ -118,7 +111,7 @@ def clock() -> fake_api.FakeClock:
 @pytest.fixture
 def olho_vivo(clock) -> fake_api.FakeApi:
     fake = fake_api.FakeApi(
-        fake_api.AdvancingPositions(clock, positions_with_both_directions()),
+        fake_api.AdvancingPositions(clock),
         fake_api.AdvancingPredictions(clock),
     )
     fake.on_request = lambda request: clock.advance(REQUEST_S)
@@ -222,23 +215,23 @@ def test_single_try_policy_does_not_retry(client, olho_vivo, clock):
 
 
 def test_route_directions_finds_both_directions_of_the_routes():
-    body = positions_with_both_directions()
+    body = fake_api.fixture_body()
 
     found = predictions.route_directions(body, [ROUTE])
 
     assert found == {
-        predictions.RouteDirection(ROUTE, ROUTE_CODE, 1),
-        predictions.RouteDirection(ROUTE, ROUTE_CODE_BACK, 2),
+        predictions.RouteDirection(ROUTE, OTHER_ROUTE_CODE, 1),
+        predictions.RouteDirection(ROUTE, ROUTE_CODE, 2),
     }
 
 
 def test_route_directions_skips_other_routes_and_bad_lines():
-    body = positions_with_both_directions()
+    body = fake_api.fixture_body()
     body["l"].append({"c": ROUTE, "cl": "not a number", "sl": 1})
     body["l"].append("garbage")
 
-    assert predictions.route_directions(body, ["875A-10"]) == {
-        predictions.RouteDirection("875A-10", 1273, 2)
+    assert predictions.route_directions(body, ["N302-11"]) == {
+        predictions.RouteDirection("N302-11", 35104, 2)
     }
     assert predictions.route_directions(body, []) == set()
     assert predictions.route_directions({"hr": "14:32"}, [ROUTE]) == set()
@@ -250,11 +243,11 @@ def test_route_directions_skips_other_routes_and_bad_lines():
 def test_raw_document_keys_on_run_route_code_and_hr():
     doc = raw_doc()
 
-    assert doc["_id"] == f"{RUN_ID}:{ROUTE_CODE}:2026-12-17T14:32"
+    assert doc["_id"] == f"{RUN_ID}:{ROUTE_CODE}:2026-12-18T11:40"
     assert doc["route"] == ROUTE
     assert doc["route_code"] == ROUTE_CODE
-    assert doc["direction"] == 1
-    assert doc["hr_at"] == dt.datetime(2026, 12, 17, 17, 32, tzinfo=dt.UTC)
+    assert doc["direction"] == 2
+    assert doc["hr_at"] == dt.datetime(2026, 12, 18, 14, 40, tzinfo=dt.UTC)
     assert doc["body"] == fake_api.predictions_fixture_body()
 
 
@@ -263,7 +256,7 @@ def test_raw_document_with_bad_hr_is_kept_under_its_reception_time():
 
     doc = raw_doc(body)
 
-    assert doc["_id"] == f"{RUN_ID}:{ROUTE_CODE}:received:2026-12-17T17:32:40Z"
+    assert doc["_id"] == f"{RUN_ID}:{ROUTE_CODE}:received:2026-12-18T14:40:50Z"
     assert doc["hr_at"] is None
 
 
@@ -275,22 +268,25 @@ def test_explode_gives_one_prediction_per_vehicle_and_stop():
     assert result.failures == []
     assert len(result.predictions) == PREDICTIONS_PER_BODY
     first = result.predictions[0]
-    assert first.vehicle_id == "11587"
-    assert first.stop_id == 340015329
-    assert first.stop_name == "AV SUMARE 1100"
-    assert first.stop_location.coordinates == (-46.67821, -23.54312)
+    assert first.vehicle_id == "64701"
+    assert first.stop_id == 260016780
+    assert first.stop_name == ""
+    assert first.stop_location.coordinates == (-46.661572, -23.55713)
     assert first.route == ROUTE
     assert first.route_code == ROUTE_CODE
-    assert first.direction == 1
-    assert first.queried_at == dt.datetime(2026, 12, 17, 17, 32, tzinfo=dt.UTC)
-    assert first.arrival_at == dt.datetime(2026, 12, 17, 17, 35, tzinfo=dt.UTC)
+    assert first.direction == 2
+    assert first.queried_at == dt.datetime(2026, 12, 18, 14, 40, tzinfo=dt.UTC)
+    assert first.arrival_at == dt.datetime(2026, 12, 18, 14, 50, tzinfo=dt.UTC)
     assert first.captured_at == dt.datetime(
-        2026, 12, 17, 17, 31, 52, tzinfo=dt.UTC
+        2026, 12, 18, 14, 40, 14, tzinfo=dt.UTC
     )
-    assert first.accessible is False
-    assert first.location.coordinates == (-46.67088, -23.53614)
+    assert first.accessible is True
+    assert first.location.coordinates == (
+        -46.65023333333333,
+        -23.548379999999998,
+    )
     assert first.lineage.snapshot_id == doc["_id"]
-    assert first.lineage.snapshot_hr == "14:32"
+    assert first.lineage.snapshot_hr == "11:40"
     assert first.lineage.collection_run_id == RUN_ID
 
 
@@ -299,10 +295,10 @@ def test_prediction_document_id_is_the_natural_key():
 
     document = predictions.prediction_document(prediction)
 
-    assert document["_id"] == "11587@340015329@2026-12-17T17:32:00.000Z"
+    assert document["_id"] == "64701@260016780@2026-12-18T14:40:00.000Z"
     assert document["location"] == {
         "type": "Point",
-        "coordinates": [-46.67088, -23.53614],
+        "coordinates": [-46.65023333333333, -23.548379999999998],
     }
 
 
@@ -351,11 +347,13 @@ def test_bad_vehicle_and_bad_stop_are_failures_others_go_through():
 
     result = predictions.explode_answer(raw_doc(body))
 
-    assert len(result.predictions) == 1
+    # One bad vehicle, and the bad stop fails for each of its two vehicles.
+    assert len(result.predictions) == PREDICTIONS_PER_BODY - 3
     reasons = sorted(f.reason for f in result.failures)
-    assert len(reasons) == 2
+    assert len(reasons) == 3
     assert reasons[0].startswith("stop.cp:")
-    assert reasons[1].startswith("vehicle.t:")
+    assert reasons[1].startswith("stop.cp:")
+    assert reasons[2].startswith("vehicle.t:")
 
 
 def test_bad_response_is_one_failure():
@@ -372,6 +370,44 @@ def test_empty_response_gives_nothing():
     assert result.failures == []
 
 
+# The real answer.
+
+
+def test_real_answer_validates_whole():
+    body = fake_api.predictions_fixture_body()
+    stops = {stop["cp"]: stop for stop in body["ps"]}
+
+    result = predictions.explode_answer(raw_doc(body))
+
+    assert result.failures == []
+    assert len(result.predictions) == sum(len(s["vs"]) for s in body["ps"])
+    assert any(stop["vs"] == [] for stop in body["ps"])
+    for item in result.predictions:
+        # SPTrans leaves many stop names empty; bronze keeps them so.
+        assert item.stop_name == stops[item.stop_id]["np"]
+        assert item.arrival_at >= item.queried_at
+        assert item.captured_at <= RECEIVED_AT
+    assert "" in {item.stop_name for item in result.predictions}
+
+
+def test_vehicle_ids_match_between_the_two_real_answers():
+    # ``p`` is a number in /Posicao and a string in /Previsao/Linha.
+    positions = fake_api.fixture_body()
+    answer = fake_api.predictions_fixture_body()
+    assert isinstance(positions["l"][0]["vs"][0]["p"], int)
+    assert isinstance(answer["ps"][0]["vs"][0]["p"], str)
+
+    readings = explode.explode(
+        positions,
+        collection_run_id=RUN_ID,
+        received_at=fake_api.FIXTURE_RECEIVED_AT,
+    ).readings
+    on_route = {r.vehicle_id for r in readings if r.route_code == ROUTE_CODE}
+    predicted = predictions.explode_answer(raw_doc(answer)).predictions
+
+    assert {p.vehicle_id for p in predicted} <= on_route
+
+
 # Cadence inside the collection loop.
 
 
@@ -384,7 +420,7 @@ def test_predictions_every_60_s_for_each_direction(make_collector, olho_vivo):
     calls = prediction_calls(olho_vivo)
     # Three rounds (0 s, 60 s, 120 s), both directions in each.
     assert len(calls) == 6
-    assert set(calls) == {ROUTE_CODE, ROUTE_CODE_BACK}
+    assert set(calls) == {ROUTE_CODE, OTHER_ROUTE_CODE}
     assert len(sink.raw) == 6
     assert len(sink.predictions) == 3 * PREDICTIONS_PER_BODY
     assert olho_vivo.count("/Posicao") == 12
@@ -551,19 +587,19 @@ def test_mongo_sink_keeps_the_first_value_of_a_conflict(mongo_db):
     sink.prepare()
     sink.save(raw_doc(), predictions.explode_answer(raw_doc()).predictions)
     changed = fake_api.predictions_fixture_body()
-    changed["ps"][0]["vs"][0]["t"] = "14:50"
+    changed["ps"][0]["vs"][0]["t"] = "11:55"
     # Same hr, received a few seconds later: same keys, another arrival.
-    later = raw_doc(changed, received_at=START + dt.timedelta(seconds=5))
+    later = raw_doc(changed, received_at=RECEIVED_AT + dt.timedelta(seconds=5))
 
     result = sink.save(later, predictions.explode_answer(later).predictions)
 
     assert len(result.predictions.conflicts) == 1
     stored = mongo_db[predictions.PREDICTIONS].find_one(
-        {"vehicle_id": "11587", "stop_id": 340015329}
+        {"vehicle_id": "64701", "stop_id": 260016780}
     )
     assert stored is not None
     assert stored["arrival_at"] == dt.datetime(
-        2026, 12, 17, 17, 35, tzinfo=dt.UTC
+        2026, 12, 18, 14, 50, tzinfo=dt.UTC
     )
 
 
@@ -591,7 +627,7 @@ def test_three_minutes_against_mongo(
 
     raw = list(mongo_db[predictions.RAW_PREDICTIONS].find())
     assert len(raw) == 6
-    assert {d["route_code"] for d in raw} == {ROUTE_CODE, ROUTE_CODE_BACK}
+    assert {d["route_code"] for d in raw} == {ROUTE_CODE, OTHER_ROUTE_CODE}
     stored = list(mongo_db[predictions.PREDICTIONS].find())
     assert len(stored) == 3 * PREDICTIONS_PER_BODY
     raw_ids = {d["_id"] for d in raw}

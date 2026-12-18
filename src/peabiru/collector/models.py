@@ -1,10 +1,12 @@
 """Typed views of the ``GET /Posicao`` payload and of a bronze reading.
 
-The raw models (``Snapshot``, ``Line``, ``Vehicle``) follow the documented
-Olho Vivo format and allow extra fields, so a field SPTrans adds does not
-break the collector. Nested items are kept loose (``list[Any]``) on purpose:
-each line and each vehicle is validated on its own by ``explode``, so one bad
-item becomes a schema failure instead of taking the whole snapshot down.
+The raw models (``Snapshot``, ``Line``, ``Vehicle``) were checked against a
+whole real answer (2026-12-18) and allow extra fields, so a field SPTrans adds
+does not break the collector. Two are there already, ``sv`` and ``is`` in each
+vehicle, always null in that answer. Nested items are kept loose
+(``list[Any]``) on purpose: each line and each vehicle is validated on its own
+by ``explode``, so one bad item becomes a schema failure instead of taking the
+whole snapshot down.
 
 The bronze models (``Reading`` and its parts) are what goes into the
 ``readings`` collection. They are strict and frozen.
@@ -28,9 +30,11 @@ class Vehicle(pydantic.BaseModel):
     """One vehicle inside a line of the snapshot (item of ``vs``).
 
     Attributes:
-        p: Vehicle prefix, the id painted on the bus. Numbers become strings.
+        p: Vehicle prefix, the id painted on the bus. A number in ``/Posicao``
+            and a string in ``/Previsao/Linha``; always a string here.
         a: Whether the vehicle is accessible.
-        ta: When SPTrans captured the position. Must carry a timezone.
+        ta: When SPTrans captured the position. Must carry a timezone; the
+            API sends UTC (``Z``), unlike ``hr``.
         py: Latitude.
         px: Longitude.
     """
@@ -53,8 +57,8 @@ class Line(pydantic.BaseModel):
         c: Full route sign, ``lt-tl`` (e.g. ``8000-10``).
         cl: Internal SPTrans code of the route direction.
         sl: Direction, 1 (main to secondary terminal) or 2 (the reverse).
-        lt0: Destination sign.
-        lt1: Origin sign.
+        lt0: Destination sign of direction 1. The same in both directions.
+        lt1: Destination sign of direction 2. The same in both directions.
         qv: Number of vehicles SPTrans says are in ``vs``.
         vs: Vehicles, validated one by one later.
     """

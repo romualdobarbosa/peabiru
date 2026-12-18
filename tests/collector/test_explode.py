@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 
+from collector import fake_api
 from peabiru.collector import explode
 from peabiru.collector import models
 
@@ -245,6 +246,53 @@ def test_empty_snapshot_has_no_readings_and_no_failures():
     result = _explode(_snapshot([]))
 
     assert result == explode.ExplodeResult(readings=[], failures=[])
+
+
+# The real answer
+
+
+def test_real_snapshot_validates_whole():
+    body = fake_api.fixture_body()
+    raw = [(line, v) for line in body["l"] for v in line["vs"]]
+
+    result = explode.explode(
+        body,
+        collection_run_id=RUN_ID,
+        received_at=fake_api.FIXTURE_RECEIVED_AT,
+    )
+
+    assert result.failures == []
+    assert [
+        (r.vehicle_id, r.route, r.route_code, r.direction, r.accessible)
+        for r in result.readings
+    ] == [
+        (str(v["p"]), line["c"], line["cl"], line["sl"], v["a"])
+        for line, v in raw
+    ]
+    assert [r.location.coordinates for r in result.readings] == [
+        (v["px"], v["py"]) for _, v in raw
+    ]
+
+
+def test_real_times_are_utc_in_ta_and_local_in_hr():
+    body = fake_api.fixture_body()
+    received_at = fake_api.FIXTURE_RECEIVED_AT
+
+    result = explode.explode(
+        body, collection_run_id=RUN_ID, received_at=received_at
+    )
+
+    assert body["hr"] == "11:40"
+    assert result.readings[0].lineage.snapshot_id == (
+        f"{RUN_ID}:2026-12-18T11:40"
+    )
+    assert result.readings[0].captured_at == dt.datetime(
+        2026, 12, 18, 14, 40, 31, tzinfo=UTC
+    )
+    lags = [received_at - r.captured_at for r in result.readings]
+    assert min(lags) >= dt.timedelta(0)
+    # One vehicle had sent nothing for 32 minutes and is still listed.
+    assert max(lags) > dt.timedelta(minutes=30)
 
 
 # hr changed

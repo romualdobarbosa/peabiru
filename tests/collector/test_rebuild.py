@@ -63,7 +63,7 @@ def test_rebuild_twice_gives_the_predictions_written_during_collection(
     scripted_run.collect(mongo_db)
     collected = _predictions(mongo_db)
     raw_before = _raw_predictions(mongo_db)
-    assert len(raw_before) == 2
+    assert len(raw_before) == 4
     assert len(collected) > 0
 
     first = rebuild.rebuild_bronze(mongo_db, RUN_ID)
@@ -104,10 +104,11 @@ def test_rebuild_reports_what_it_did(mongo_db):
     assert result.schema_failures == 2
     assert result.conflicts == 1
     assert result.readings_unchanged == 0
-    # Two prediction rounds, three predictions in each.
-    assert result.raw_predictions == 2
-    assert result.predictions_deleted == 6
-    assert result.predictions_inserted == 6
+    # Two prediction rounds of two directions; one direction has no stops and
+    # the other has 57 predictions.
+    assert result.raw_predictions == 4
+    assert result.predictions_deleted == 114
+    assert result.predictions_inserted == 114
     assert result.predictions_unchanged == 0
     assert result.prediction_schema_failures == 0
     assert result.prediction_conflicts == 0
@@ -118,7 +119,7 @@ def test_rebuild_keeps_the_first_value_of_a_conflict(mongo_db):
     scripted_run.collect(mongo_db)
     # The first vehicle of 14:32, repeated elsewhere by 14:33.
     vehicle = mongo_db[store.READINGS].find_one(
-        {"lineage.snapshot_hr": "14:32", "vehicle_id": "11433"}
+        {"lineage.snapshot_hr": "14:32", "vehicle_id": "73835"}
     )
     assert vehicle is not None
 

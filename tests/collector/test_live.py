@@ -313,7 +313,7 @@ def test_each_new_hr_updates_the_live_positions(make_collector):
     # Four polls, two distinct hr: only new hr reach Redis.
     assert len(recorder.calls) == 2
     readings, now = recorder.calls[0]
-    assert len(readings) == 4
+    assert len(readings) == 50
     # The reception time of the body, from the wall clock.
     assert now >= LOOP_START
 

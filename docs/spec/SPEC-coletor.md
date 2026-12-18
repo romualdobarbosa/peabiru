@@ -72,6 +72,6 @@ uv run peabiru rebuild-bronze <run_id>
 
 ## Perguntas em aberto
 
-- O login ainda é recusado. Sem ele, não há fixture real nem medição de cadência (ver `docs/pendencias.md`).
+- O login passou em 2026-12-18. A cadência real e a duração da sessão ainda não foram medidas (ver `docs/pendencias.md`).
 - Quais são as cerca de 10 linhas de previsão (ADR 0007). O coletor aceita a lista por config, então isso não bloqueia o código.
 - A sessão da API dura quanto tempo? Vamos medir na amostra.

@@ -6,7 +6,7 @@ Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 
 - [x] Cadastrar no DevPlace da SPTrans e criar o aplicativo Peabiru (2026-12-17)
 - [x] Criar o repositório no GitHub (2026-12-17)
-- [ ] Fazer o login da API Olho Vivo funcionar (token homologado, mas a API ainda responde `false`)
+- [x] Fazer o login da API Olho Vivo funcionar (2026-12-18: login `true` e `/Posicao` com 2.045 linhas e 9.663 veículos às 11:39)
 - [ ] Achar os termos de uso da API Olho Vivo (não aparecem nas páginas do DevPlace)
 - [ ] Confirmar URL de download e licença do GTFS da SPTrans (hoje são placeholders em `src/peabiru/reference/gtfs.py`, e vão pro manifesto)
 - [ ] Criar a conta do GCP com os créditos de avaliação e conferir custo e região na calculadora
@@ -19,6 +19,7 @@ Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 - [x] Decisões de arquitetura, registradas nos ADRs 0001 a 0016 (2026-12-17)
 - [x] Glossário (2026-12-17)
 - [x] Aprovar `SPEC-projeto`, `SPEC-coletor` e `SPEC-referencia-gis` (2026-12-17)
+- [ ] Rever o ADR 0006 antes da C14: o `hr` só identifica o minuto. Em 2026-12-18, duas respostas de `/Posicao` com 21 s de diferença e o mesmo `hr` (11:42) tinham `ta` novo em cerca de metade dos veículos, e o coletor descartaria a segunda
 - [ ] Escolher as cerca de 10 linhas de previsão (ADR 0007)
 - [x] Confirmar `STOPPED_AFTER_S`: 300 s, padrão da config (2026-12-17)
 - [ ] Escolher o dia da coleta de 24 h (dia útil, fora de 24, 25 e 31/12 e 1/1)

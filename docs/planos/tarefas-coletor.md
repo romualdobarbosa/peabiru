@@ -123,11 +123,11 @@ Arquivos: `tests/collector/test_token_leak.py`. Depende de: C5 (ampliar conforme
 
 ## Fase 3: API real e amostra
 
-### - [ ] C13: Fixture real e checagem contra a API (S), bloqueada pelo login
+### - [x] C13: Fixture real e checagem contra a API (S)
 
-- [ ] Uma resposta real de `/Posicao` e uma de `/Previsao/Linha` gravadas em `tests/fixtures/`, sem token.
-- [ ] Os modelos validam a resposta real. Divergências corrigidas e testadas.
-- [ ] Fixtures sintéticas removidas ou mantidas só onde simulam erro.
+- [x] Uma resposta real de `/Posicao` e uma de `/Previsao/Linha` gravadas em `tests/fixtures/`, sem token.
+- [x] Os modelos validam a resposta real. Divergências corrigidas e testadas.
+- [x] Fixtures sintéticas removidas ou mantidas só onde simulam erro.
 
 Arquivos: `tests/fixtures/`, `src/peabiru/collector/models.py`. Depende de: login da API, C3, C8.
 
