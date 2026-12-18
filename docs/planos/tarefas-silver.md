@@ -65,11 +65,11 @@ Arquivos: `src/peabiru/silver/trips.py`, `tests/silver/test_trips.py`. Depende d
 
 Arquivos: `src/peabiru/silver/corridors.py`, `tests/silver/test_corridors.py`. Depende de: S2.
 
-### - [ ] S6: Distrito e fora do município (S)
+### - [x] S6: Distrito e fora do município (S)
 
-- [ ] Toda leitura dentro do município recebe um distrito só, e a subprefeitura dele pelo código.
-- [ ] Leitura fora do município, a até `OUTSIDE_CITY_M`, segue válida e sem distrito. Além disso, vai pra quarentena.
-- [ ] Leitura em cima da divisa entre distritos recebe sempre o mesmo.
+- [x] Toda leitura dentro do município recebe um distrito só, e a subprefeitura dele pelo código.
+- [x] Leitura fora do município, a até `OUTSIDE_CITY_M`, segue válida e sem distrito. Além disso, vai pra quarentena.
+- [x] Leitura em cima da divisa entre distritos recebe sempre o mesmo.
 
 Arquivos: `src/peabiru/silver/districts.py`, `tests/silver/test_districts.py`. Depende de: S1.
 
