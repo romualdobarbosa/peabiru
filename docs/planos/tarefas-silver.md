@@ -57,11 +57,11 @@ Arquivos: `src/peabiru/silver/trips.py`, `tests/silver/test_trips.py`. Depende d
 
 ## Fase 2: contexto geográfico e previsões
 
-### - [ ] S5: Trechos em corredor (M)
+### - [x] S5: Trechos em corredor (M)
 
-- [ ] Usa só corredor em operação e de origem SPTrans.
-- [ ] Linha que só cruza o corredor não recebe trecho. Linha que acompanha por pelo menos `CORRIDOR_MIN_OVERLAP_M`, a até `CORRIDOR_MAX_DISTANCE_M`, recebe, aceitando falhas de até `CORRIDOR_MAX_GAP_M`.
-- [ ] Com as camadas reais, a `6450-10` fica perto de 96% em corredor e a `172R-10` em 0%.
+- [x] Usa só corredor em operação e de origem SPTrans.
+- [x] Linha que só cruza o corredor não recebe trecho. Linha que acompanha por pelo menos `CORRIDOR_MIN_OVERLAP_M`, a até `CORRIDOR_MAX_DISTANCE_M`, recebe, aceitando falhas de até `CORRIDOR_MAX_GAP_M`.
+- [x] Com as camadas reais, a `6450-10` fica perto de 96% em corredor e a `172R-10` em 0%.
 
 Arquivos: `src/peabiru/silver/corridors.py`, `tests/silver/test_corridors.py`. Depende de: S2.
 
