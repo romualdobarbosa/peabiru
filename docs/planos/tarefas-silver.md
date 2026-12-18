@@ -73,12 +73,12 @@ Arquivos: `src/peabiru/silver/corridors.py`, `tests/silver/test_corridors.py`. D
 
 Arquivos: `src/peabiru/silver/districts.py`, `tests/silver/test_districts.py`. Depende de: S1.
 
-### - [ ] S7: Previsões (S)
+### - [x] S7: Previsões (S)
 
-- [ ] As previsões do export saem tipadas, com linha, sentido convertido, veículo, ponto de parada, momento da consulta e chegada prevista.
-- [ ] O ponto de parada casa com o GTFS. O que não casa fica com `stop_id` nulo e é contado.
-- [ ] Coleta sem previsões gera o arquivo vazio, com as mesmas colunas.
-- [ ] A taxa de casamento foi medida nas previsões reais do banco `peabiru_teste_prev` e registrada no relatório da tarefa.
+- [x] As previsões do export saem tipadas, com linha, sentido convertido, veículo, ponto de parada, momento da consulta e chegada prevista.
+- [x] O ponto de parada casa com o GTFS. O que não casa fica com `stop_id` nulo e é contado.
+- [x] Coleta sem previsões gera o arquivo vazio, com as mesmas colunas.
+- [x] A taxa de casamento foi medida nas previsões reais do banco `peabiru_teste_prev` e registrada no relatório da tarefa.
 
 Arquivos: `src/peabiru/silver/predictions.py`, `tests/silver/test_predictions.py`. Depende de: S2.
 
