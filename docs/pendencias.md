@@ -34,7 +34,8 @@ Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 - [x] Validar o casamento de `sl` 1/2 com `direction_id` 0/1 do GTFS (ADR 0011) (2026-12-18: 1.892 combinações de linha e sentido conferem, nenhuma invertida; 211 não têm aquele sentido no GTFS)
 - [x] Testar a coleta de previsões contra a API real (2026-12-18, 10 min, ver `evidencias/previsoes-2026-12-18.md`)
 - [ ] Decidir como a coleta volta se a VM reiniciar: `restart: on-failure` não religa o container nesse caso
-- [ ] Calibrar os limites de quarentena (ADR 0013)
+- [x] Calibrar a regra do corredor: 30 m de distância e 300 m de extensão (2026-12-18, ver `evidencias/corredor-e-municipio-2026-12-18.md`)
+- [ ] Conferir na coleta de 24 h os limites de quarentena propostos no `SPEC-silver` (ADR 0013)
 
 ## Planejamento
 
@@ -42,7 +43,8 @@ Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 - [x] Plano e tarefas do `referencia-gis` (2026-12-17)
 - [ ] Spec do `observabilidade`
 - [ ] Spec do `infra-gcp`
-- [ ] Spec da `silver` (filtrar só ônibus: o GTFS da SPTrans traz também metrô e CPTM; definir os limites do corte do ADR 0017)
+- [x] Spec da `silver` (2026-12-18)
+- [ ] Plano e tarefas da `silver`
 - [ ] Spec do `gold`
 - [ ] Spec da `orquestracao`
 - [ ] Spec do `replay-web` (com as referências visuais em `referencias/`). Decidido em 2026-12-17: o foco continua nos ônibus, e as linhas de metrô e trem entram desenhadas como referência de orientação no mapa
