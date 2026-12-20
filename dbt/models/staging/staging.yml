@@ -1,0 +1,104 @@
+version: 2
+
+models:
+  - name: movements
+    description: >
+      One row per movement: two readings in a row of the same trip. It has every
+      movement, with no speed rule applied, so that both the speeds and the stop
+      passages can start from it. The first reading of a trip has no row of its
+      own.
+    data_tests:
+      - unique:
+          name: movements_one_per_trip_and_instant
+          arguments:
+            column_name: "format('%T', (trip_key, to_at))"
+      - accepted_values:
+          name: movements_duration_is_positive
+          arguments:
+            column_name: "duration_secs > 0"
+            values: [true]
+            quote: false
+    columns:
+      - name: trip_key
+        description: Trip of both readings.
+      - name: vehicle_id
+        description: Vehicle that made the trip.
+      - name: route_id
+        description: Route of the trip.
+      - name: direction_id
+        description: Direction of the trip.
+      - name: from_at
+        description: Instant of the first reading, in UTC.
+      - name: to_at
+        description: Instant of the second reading, in UTC.
+      - name: from_distance_m
+        description: Distance along the route at the first reading.
+      - name: to_distance_m
+        description: Distance along the route at the second reading.
+      - name: furthest_before_m
+        description: >
+          Furthest distance along the route in the trip up to the first reading,
+          that one included. Beyond it, the bus is at a place for the first
+          time.
+      - name: from_corridor_id
+        description: Corridor at the first reading, null outside every one.
+      - name: to_corridor_id
+        description: Corridor at the second reading, null outside every one.
+      - name: distance_m
+        description: Distance covered. Negative when the bus moves back.
+        data_tests: [not_null]
+      - name: duration_secs
+        description: Seconds between the readings.
+        data_tests: [not_null]
+      - name: local_date
+        description: Date of the second reading in São Paulo.
+      - name: hour
+        description: Hour of the day, 0 to 23, of the second reading in São Paulo.
+
+unit_tests:
+  - name: movement_pairs_readings_of_the_same_trip
+    description: >
+      Trip 1 goes 600, 900, 850, 1000: the step back is a movement of negative
+      distance, and it does not lower the furthest point. Readings come out of
+      order, and trip 2 does not mix with trip 1.
+    model: movements
+    given:
+      - input: source('silver', 'src_trips')
+        rows:
+          - {trip_key: 1, vehicle_id: v1, route_id: A, direction_id: 0}
+          - {trip_key: 2, vehicle_id: v2, route_id: B, direction_id: 1}
+      - input: source('silver', 'src_readings')
+        rows:
+          - {trip_key: 1, captured_at: "2026-12-18 16:01:30+00", distance_along_m: 850, corridor_id: 7}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:00+00", distance_along_m: 600}
+          - {trip_key: 2, captured_at: "2026-12-18 16:00:20+00", distance_along_m: 100}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:40+00", distance_along_m: 900, corridor_id: 7}
+          - {trip_key: 1, captured_at: "2026-12-18 16:02:00+00", distance_along_m: 1000}
+          - {trip_key: 2, captured_at: "2026-12-18 16:01:00+00", distance_along_m: 300}
+    expect:
+      rows:
+        - {trip_key: 1, vehicle_id: v1, route_id: A, direction_id: 0, from_at: "2026-12-18 16:00:00+00", to_at: "2026-12-18 16:00:40+00", from_distance_m: 600, to_distance_m: 900, furthest_before_m: 600, from_corridor_id: null, to_corridor_id: 7, distance_m: 300, duration_secs: 40}
+        - {trip_key: 1, vehicle_id: v1, route_id: A, direction_id: 0, from_at: "2026-12-18 16:00:40+00", to_at: "2026-12-18 16:01:30+00", from_distance_m: 900, to_distance_m: 850, furthest_before_m: 900, from_corridor_id: 7, to_corridor_id: 7, distance_m: -50, duration_secs: 50}
+        - {trip_key: 1, vehicle_id: v1, route_id: A, direction_id: 0, from_at: "2026-12-18 16:01:30+00", to_at: "2026-12-18 16:02:00+00", from_distance_m: 850, to_distance_m: 1000, furthest_before_m: 900, from_corridor_id: 7, to_corridor_id: null, distance_m: 150, duration_secs: 30}
+        - {trip_key: 2, vehicle_id: v2, route_id: B, direction_id: 1, from_at: "2026-12-18 16:00:20+00", to_at: "2026-12-18 16:01:00+00", from_distance_m: 100, to_distance_m: 300, furthest_before_m: 100, from_corridor_id: null, to_corridor_id: null, distance_m: 200, duration_secs: 40}
+
+  - name: movement_counts_in_the_local_hour_of_the_second_reading
+    description: >
+      Readings at 22:59:30, 23:00:10, 23:59:50 and 00:00:10 in São Paulo. At 23h
+      it is already the next day in UTC.
+    model: movements
+    given:
+      - input: source('silver', 'src_trips')
+        rows:
+          - {trip_key: 1, vehicle_id: v1, route_id: A, direction_id: 0}
+      - input: source('silver', 'src_readings')
+        rows:
+          - {trip_key: 1, captured_at: "2026-12-19 01:59:30+00", distance_along_m: 600}
+          - {trip_key: 1, captured_at: "2026-12-19 02:00:10+00", distance_along_m: 700}
+          - {trip_key: 1, captured_at: "2026-12-19 02:59:50+00", distance_along_m: 800}
+          - {trip_key: 1, captured_at: "2026-12-19 03:00:10+00", distance_along_m: 900}
+    expect:
+      rows:
+        - {to_distance_m: 700, local_date: "2026-12-18", hour: 23}
+        - {to_distance_m: 800, local_date: "2026-12-18", hour: 23}
+        - {to_distance_m: 900, local_date: "2026-12-19", hour: 0}

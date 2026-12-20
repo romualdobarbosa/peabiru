@@ -34,6 +34,7 @@ Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 - [ ] Decidir como rodar a VM da coleta de 24 h sem gasto: créditos de avaliação, máquina do nível gratuito ou, em último caso, a máquina local (muda o ADR 0002 e o que o README pode afirmar). Entra no spec do `infra-gcp`
 - [x] Movimento conta na hora da segunda leitura, e as tabelas por hora guardam a data junto da hora (2026-12-20, no `SPEC-gold`)
 - [ ] Antes do G6, decidir o motivo da previsão sem ponto de parada casado, que chega com `stop_id` nulo. O `SPEC-gold` lista três motivos e nenhum cobre esse caso. Proposta: um quarto motivo, "ponto não identificado"
+- [ ] Antes do G9, decidir se um recuo acima de 120 km/h sai da velocidade. O dbt tira, o gabarito não, e o `SPEC-gold` só diz que os recuos pequenos ficam. São 21 na amostra inteira e nenhum nas 10 linhas; a velocidade muda de 13,1643 pra 13,1644 km/h
 - [ ] Escolher o dia da coleta de 24 h (dia útil, fora de 24, 25 e 31/12 e 1/1)
 
 ## A medir na amostra
@@ -51,6 +52,7 @@ Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 - [ ] Conferir na coleta de 24 h os limites de quarentena propostos no `SPEC-silver` (ADR 0013)
 - [ ] Medir de novo na coleta de 24 h, antes de confiar nos indicadores, os casos que abrem viagens falsas. Na amostra de 2 h: 593 recuos que voltam logo (como o veículo `16993`), 208 veículos contra o sentido informado, com 2.802 viagens, e 2 veículos que alternam entre duas linhas, dos quais só o `3117` abre viagens falsas. O `32244`, que faz ida e volta informando só um sentido, escapa da conta dos 208. Consultas em `evidencias/silver-2026-12-19.md`. Decidido em 2026-12-19 não criar regra antes disso
 - [ ] Investigar na coleta de 24 h o sentido errado na API: na amostra, 531 veículos têm sequências de 4 ou mais recuos, e em 94% desses movimentos o ônibus avança no traçado do sentido contrário. Decidir então se a silver corrige o sentido, marca essas viagens ou deixa como está (`evidencias/silver-2026-12-19.md`)
+- [ ] No Checkpoint 1 do gold, rever se o sentido errado na API pode mesmo esperar a coleta de 24 h: na `3459-10` sentido 1, 4 dos 24 veículos andam ao contrário e derrubam a velocidade de 12,6 pra 5,6 km/h (`evidencias/gold-velocidade-2026-12-20.md`)
 - [ ] Olhar o avanço por linha: no conjunto é de 97,4% nas linhas cortadas, mas 76 das 408 linhas-sentido cortadas e 198 das 1.679 normais ficam abaixo de 95% (`evidencias/silver-2026-12-19.md`)
 - [ ] Conferir na coleta de 24 h o casamento dos pontos de parada das previsões: 5 das 10 linhas finais (`172R-10`, `2730-10`, `6200-10`, `5300-10`, `576C-10`) ainda não foram medidas
 

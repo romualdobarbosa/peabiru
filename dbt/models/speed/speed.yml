@@ -1,0 +1,270 @@
+version: 2
+
+models:
+  - name: speed_movements
+    description: >
+      The movements that the speeds look at: the ones away from both ends of the
+      shape. The ones above the speed limit are still here, marked, so that each
+      table can count them. Ephemeral.
+    columns:
+      - name: is_too_fast
+        description: >
+          Whether the movement is above `max_speed_kmh`, forwards or backwards.
+          These are counted and stay out of the speed.
+        data_tests: [not_null]
+
+  - name: route_speed_hourly
+    description: >
+      Speed of the buses by route direction and hour, terminals left out.
+    data_tests:
+      - unique:
+          name: route_speed_hourly_one_per_key
+          arguments:
+            column_name: "format('%T', (route_id, direction_id, local_date, hour))"
+      - accepted_values:
+          name: route_speed_hourly_sums_and_counts_make_sense
+          arguments:
+            # distance_m is not here: steps back may make it negative.
+            column_name: >-
+              duration_secs >= 0
+              and movement_count >= 0
+              and too_fast_count >= 0
+              and movement_count + too_fast_count > 0
+              and hour between 0 and 23
+              and (movement_count > 0) = (duration_secs > 0)
+              and (movement_count > 0) = (speed_kmh is not null)
+            values: [true]
+            quote: false
+    columns:
+      - name: route_id
+        description: Route, such as 6450-10.
+        data_tests: [not_null]
+      - name: direction_id
+        description: Direction, 0 or 1.
+        data_tests: [not_null]
+      - name: local_date
+        description: Date in São Paulo of the second reading of each movement.
+        data_tests: [not_null]
+      - name: hour
+        description: Hour of the day in São Paulo, 0 to 23, by the same rule.
+        data_tests: [not_null]
+      - name: distance_m
+        description: >
+          Sum of the distances of the movements that count. Steps back subtract,
+          so it can be negative in an hour with few movements.
+        data_tests: [not_null]
+      - name: duration_secs
+        description: Sum of the durations of the movements that count.
+        data_tests: [not_null]
+      - name: movement_count
+        description: How many movements count.
+        data_tests: [not_null]
+      - name: too_fast_count
+        description: How many movements were left out for being above `max_speed_kmh`.
+        data_tests: [not_null]
+      - name: speed_kmh
+        description: >
+          `distance_m` over `duration_secs`, in km/h. Null if no movement
+          counts. To join rows, add up the sums and divide again.
+
+  - name: corridor_speed_hourly
+    description: >
+      Speed of the buses by corridor and hour, terminals left out, with one more
+      row per hour for what is outside every corridor. Movements that go into or
+      out of a corridor, or from one to another, are in no row.
+    data_tests:
+      - unique:
+          name: corridor_speed_hourly_one_per_key
+          arguments:
+            column_name: "format('%T', (corridor_id, local_date, hour))"
+      - accepted_values:
+          name: corridor_speed_hourly_sums_and_counts_make_sense
+          arguments:
+            # distance_m is not here: steps back may make it negative.
+            column_name: >-
+              duration_secs >= 0
+              and movement_count >= 0
+              and too_fast_count >= 0
+              and movement_count + too_fast_count > 0
+              and hour between 0 and 23
+              and (movement_count > 0) = (duration_secs > 0)
+              and (movement_count > 0) = (speed_kmh is not null)
+            values: [true]
+            quote: false
+    columns:
+      - name: corridor_id
+        description: Corridor. Null in the row of what is outside every corridor.
+        data_tests:
+          - relationships:
+              arguments:
+                to: source('silver', 'src_corridors')
+                field: corridor_id
+      - name: corridor_name
+        description: Name of the corridor, null outside every corridor.
+      - name: local_date
+        description: Date in São Paulo of the second reading of each movement.
+        data_tests: [not_null]
+      - name: hour
+        description: Hour of the day in São Paulo, 0 to 23, by the same rule.
+        data_tests: [not_null]
+      - name: distance_m
+        description: >
+          Sum of the distances of the movements that count. Steps back subtract,
+          so it can be negative in an hour with few movements.
+        data_tests: [not_null]
+      - name: duration_secs
+        description: Sum of the durations of the movements that count.
+        data_tests: [not_null]
+      - name: movement_count
+        description: How many movements count.
+        data_tests: [not_null]
+      - name: too_fast_count
+        description: How many movements were left out for being above `max_speed_kmh`.
+        data_tests: [not_null]
+      - name: speed_kmh
+        description: >
+          `distance_m` over `duration_secs`, in km/h. Null if no movement
+          counts. To join rows, add up the sums and divide again.
+
+unit_tests:
+  - name: terminal_cut_is_500_m
+    description: >
+      On a shape of 10 km, a movement with either reading less than 500 m from either end is left out. At exactly 500 m it counts.
+    model: speed_movements
+    given:
+      - input: source('silver', 'src_route_directions')
+        rows:
+          - {route_id: A, direction_id: 0, length_m: 10000}
+      # dbt only takes SQL fixtures for an ephemeral input.
+      - input: ref('movements')
+        format: sql
+        rows: |
+          select 'A' as route_id, 0 as direction_id, 499.0 as from_distance_m, 700.0 as to_distance_m, 201.0 as distance_m, 30.0 as duration_secs
+          union all
+          select 'A', 0, 500.0, 710.0, 210.0, 30.0
+          union all
+          select 'A', 0, 700.0, 499.0, -201.0, 30.0
+          union all
+          select 'A', 0, 9300.0, 9501.0, 201.0, 30.0
+          union all
+          select 'A', 0, 9320.0, 9500.0, 180.0, 30.0
+          union all
+          select 'A', 0, 9501.0, 9300.0, -201.0, 30.0
+    expect:
+      rows:
+        - {from_distance_m: 500, to_distance_m: 710}
+        - {from_distance_m: 9320, to_distance_m: 9500}
+
+  - name: terminal_cut_is_a_tenth_of_a_short_shape
+    description: >
+      On a shape of 2 km the cut is 200 m, not 500.
+    model: speed_movements
+    given:
+      - input: source('silver', 'src_route_directions')
+        rows:
+          - {route_id: short, direction_id: 0, length_m: 2000}
+      # dbt only takes SQL fixtures for an ephemeral input.
+      - input: ref('movements')
+        format: sql
+        rows: |
+          select 'short' as route_id, 0 as direction_id, 199.0 as from_distance_m, 400.0 as to_distance_m, 201.0 as distance_m, 30.0 as duration_secs
+          union all
+          select 'short', 0, 200.0, 410.0, 210.0, 30.0
+          union all
+          select 'short', 0, 1600.0, 1801.0, 201.0, 30.0
+          union all
+          select 'short', 0, 1620.0, 1800.0, 180.0, 30.0
+    expect:
+      rows:
+        - {from_distance_m: 200, to_distance_m: 410}
+        - {from_distance_m: 1620, to_distance_m: 1800}
+
+  - name: movement_above_120_kmh_is_marked
+    description: >
+      In 30 s, 1000 m is exactly 120 km/h and stays. A step back as fast as that is as impossible as a step forward; a small one stays.
+    model: speed_movements
+    given:
+      - input: source('silver', 'src_route_directions')
+        rows:
+          - {route_id: A, direction_id: 0, length_m: 10000}
+      # dbt only takes SQL fixtures for an ephemeral input.
+      - input: ref('movements')
+        format: sql
+        rows: |
+          select 'A' as route_id, 0 as direction_id, 1000.0 as from_distance_m, 2000.0 as to_distance_m, 1000.0 as distance_m, 30.0 as duration_secs
+          union all
+          select 'A', 0, 1000.0, 2001.0, 1001.0, 30.0
+          union all
+          select 'A', 0, 3001.0, 2000.0, -1001.0, 30.0
+          union all
+          select 'A', 0, 3000.0, 2950.0, -50.0, 30.0
+    expect:
+      rows:
+        - {from_distance_m: 1000, to_distance_m: 2000, is_too_fast: false}
+        - {from_distance_m: 1000, to_distance_m: 2001, is_too_fast: true}
+        - {from_distance_m: 3001, to_distance_m: 2000, is_too_fast: true}
+        - {from_distance_m: 3000, to_distance_m: 2950, is_too_fast: false}
+
+  - name: route_speed_is_total_distance_over_total_time
+    description: >
+      A at 13h covers 400 - 100 + 300 = 600 m in 120 s, 18 km/h: the step back
+      is in and the fast one is only counted. A at 14h has only a fast one, so it
+      has a row and no speed. B at 13h only moves back.
+    model: route_speed_hourly
+    given:
+      - input: ref('speed_movements')
+        format: sql
+        rows: |
+          select 'A' as route_id, 0 as direction_id, date '2026-12-18' as local_date, 13 as hour, 400.0 as distance_m, 40.0 as duration_secs, false as is_too_fast
+          union all
+          select 'A', 0, date '2026-12-18', 13, -100.0, 20.0, false
+          union all
+          select 'A', 0, date '2026-12-18', 13, 300.0, 60.0, false
+          union all
+          select 'A', 0, date '2026-12-18', 13, 5000.0, 30.0, true
+          union all
+          select 'A', 0, date '2026-12-18', 14, 5000.0, 30.0, true
+          union all
+          select 'A', 1, date '2026-12-18', 13, 100.0, 36.0, false
+          union all
+          select 'B', 0, date '2026-12-18', 13, -10.0, 36.0, false
+    expect:
+      rows:
+        - {route_id: A, direction_id: 0, local_date: "2026-12-18", hour: 13, distance_m: 600, duration_secs: 120, movement_count: 3, too_fast_count: 1, speed_kmh: 18}
+        - {route_id: A, direction_id: 0, local_date: "2026-12-18", hour: 14, distance_m: 0, duration_secs: 0, movement_count: 0, too_fast_count: 1, speed_kmh: null}
+        - {route_id: A, direction_id: 1, local_date: "2026-12-18", hour: 13, distance_m: 100, duration_secs: 36, movement_count: 1, too_fast_count: 0, speed_kmh: 10}
+        - {route_id: B, direction_id: 0, local_date: "2026-12-18", hour: 13, distance_m: -10, duration_secs: 36, movement_count: 1, too_fast_count: 0, speed_kmh: -1}
+
+  - name: corridor_speed_leaves_out_who_enters_or_leaves
+    description: >
+      Corridor 7 has two movements inside it and a fast one. Outside there is
+      one. Going in, going out and changing corridor count nowhere, not even
+      when too fast.
+    model: corridor_speed_hourly
+    given:
+      - input: source('silver', 'src_corridors')
+        rows:
+          - {corridor_id: 7, name: Seven}
+          - {corridor_id: 8, name: Eight}
+      - input: ref('speed_movements')
+        format: sql
+        rows: |
+          select 7 as from_corridor_id, 7 as to_corridor_id, date '2026-12-18' as local_date, 13 as hour, 400.0 as distance_m, 40.0 as duration_secs, false as is_too_fast
+          union all
+          select 7, 7, date '2026-12-18', 13, 200.0, 80.0, false
+          union all
+          select 7, 7, date '2026-12-18', 13, 5000.0, 30.0, true
+          union all
+          select null, null, date '2026-12-18', 13, 100.0, 36.0, false
+          union all
+          select null, 7, date '2026-12-18', 13, 999.0, 30.0, false
+          union all
+          select 7, null, date '2026-12-18', 13, 999.0, 30.0, false
+          union all
+          select 7, 8, date '2026-12-18', 13, 999.0, 30.0, false
+          union all
+          select null, 7, date '2026-12-18', 13, 5000.0, 30.0, true
+    expect:
+      rows:
+        - {corridor_id: 7, corridor_name: Seven, local_date: "2026-12-18", hour: 13, distance_m: 600, duration_secs: 120, movement_count: 2, too_fast_count: 1, speed_kmh: 18}
+        - {corridor_id: null, corridor_name: null, local_date: "2026-12-18", hour: 13, distance_m: 100, duration_secs: 36, movement_count: 1, too_fast_count: 0, speed_kmh: 10}

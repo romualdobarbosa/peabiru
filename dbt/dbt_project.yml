@@ -7,3 +7,24 @@ profile: peabiru
 
 flags:
   send_anonymous_usage_stats: false
+
+# The sandbox has no DML, so only table, view and ephemeral work in it.
+models:
+  peabiru:
+    +materialized: table
+    staging:
+      +materialized: ephemeral
+
+# The rules of docs/spec/SPEC-gold.md, in "Configuração". Shares go from 0 to 1.
+vars:
+  # Waiting at a terminal is not slowness: movements this close to an end of the
+  # shape are left out. The smaller of the two counts.
+  terminal_cut_m: 500
+  terminal_cut_share: 0.10
+  max_speed_kmh: 120
+  repeated_passage_s: 1200
+  # Shares of the scheduled headway.
+  bunched_share: 0.25
+  gap_share: 2.0
+  # Not a rule of its own: the time zone of local_date and hour.
+  timezone: America/Sao_Paulo

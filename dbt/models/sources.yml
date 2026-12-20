@@ -1,0 +1,85 @@
+version: 2
+
+sources:
+  - name: silver
+    description: >
+      The silver of one collection run, as `peabiru load` sends it. The contract
+      is in docs/planos/plano-gold.md.
+    schema: "{{ target.schema }}"
+    tables:
+      - name: src_readings
+        description: One row per reading that belongs to a trip.
+        data_tests:
+          - unique:
+              name: src_readings_one_per_trip_and_instant
+              arguments:
+                column_name: "format('%T', (trip_key, captured_at))"
+        columns:
+          - name: trip_key
+            description: Number that stands for the trip.
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('silver', 'src_trips')
+                    field: trip_key
+          - name: captured_at
+            description: When the position was captured, in UTC.
+            data_tests: [not_null]
+          - name: distance_along_m
+            description: Distance along the route, in metres.
+            data_tests: [not_null]
+          - name: corridor_id
+            description: Corridor the bus was in, null outside every one.
+          - name: lon
+            description: Longitude, WGS 84.
+          - name: lat
+            description: Latitude, WGS 84.
+      - name: src_trips
+        description: One row per trip.
+        columns:
+          - name: trip_key
+            description: Number that stands for the trip.
+            data_tests: [not_null, unique]
+          - name: vehicle_id
+            description: Vehicle that made the trip.
+          - name: route_id
+            description: Route, such as 6450-10.
+          - name: direction_id
+            description: Direction, 0 or 1.
+          - name: started_at
+            description: First reading, in UTC.
+          - name: ended_at
+            description: Last reading, in UTC.
+          - name: is_complete
+            description: Whether the trip covers the shape from end to end.
+          - name: start_reason
+            description: Why the silver started a new trip here.
+      - name: src_route_directions
+        description: One row per route direction.
+        data_tests:
+          - unique:
+              name: src_route_directions_one_per_route_direction
+              arguments:
+                column_name: "format('%T', (route_id, direction_id))"
+        columns:
+          - name: route_id
+            description: Route, such as 6450-10.
+          - name: direction_id
+            description: Direction, 0 or 1.
+          - name: length_m
+            description: Length of the shape, in metres, measured in the silver.
+            data_tests: [not_null]
+          - name: is_split
+            description: Whether the route was cut in two halves (ADR 0017).
+          - name: geography
+            description: The shape, in WGS 84.
+      - name: src_corridors
+        description: One row per corridor.
+        columns:
+          - name: corridor_id
+            description: Number of the corridor.
+            data_tests: [not_null, unique]
+          - name: name
+            description: Name of the corridor in GeoSampa.
+            data_tests: [not_null]

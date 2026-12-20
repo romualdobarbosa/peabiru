@@ -46,12 +46,12 @@ Arquivos: `src/peabiru/gold/__init__.py`, `src/peabiru/gold/load.py`, `src/peabi
 
 ## Fase 2: indicadores
 
-### - [ ] G4: Velocidade (M)
+### - [x] G4: Velocidade (M)
 
-- [ ] O movimento é `ephemeral`, e as variáveis do spec estão em `dbt_project.yml`, com os nomes do spec em minúsculas.
-- [ ] `route_speed_hourly` e `corridor_speed_hourly` guardam distância, tempo, número de movimentos e quantos saíram por velocidade.
-- [ ] Unit tests: corte de 500 m, corte de 10% em traçado curto, movimento acima de 120 km/h, e movimento que entra ou sai do corredor.
-- [ ] Nas 10 linhas, bate com o G2, com diferença só de arredondamento.
+- [x] O movimento é `ephemeral`, e as variáveis do spec estão em `dbt_project.yml`, com os nomes do spec em minúsculas.
+- [x] `route_speed_hourly` e `corridor_speed_hourly` guardam distância, tempo, número de movimentos e quantos saíram por velocidade.
+- [x] Unit tests: corte de 500 m, corte de 10% em traçado curto, movimento acima de 120 km/h, e movimento que entra ou sai do corredor.
+- [x] Nas 10 linhas, bate com o G2, com diferença só de arredondamento.
 
 Arquivos: `dbt/models/sources.yml`, `dbt/models/staging/`, `dbt/models/speed/`, `tests/gold/test_bigquery_speed.py`. Depende de: G2 e G3.
 
