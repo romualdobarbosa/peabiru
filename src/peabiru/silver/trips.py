@@ -81,7 +81,9 @@ class TripsResult:
             ``vehicle_id``, ``route_id``, ``direction_id``, ``started_at``,
             ``ended_at``, ``from_m`` and ``to_m`` (lowest and highest distance
             along route), ``reading_count``, ``is_complete`` (whether it
-            covers the whole shape) and ``start_reason``.
+            covers the whole shape), ``start_reason`` and
+            ``is_direction_corrected`` (whether any reading of it was moved
+            to the other direction, ``direction.correct_directions``).
         jumps: One row per jump, sorted by vehicle and time: ``vehicle_id``,
             ``before_reading_id``, ``after_reading_id``,
             ``before_captured_at``, ``after_captured_at``, ``distance_m``
@@ -102,7 +104,9 @@ def build_trips(
     Args:
         readings: What ``progress.locate_readings`` returned for all the
             readings of some vehicles, in any order, without the ones out of
-            the GTFS or outside the city.
+            the GTFS or outside the city. If it has
+            ``reported_direction_id``, from ``direction.correct_directions``,
+            a reading whose ``direction_id`` is another was corrected.
         route_directions: The ones from ``split.split_routes``. Only
             ``route_id``, ``direction_id`` and ``length_m`` are used.
         run_id: The collection run. A ``trip_id`` is the run and the first
@@ -125,6 +129,8 @@ def build_trips(
     )
     in_trip = ~np.isnan(along) & ~off_route & ~undone
     order = progress._time_order(readings)
+    reported = readings.get("reported_direction_id", readings["direction_id"])
+    corrected = readings["direction_id"].to_numpy() != reported.to_numpy()
 
     route = readings.groupby(["route_id", "direction_id"]).ngroup().to_numpy()
     reason = np.select(
@@ -159,7 +165,11 @@ def build_trips(
             is_undone_jump=undone,
         ),
         trips=_summarize(
-            of_trips, number, trip_ids, reason[starts], route_directions
+            of_trips.assign(is_direction_corrected=corrected[rows]),
+            number,
+            trip_ids,
+            reason[starts],
+            route_directions,
         ),
         jumps=_list_jumps(
             readings,
@@ -209,7 +219,8 @@ def _summarize(
     """Builds the table of trips.
 
     Args:
-        readings: The readings with a trip, sorted by vehicle and time.
+        readings: The readings with a trip, sorted by vehicle and time, with
+            ``is_direction_corrected``.
         number: Position of the trip of each one, from 0.
         trip_ids: Id of each trip.
         reasons: Why each trip started.
@@ -226,6 +237,7 @@ def _summarize(
             from_m=("distance_along_m", "min"),
             to_m=("distance_along_m", "max"),
             reading_count=("reading_id", "size"),
+            is_direction_corrected=("is_direction_corrected", "any"),
         )
         .reset_index(drop=True)
     )
@@ -240,10 +252,12 @@ def _summarize(
         settings.TRIP_END_TOLERANCE_SHARE * length_m,
     )
     summary.insert(0, "trip_id", pd.array(trip_ids, dtype="str"))
+    corrected = summary.pop("is_direction_corrected").astype(bool)
     return summary.assign(
         is_complete=(summary["from_m"] <= tolerance_m)
         & (summary["to_m"] >= length_m - tolerance_m),
         start_reason=pd.array(reasons, dtype="str"),
+        is_direction_corrected=corrected,
     )
 
 

@@ -7,7 +7,9 @@ Steps. Predictions, split points and corridor stretches are found once. The
 readings then go through the rest one part at a time (``stage``), and each one
 is refused by the first reason that applies: route out of the GTFS, outside
 the city, off route, impossible jump. Jumps are judged only between the
-readings that are left.
+readings that are left. The direction is corrected (ADR 0018) after the
+distance along route and before the trips, so that a trip starts in the right
+direction. A corrected reading far from the right shape is off route too.
 
 Routes. Only the routes with readings or predictions in the export go on, so
 the metro and the trains of the GTFS are not in ``route_directions``,
@@ -66,6 +68,7 @@ from peabiru.reference import gtfs
 from peabiru.reference import manifest
 from peabiru.reference import stops
 from peabiru.silver import corridors
+from peabiru.silver import direction
 from peabiru.silver import districts
 from peabiru.silver import predictions
 from peabiru.silver import progress
@@ -134,6 +137,11 @@ _REPORTED = [
     for field in stage.SCHEMA
     if field.name not in ("x", "y")
 ]
+# The corrected direction is ``direction_id``; the API one goes next to it.
+_REPORTED.insert(
+    [name for name, _ in _REPORTED].index("direction_id") + 1,
+    ("reported_direction_id", stage.SCHEMA.field("direction_id").type),
+)
 
 READINGS_SCHEMA = _geo_schema(
     [
@@ -175,6 +183,7 @@ TRIPS_SCHEMA = pa.schema(
         ("reading_count", pa.int64()),
         ("is_complete", pa.bool_()),
         ("start_reason", pa.string()),
+        ("is_direction_corrected", pa.bool_()),
     ]
 )
 """Columns of the trips."""
@@ -569,10 +578,11 @@ def _process_part(
     ) -> pd.DataFrame:
         bad = readings[is_bad].assign(reason=reason)
         refused.append(_to_table(bad, QUARANTINE_SCHEMA, _points(bad)))
-        refused_counts[reason] = len(bad)
+        refused_counts[reason] = refused_counts.get(reason, 0) + len(bad)
         return readings[~is_bad]
 
     readings = stage.read_part(path)
+    readings = readings.assign(reported_direction_id=readings["direction_id"])
     readings = refuse(
         readings,
         ~readings["route_id"].isin(network.gtfs_routes),
@@ -589,6 +599,13 @@ def _process_part(
     readings = refuse(
         readings,
         readings["distance_from_shape_m"] > settings.OFF_ROUTE_M,
+        quality.OFF_ROUTE,
+    )
+    corrected = direction.correct_directions(readings, route_directions)
+    counts.add_corrections(corrected.readings, corrected.stretches)
+    readings = refuse(
+        corrected.readings,
+        corrected.readings["distance_from_shape_m"] > settings.OFF_ROUTE_M,
         quality.OFF_ROUTE,
     )
     result = trips.build_trips(readings, route_directions, run_id)

@@ -58,7 +58,7 @@ Cada leitura recebe só o primeiro motivo que bater, nesta ordem. A taxa é sobr
 |---|---|---|---|
 | `route_not_in_gtfs` | a linha não está no GTFS do dia | 0,03% | 0,5% |
 | `outside_city` | a mais de `OUTSIDE_CITY_M` do limite do município | 0% | 0,1% |
-| `off_route` | a mais de `OFF_ROUTE_M` do traçado | 0,004% | 0,1% |
+| `off_route` | a mais de `OFF_ROUTE_M` do traçado, inclusive depois da correção do sentido | 0,023% | 0,1% |
 | `impossible_jump` | salto que volta na leitura seguinte | cerca de 0,1% | 0,5% |
 
 Linha excluída pelo ponto de corte não é leitura ruim, então não entra na quarentena. As leituras dela seguem em `readings.parquet`, sem distância na rota e sem viagem. O relatório mostra quantas são.

@@ -49,6 +49,7 @@ import typer.testing
 
 from peabiru import cli
 from peabiru.silver import build
+from peabiru.silver import direction
 from peabiru.silver import quality
 from peabiru.silver import settings
 from peabiru.silver import split
@@ -411,6 +412,79 @@ def test_a_reading_gets_the_first_reason_that_applies(tmp_path, lenient):
     assert far["distance_outside_city_m"] > settings.OUTSIDE_CITY_M
     assert pd.isna(far["distance_from_shape_m"])
     assert result.report["quarantine"]["outside_city"]["count"] == 1
+
+
+def _flip_36348(document: dict[str, Any]) -> bool:
+    """The API reports the other direction for the vehicle ``36348``."""
+    if document["vehicle_id"] == "36348":
+        sl = int(document["direction"]["$numberInt"])
+        document["direction"]["$numberInt"] = str(3 - sl)
+    return True
+
+
+def test_a_direction_reported_wrong_is_corrected(tmp_path, lenient):
+    # 36348 drives direction 1 to the terminal, waits and starts direction 0
+    # at 13:35. Reported the other way round, the first part advances 700 m
+    # and stays wrong; the second advances 1.7 km and is corrected.
+    export_dir = _edit_export(tmp_path, readings=_flip_36348)
+    result = build.build(export_dir, REFERENCE, tmp_path / "out")
+
+    readings = pd.read_parquet(result.directory / "readings.parquet")
+    vehicle = readings[readings["vehicle_id"] == "36348"]
+    second = vehicle["captured_at"] >= pd.Timestamp("2026-12-18T16:35:00Z")
+    assert second.sum() == 14
+    assert vehicle.loc[second, "direction_id"].eq(0).all()
+    assert vehicle.loc[second, "reported_direction_id"].eq(1).all()
+    assert vehicle.loc[~second, "direction_id"].eq(0).all()
+    assert vehicle.loc[~second, "reported_direction_id"].eq(0).all()
+    others = readings[readings["vehicle_id"] != "36348"]
+    assert others["direction_id"].equals(others["reported_direction_id"])
+    trips = pd.read_parquet(result.directory / "trips.parquet")
+    corrected = trips.loc[trips["is_direction_corrected"], "trip_id"]
+    assert set(corrected) == set(vehicle.loc[second, "trip_id"])
+    assert result.report["direction_corrections"] == {
+        "readings": 14,
+        "valid": 14,
+        "quarantined": 0,
+        "vehicles": 1,
+        "stretches": 1,
+        "trips": 1,
+    }
+
+
+def test_a_corrected_reading_far_from_the_right_shape_is_off_route(
+    tmp_path, lenient, monkeypatch
+):
+    # The API snapped it to a street of the reported direction only. The
+    # shapes of 2202-10 run together there, so it is moved away here.
+    correct = direction.correct_directions
+
+    def moved_away(readings, route_directions):
+        result = correct(readings, route_directions)
+        corrected = (
+            result.readings["direction_id"]
+            != (result.readings["reported_direction_id"])
+        )
+        if corrected.any():
+            result.readings.loc[corrected.idxmax(), "distance_from_shape_m"] = (
+                80
+            )
+        return result
+
+    monkeypatch.setattr(direction, "correct_directions", moved_away)
+    export_dir = _edit_export(tmp_path, readings=_flip_36348)
+    result = build.build(export_dir, REFERENCE, tmp_path / "out")
+
+    refused = pd.read_parquet(result.directory / "quarantine.parquet")
+    far = refused[refused["direction_id"] != refused["reported_direction_id"]]
+    assert far["reason"].tolist() == ["off_route"]
+    assert far["captured_at"].tolist() == [pd.Timestamp("2026-12-18T16:35:24Z")]
+    readings = pd.read_parquet(result.directory / "readings.parquet")
+    assert not readings["reading_id"].isin(far["reading_id"]).any()
+    # 78740, and 2 readings of 36348 off the shape it reports, as before.
+    assert result.report["quarantine"]["off_route"]["count"] == 6 + 2 + 1
+    assert result.report["direction_corrections"]["readings"] == 14
+    assert result.report["direction_corrections"]["quarantined"] == 1
 
 
 def test_no_reading_in_the_gtfs(tmp_path):

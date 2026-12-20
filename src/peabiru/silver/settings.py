@@ -61,6 +61,25 @@ the shape.
 OUTSIDE_CITY_M = 2_000
 """A reading farther than this from the city boundary is outside the city."""
 
+DIRECTION_FIX_MIN_ADVANCE_M = 1_500
+"""A stretch goes to the other direction only if it advances this much on it.
+
+Checked by hand in docs/evidencias/sentido-errado-2026-12-20.md: above it,
+19 of 19 stretches were a wrong direction; from 1,000 m, 6 of 8.
+"""
+
+DIRECTION_FIX_MIN_READINGS = 4
+"""...with at least this many readings..."""
+
+DIRECTION_FIX_MAX_SPEED_KMH = 60
+"""...at an average speed no higher than this."""
+
+DIRECTION_FIX_SWITCH_M = 500
+"""Cost of going to the other direction, in meters of moving back.
+
+Paid again to come back, even at the ends of a stretch.
+"""
+
 CORRIDOR_MAX_DISTANCE_M = 30
 """How far from a corridor a stretch of shape still runs along it."""
 

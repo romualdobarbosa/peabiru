@@ -15,6 +15,9 @@ def _readings(**columns):
         "trip_id": "run:a",
         "corridor_id": 7,
         "distance_outside_city_m": 0.0,
+        "vehicle_id": "v1",
+        "direction_id": 0,
+        "reported_direction_id": 0,
     }
     return pd.DataFrame({**defaults, **columns}, index=range(4))
 
@@ -22,7 +25,13 @@ def _readings(**columns):
 def _report(counts, **tables):
     defaults = {
         "split_points": pd.DataFrame({"route_id": [], "excluded_reason": []}),
-        "trips": pd.DataFrame({"start_reason": [], "is_complete": []}),
+        "trips": pd.DataFrame(
+            {
+                "start_reason": [],
+                "is_complete": [],
+                "is_direction_corrected": [],
+            }
+        ),
         "jumps": pd.DataFrame({"action": []}),
     }
     return quality.build_report(
@@ -108,6 +117,30 @@ def test_counts_of_the_valid_readings():
     assert split["excluded"]["no_shape"] == {"routes": 0, "readings": 0}
 
 
+def test_counts_of_the_corrected_directions():
+    counts = quality.ReadingCounts()
+    for vehicle in ("v1", "v2"):
+        # Two readings corrected in each part, one of them then quarantined.
+        corrected = _readings(
+            vehicle_id=[vehicle, vehicle, f"{vehicle}b", f"{vehicle}b"],
+            direction_id=[1, 1, 1, 0],
+            reported_direction_id=[0, 0, 1, 0],
+        )
+        counts.add_corrections(corrected, stretches=1)
+        counts.add(corrected.iloc[1:], {quality.OFF_ROUTE: 1}, {})
+
+    report = _report(counts)
+
+    assert report["direction_corrections"] == {
+        "readings": 4,
+        "valid": 2,
+        "quarantined": 2,
+        "vehicles": 2,
+        "stretches": 2,
+        "trips": 0,
+    }
+
+
 def test_counts_of_trips_jumps_and_predictions():
     report = _report(
         quality.ReadingCounts(valid=1),
@@ -115,6 +148,7 @@ def test_counts_of_trips_jumps_and_predictions():
             {
                 "start_reason": ["gap", "gap", "jump"],
                 "is_complete": [True, False, False],
+                "is_direction_corrected": [False, True, False],
             }
         ),
         jumps=pd.DataFrame({"action": ["quarantine", "new_trip", "new_trip"]}),
@@ -124,6 +158,7 @@ def test_counts_of_trips_jumps_and_predictions():
     assert report["trips"]["complete"] == 1
     assert report["trips"]["by_start_reason"]["gap"] == 2
     assert report["trips"]["by_start_reason"]["backward"] == 0
+    assert report["direction_corrections"]["trips"] == 1
     assert report["jumps"]["total"] == 3
     assert report["jumps"]["by_action"] == {
         "quarantine": 1,

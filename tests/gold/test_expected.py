@@ -608,8 +608,8 @@ def test_sample_speed(sample: expected.Run):
     result = expected.speeds(sample)
 
     routes = result.route_speed_hourly
-    assert expected.speed_kmh(routes) == pytest.approx(13.16, abs=0.005)
-    assert routes["too_fast_count"].sum() == 1213
+    assert expected.speed_kmh(routes) == pytest.approx(13.39, abs=0.005)
+    assert routes["too_fast_count"].sum() == 1214
     # What enters or leaves a corridor is only in the routes.
     assert (
         0
@@ -622,8 +622,8 @@ def test_sample_speed(sample: expected.Run):
 def test_sample_passages(sample_waits: expected.Waits):
     passages = sample_waits.stop_passages
 
-    assert len(passages) == 491_704
-    assert passages["is_repeated"].sum() == 3387
+    assert len(passages) == 498_244
+    assert passages["is_repeated"].sum() == 3381
     assert not passages.duplicated(["trip_id", "stop_sequence"]).any()
 
 
@@ -631,21 +631,23 @@ def test_sample_passages(sample_waits: expected.Waits):
 def test_sample_wait(sample_waits: expected.Waits):
     # The exploration kept every headway whose own hour has a scheduled one.
     # The spec also leaves out the ones over an earlier hour without service.
+    # Numbers of the silver with the direction correction (ADR 0018); the
+    # exploration, before it, had 408,779 headways, 13.1251 and 9.2014 min.
     headways = sample_waits.headways
     explored = headways[headways["scheduled_headway_secs"].notna()]
     secs = explored["headway_secs"]
     weighted = secs * explored["scheduled_headway_secs"]
-    assert len(explored) == 408_779
+    assert len(explored) == 415_109
     assert (secs**2).sum() / secs.sum() / 120 == pytest.approx(
-        13.1251, abs=5e-5
+        13.0010, abs=5e-5
     )
-    assert weighted.sum() / secs.sum() / 120 == pytest.approx(9.2014, abs=5e-5)
+    assert weighted.sum() / secs.sum() / 120 == pytest.approx(9.2187, abs=5e-5)
     assert explored["is_out_of_service"].sum() == 22
 
     rows = sample_waits.route_wait_hourly
-    assert rows["headway_count"].sum() == 408_779 - 22
+    assert rows["headway_count"].sum() == 415_109 - 22
     assert expected.average_wait_secs(rows) / 60 == pytest.approx(
-        13.1, abs=0.05
+        13.0, abs=0.05
     )
     assert expected.scheduled_wait_secs(rows) / 60 == pytest.approx(
         9.2, abs=0.05

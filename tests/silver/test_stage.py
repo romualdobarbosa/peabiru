@@ -443,6 +443,10 @@ def test_settings_match_the_spec():
         "CORRIDOR_MAX_DISTANCE_M": 30,
         "CORRIDOR_MAX_GAP_M": 50,
         "CORRIDOR_MIN_OVERLAP_M": 300,
+        "DIRECTION_FIX_MIN_ADVANCE_M": 1500,
+        "DIRECTION_FIX_MIN_READINGS": 4,
+        "DIRECTION_FIX_MAX_SPEED_KMH": 60,
+        "DIRECTION_FIX_SWITCH_M": 500,
     }
     assert settings.QUARANTINE_MAX_RATE == {
         "route_not_in_gtfs": 0.005,

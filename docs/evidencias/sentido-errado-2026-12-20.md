@@ -377,3 +377,23 @@ WHERE vehicle_id IN ('31963', '31967') AND captured_at > '2026-12-18 15:09:00-03
 ```
 
 Os intervalos por ponto, a razão entre espera e planejada na rede e os saltos depois de 20 min parado saíram de consultas descartáveis sobre as mesmas saídas, que não estão aqui.
+
+## Na silver, com o mínimo de 1.500 m (S10)
+
+Aprovado pelo Romualdo com 1.500 m de avanço mínimo (ADR 0018). A investigação refeita com esse valor e a silver nova dão:
+
+| | Investigação a 1.500 m | Silver nova |
+|---|---|---|
+| Leituras trocadas | 13.144 | 13.144 (12.831 válidas, 312 `off_route`, 1 `impossible_jump`) |
+| Veículos | 322 | 322 |
+| Viagens | 34.952 | 34.953 |
+| Abertas por recuo | 1.542 | 1.542 |
+| Recuos em sequência que sobram | 1.235 | 1.235 |
+
+A viagem a mais é do veículo `36060`, cuja posição pisca entre dois lugares a 3 km um do outro: com uma leitura trocada na quarentena, a silver julga os saltos de novo entre as que ficaram, como manda o spec.
+
+Relatório de qualidade da amostra: `off_route` de 0,0046% pra 0,023% (limite 0,1%), viagens de 37.997 pra 34.953, abertas por recuo de 4.890 pra 1.542. Rodar duas vezes, e com 7 ou 16 partes, dá o mesmo resultado byte a byte. Tempo de 43,8 pra 51,7 s, memória igual.
+
+Pelo gabarito, a velocidade da rede vai de 13,16 pra 13,39 km/h e a espera média de 13,12 pra 13,00 min. Nas 10 linhas, mudam só `3459-10` (velocidade do sentido 1 de 5,6 pra 13,8 km/h, espera do sentido 0 de 18,1 pra 13,5 min), `4313-10` e `6450-10`.
+
+Na coleta `teste-previsoes-2026-12-18`, a silver continua aprovada e as previsões saem idênticas: 853 leituras trocadas em 65 veículos.

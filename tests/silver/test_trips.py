@@ -93,9 +93,30 @@ def test_a_bus_that_goes_forward_makes_one_trip():
             "reading_count": 4,
             "is_complete": False,
             "start_reason": trips.FIRST_READING,
+            "is_direction_corrected": False,
         }
     ]
     assert result.jumps.empty
+
+
+def test_trip_with_a_corrected_reading_says_so():
+    # The API reported direction 1 until the third reading.
+    readings = progress.locate_readings(_at([100, 400, 700, 900]), ROUTES)
+    readings["reported_direction_id"] = [1, 1, 0, 0]
+    other = _at([100, 400], vehicle_id="v2")
+    readings = pd.concat(
+        [
+            readings,
+            progress.locate_readings(other, ROUTES).assign(
+                reported_direction_id=0
+            ),
+        ],
+        ignore_index=True,
+    )
+
+    result = trips.build_trips(readings, ROUTES, RUN)
+
+    assert result.trips["is_direction_corrected"].tolist() == [True, False]
 
 
 def test_jump_that_returns_loses_only_the_reading_in_the_middle():

@@ -59,6 +59,11 @@ class ReadingCounts:
         without_trip: Valid readings without trip.
         of_excluded_routes: Valid readings of the routes that the split left
             out, by the reason of the exclusion.
+        corrected: Readings moved to the other direction (ADR 0018), valid
+            or not.
+        corrected_valid: The ones of them that are valid.
+        corrected_vehicles: Vehicles with a corrected reading.
+        corrected_stretches: Runs of readings corrected.
     """
 
     valid: int = 0
@@ -67,6 +72,10 @@ class ReadingCounts:
     in_corridor: int = 0
     without_trip: int = 0
     of_excluded_routes: dict[str, int] = dataclasses.field(default_factory=dict)
+    corrected: int = 0
+    corrected_valid: int = 0
+    corrected_vehicles: int = 0
+    corrected_stretches: int = 0
 
     @property
     def total(self) -> int:
@@ -82,8 +91,9 @@ class ReadingCounts:
         """Adds the readings of one part.
 
         Args:
-            valid: The valid ones, with ``route_id``, ``trip_id``,
-                ``corridor_id`` and ``distance_outside_city_m``.
+            valid: The valid ones, with ``route_id``, ``direction_id``,
+                ``reported_direction_id``, ``trip_id``, ``corridor_id`` and
+                ``distance_outside_city_m``.
             quarantined: How many went to the quarantine, by reason.
             excluded_routes: Why the split left out each route it did.
         """
@@ -91,6 +101,9 @@ class ReadingCounts:
         self.outside_city += int((valid["distance_outside_city_m"] > 0).sum())
         self.in_corridor += int(valid["corridor_id"].notna().sum())
         self.without_trip += int(valid["trip_id"].isna().sum())
+        self.corrected_valid += int(
+            (valid["direction_id"] != valid["reported_direction_id"]).sum()
+        )
         for reason, count in quarantined.items():
             self.quarantined[reason] = self.quarantined.get(reason, 0) + count
         by_route = valid["route_id"].value_counts()
@@ -98,6 +111,21 @@ class ReadingCounts:
             self.of_excluded_routes[reason] = self.of_excluded_routes.get(
                 reason, 0
             ) + int(by_route.get(route_id, 0))
+
+    def add_corrections(self, readings: pd.DataFrame, stretches: int) -> None:
+        """Adds the corrections of the direction of one part.
+
+        Args:
+            readings: What ``direction.correct_directions`` returned, before
+                any of them goes to the quarantine.
+            stretches: How many runs of readings it corrected.
+        """
+        reported = readings["reported_direction_id"]
+        corrected = readings["direction_id"] != reported
+        self.corrected += int(corrected.sum())
+        vehicles = readings.loc[corrected, "vehicle_id"]
+        self.corrected_vehicles += vehicles.nunique()
+        self.corrected_stretches += stretches
 
 
 @dataclasses.dataclass(frozen=True)
@@ -160,6 +188,14 @@ def build_report(
             "without_trip": readings.without_trip,
         },
         "quarantine": quarantine,
+        "direction_corrections": {
+            "readings": readings.corrected,
+            "valid": readings.corrected_valid,
+            "quarantined": readings.corrected - readings.corrected_valid,
+            "vehicles": readings.corrected_vehicles,
+            "stretches": readings.corrected_stretches,
+            "trips": int(trips["is_direction_corrected"].sum()),
+        },
         "split": {
             "routes_cut": int(
                 tables.split_points["excluded_reason"].isna().sum()
