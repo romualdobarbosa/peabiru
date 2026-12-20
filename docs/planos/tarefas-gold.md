@@ -2,23 +2,23 @@
 
 Plano: `docs/planos/plano-gold.md`. Spec: `docs/spec/SPEC-gold.md`. Marque `[x]` ao concluir.
 
-Verificação padrão de toda tarefa: `uv run pytest -m "not integration and not bigquery"` e `uv run pre-commit run -a`. A partir do G4, também `uv run dbt build --project-dir dbt` com as 10 linhas. Regra de domínio entra por TDD: no dbt, o unit test vem antes do modelo.
+Verificação padrão de toda tarefa: `uv run pytest -m "not integration and not bigquery"` e `uv run pre-commit run -a`. A partir do G4, também `uv run --env-file .env dbt build --project-dir dbt` com as 10 linhas. Regra de domínio entra por TDD: no dbt, o unit test vem antes do modelo.
 
 Nenhuma tarefa liga conta de cobrança no projeto do GCP.
 
 ## Fase 1: base
 
-### - [ ] G1: Prova do sandbox (S)
+### - [x] G1: Prova do sandbox (S)
 
 Antes, com o Romualdo: criar o projeto no GCP sem cartão, instalar o `gcloud` e rodar `gcloud auth application-default login`.
 
-- [ ] Um Parquet pequeno da máquina local, com uma coluna de geometria em WGS 84, vira tabela com `GEOGRAPHY`.
-- [ ] O dbt cria uma tabela a partir dela, e roda de novo por cima sem erro.
-- [ ] Um unit test do dbt passa no sandbox.
-- [ ] Está anotado como ver o armazenamento consumido e se um unit test ou uma tabela refeita gastam dele.
-- [ ] O projeto não tem conta de cobrança ligada.
-- [ ] A suíte inteira do projeto passa depois do `uv add dbt-bigquery`.
-- [ ] Se algum item falhar, a tarefa para e o resultado volta pro Romualdo.
+- [x] Um Parquet pequeno da máquina local, com uma coluna de geometria em WGS 84, vira tabela com `GEOGRAPHY`.
+- [x] O dbt cria uma tabela a partir dela, e roda de novo por cima sem erro.
+- [x] Um unit test do dbt passa no sandbox.
+- [x] Está anotado como ver o armazenamento consumido e se um unit test ou uma tabela refeita gastam dele. (A vista `TABLE_STORAGE` é negada, também no painel web, e a documentação não diz se tabela refeita gasta. Decidido em 2026-12-20: contar tudo que for gravado.)
+- [x] O projeto não tem conta de cobrança ligada.
+- [x] A suíte inteira do projeto passa depois do `uv add dbt-bigquery`.
+- [x] Se algum item falhar, a tarefa para e o resultado volta pro Romualdo.
 
 Arquivos: `pyproject.toml`, `uv.lock`, `.env.example`, `.gitignore`, `dbt/dbt_project.yml`, `dbt/profiles.yml` (sem segredo, lê o projeto do ambiente), `docs/evidencias/sandbox-<data>.md`. Depende de: nada.
 

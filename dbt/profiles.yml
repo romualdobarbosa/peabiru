@@ -1,0 +1,13 @@
+# No secrets here: login comes from `gcloud auth application-default login`
+# and the project id from GCP_PROJECT (see .env.example).
+peabiru:
+  target: sandbox
+  outputs:
+    sandbox:
+      type: bigquery
+      method: oauth
+      project: "{{ env_var('GCP_PROJECT') }}"
+      # One dataset per collection: peabiru_<run_id>, with _ instead of -.
+      dataset: "{{ env_var('GOLD_DATASET', 'peabiru_amostra_2026_12_18') }}"
+      location: US
+      threads: 4

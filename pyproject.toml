@@ -30,6 +30,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "dbt-bigquery>=1.12.5",
     "hypothesis>=6.177.1",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",

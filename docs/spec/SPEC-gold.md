@@ -21,7 +21,7 @@ Estimativa, ainda não medida: a coleta de 24 h ocupa de 2 a 2,5 GB entre carga 
 
 - O dia a dia usa só as 10 linhas de previsão do ADR 0007. A amostra inteira roda no fim de cada etapa.
 - Antes de carregar, `peabiru load` mostra o tamanho estimado e para se passar de `LOAD_MAX_GB`.
-- O total já consumido fica anotado na evidência.
+- O BigQuery não mostra quanto já foi gasto do limite (`docs/evidencias/sandbox-2026-12-20.md`). Então tudo que for gravado conta como gasto, inclusive tabela refeita, e a soma fica anotada na evidência.
 
 O BigQuery só entra quando precisar dele. As regras são conferidas antes em DuckDB, sobre a silver local.
 
@@ -89,7 +89,7 @@ Medições em `docs/evidencias/gold-exploracao-2026-12-20.md`.
 
 ```
 uv run peabiru load data/silver/amostra-2026-12-18 --routes 6450-10,172R-10
-uv run dbt build --project-dir dbt
+uv run --env-file .env dbt build --project-dir dbt
 uv run peabiru export-gold amostra-2026-12-18
 ```
 
@@ -126,5 +126,4 @@ O login usa a conta pessoal (`gcloud auth application-default login`), sem chave
 
 ## Perguntas em aberto
 
-- A documentação permite carregar Parquet da máquina local, mas não diz se vale no sandbox. É a primeira tarefa: carregar um arquivo pequeno com `GEOGRAPHY` e criar uma tabela com o dbt. Se falhar, o plano volta pra conversa antes de seguir.
 - A estimativa de tamanho precisa ser medida na primeira carga da amostra.
