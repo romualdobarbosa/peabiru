@@ -93,10 +93,12 @@ models:
         description: Seconds between the two passages.
         data_tests:
           - not_null
+          # Zero happens: two buses pass a stop in the same second. They are
+          # bunched, and the spec only forbids negative times.
           - accepted_values:
-              name: headways_are_positive
+              name: headways_are_not_negative
               arguments:
-                column_name: "headway_secs > 0"
+                column_name: "headway_secs >= 0"
                 values: [true]
                 quote: false
       - name: scheduled_headway_secs

@@ -104,14 +104,14 @@ O login usa a conta pessoal (`gcloud auth application-default login`), sem chave
 
 ## Critérios de sucesso
 
-- [ ] O projeto no GCP não tem conta de cobrança ligada, e o `dbt build` passa inteiro nele.
-- [ ] Velocidade, passagens e espera da amostra batem com a mesma conta feita em DuckDB sobre a silver, com diferença só de arredondamento.
-- [ ] Toda passagem está entre as duas leituras que a geraram, e cada viagem passa no máximo uma vez em cada ponto.
-- [ ] Nenhuma passagem repetida entra num intervalo, e a taxa delas aparece no resultado.
-- [ ] Toda previsão tem uma passagem ou um motivo.
-- [ ] A previsão × chegada roda com a coleta `teste-previsoes-2026-12-18`. Os 10 minutos só provam que a conta funciona.
-- [ ] Rodar duas vezes com a mesma entrada dá o mesmo resultado.
-- [ ] Os GB carregados, os bytes processados e o que sobra dos 10 GiB estão em `docs/evidencias/`, com a projeção pras 24 h.
+- [x] O projeto no GCP não tem conta de cobrança ligada, e o `dbt build` passa inteiro nele.
+- [x] Velocidade, passagens e espera da amostra batem com a mesma conta feita em DuckDB sobre a silver, com diferença só de arredondamento.
+- [x] Toda passagem está entre as duas leituras que a geraram, e cada viagem passa no máximo uma vez em cada ponto.
+- [x] Nenhuma passagem repetida entra num intervalo, e a taxa delas aparece no resultado.
+- [x] Toda previsão tem uma passagem ou um motivo.
+- [x] A previsão × chegada roda com a coleta `teste-previsoes-2026-12-18`. Os 10 minutos só provam que a conta funciona.
+- [x] Rodar duas vezes com a mesma entrada dá o mesmo resultado.
+- [x] Os GB carregados, os bytes processados e o que sobra dos 10 GiB estão em `docs/evidencias/`, com a projeção pras 24 h.
 
 ## Fora do escopo
 

@@ -6,8 +6,8 @@ Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 
 Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cálculo se refaz depois, a partir dos dados brutos.
 
-1. [ ] Sentido errado na API e espera da `3459-10` sentido 1: investigar, o Romualdo aprova a regra, e só então a silver muda
-2. [ ] Terminar o gold, G6 a G9. O G9 roda já com a regra do sentido
+1. [x] Sentido errado na API e espera da `3459-10` sentido 1: investigar, o Romualdo aprova a regra, e só então a silver muda
+2. [x] Terminar o gold, G6 a G9 (2026-12-20). O G9 roda já com a regra do sentido
 3. [ ] Preparar a coleta: VM sem gasto, reinício, imagem do coletor, monitoramento, termos de uso da API e escolha do dia, com um ensaio curto
 4. [ ] Primeira coleta em 2026-12-21, de 12 a 24 h, pra provar o pipeline de ponta a ponta. Semana de Natal: o README diz isso, e os números valem só pra esse dia
    Enquanto a coleta roda: spec e construção do `replay-web` (site inteiro) e o README, prontos pra um recrutador ver
@@ -60,6 +60,7 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [ ] A partir de 2026-12-21, consultar a `TABLE_STORAGE` (query em `evidencias/sandbox-2026-12-20.md`) e comparar com a soma do que foi gravado: ver se tabela refeita ou apagada continua ocupando espaço
 - [ ] Previsão × chegada: decidir uma margem antes do fim da coleta. Hoje, previsão com chegada até o último instante conta como "veículo que não passou" se o ônibus ainda não chegou; na coleta de teste, 728 dos 765 casos estavam nos 5 minutos finais
 - [ ] A API dá a chegada prevista em minuto cheio (as 18.070 previsões do teste têm segundo zero). Se ela trunca, uns 30 s do erro mediano vêm daí. Medir na coleta e dizer no README
+- [ ] Leituras com o mesmo instante e a mesma posição em veículos diferentes: cerca de 17 mil na amostra (1%), às vezes em linhas diferentes. Ver na coleta de 24 h se é comboio de verdade ou a API copiando a posição de um veículo em outro (`evidencias/gold-2026-12-20.md`)
 - [ ] Reconstruir a imagem do coletor e testar antes da coleta de 24 h: o `dbt-bigquery` rebaixou o `protobuf` (7.37 pra 6.33) e o `python-dateutil` (4.0 pra 2.9) no `uv.lock`, e a imagem usa essas versões. Os testes passam, a imagem não foi construída
 - [ ] Decidir como a coleta volta se a VM reiniciar: `restart: on-failure` não religa o container nesse caso
 - [x] Calibrar a regra do corredor: 30 m de distância e 300 m de extensão (2026-12-18, ver `evidencias/corredor-e-municipio-2026-12-18.md`)

@@ -101,15 +101,15 @@ Arquivos: `dbt/models/replay/`, `dbt/models/map/`. Depende de: G4.
 
 Arquivos: `src/peabiru/gold/export.py`, `src/peabiru/cli.py`, `tests/gold/test_export.py`. Depende de: G5, G6 e G7.
 
-### - [ ] G9: Amostra inteira e evidência (S)
+### - [x] G9: Amostra inteira e evidência (S)
 
-- [ ] A amostra de 2 h inteira foi carregada, o `dbt build` passou e os números batem com o G2.
-- [ ] GB carregados, bytes processados, tempo e o que sobra dos 10 GiB, com a projeção pras 24 h. Se não couber, vira pendência antes da coleta oficial.
-- [ ] Números e comandos em `docs/evidencias/gold-<data>.md`.
+- [x] A amostra de 2 h inteira foi carregada, o `dbt build` passou e os números batem com o G2.
+- [x] GB carregados, bytes processados, tempo e o que sobra dos 10 GiB, com a projeção pras 24 h. Se não couber, vira pendência antes da coleta oficial.
+- [x] Números e comandos em `docs/evidencias/gold-<data>.md`.
 
 Arquivos: `docs/evidencias/gold-<data>.md`. Depende de: G8.
 
 ### Checkpoint final
 
-- [ ] Todos os critérios de sucesso do `SPEC-gold` marcados.
+- [x] Todos os critérios de sucesso do `SPEC-gold` marcados.
 - [ ] Revisão com o Romualdo.
