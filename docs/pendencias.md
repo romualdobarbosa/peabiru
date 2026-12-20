@@ -33,6 +33,7 @@ Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 - [x] Custo zero: BigQuery no sandbox, sem conta de cobrança (2026-12-20, emenda do ADR 0001)
 - [ ] Decidir como rodar a VM da coleta de 24 h sem gasto: créditos de avaliação, máquina do nível gratuito ou, em último caso, a máquina local (muda o ADR 0002 e o que o README pode afirmar). Entra no spec do `infra-gcp`
 - [x] Movimento conta na hora da segunda leitura, e as tabelas por hora guardam a data junto da hora (2026-12-20, no `SPEC-gold`)
+- [ ] Antes do G6, decidir o motivo da previsão sem ponto de parada casado, que chega com `stop_id` nulo. O `SPEC-gold` lista três motivos e nenhum cobre esse caso. Proposta: um quarto motivo, "ponto não identificado"
 - [ ] Escolher o dia da coleta de 24 h (dia útil, fora de 24, 25 e 31/12 e 1/1)
 
 ## A medir na amostra

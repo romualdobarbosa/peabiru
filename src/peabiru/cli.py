@@ -8,8 +8,10 @@ reference data commands under ``peabiru reference``, are added with
 import datetime as dt
 import logging
 import pathlib
+import tempfile
 from typing import Annotated
 
+import pydantic
 import redis
 import typer
 
@@ -18,6 +20,7 @@ from peabiru.collector import export
 from peabiru.collector import live
 from peabiru.collector import loop
 from peabiru.collector import rebuild
+from peabiru.gold import load
 from peabiru.reference import geosampa
 from peabiru.reference import gtfs
 from peabiru.reference import headways
@@ -251,6 +254,77 @@ def silver(
         f"  {report['predictions']['total']} predictions"
     )
     _fail_on(quality.failures(report))
+
+
+def _route_list(value: str | None) -> list[str] | None:
+    if value is None:
+        return None
+    routes = [route.strip() for route in value.split(",") if route.strip()]
+    if not routes:
+        # Loading everything instead would spend storage for good.
+        raise typer.BadParameter("give at least one route, e.g. 6450-10")
+    return routes
+
+
+@app.command("load")
+def load_command(
+    silver_dir: Annotated[
+        pathlib.Path,
+        typer.Argument(
+            help="Silver of a collection run, "
+            "e.g. data/silver/amostra-2026-12-18.",
+            exists=True,
+            file_okay=False,
+        ),
+    ],
+    routes: Annotated[
+        str | None,
+        typer.Option(
+            help="Only these routes, separated by commas, "
+            "e.g. 6450-10,172R-10. Without it, loads all of them.",
+        ),
+    ] = None,
+    reference_dir: Annotated[
+        pathlib.Path, typer.Option(help="Where the reference layers are.")
+    ] = REFERENCE_DIR,
+) -> None:
+    """Loads the silver of a collection run into BigQuery.
+
+    Replaces the tables of a previous load of the same run. Shows the
+    estimated size first, and sends nothing if it is above LOAD_MAX_GB.
+    """
+    wanted = _route_list(routes)
+    try:
+        settings = config.GoldSettings()
+    except pydantic.ValidationError as error:
+        problems = "; ".join(
+            f"{str(item['loc'][0]).upper()}: {item['msg']}"
+            for item in error.errors(include_input=False)
+        )
+        typer.echo(f"peabiru load: {problems}.", err=True)
+        raise typer.Exit(code=1) from error
+    try:
+        with tempfile.TemporaryDirectory(prefix="peabiru-load-") as work_dir:
+            prepared = load.prepare(
+                silver_dir, reference_dir, pathlib.Path(work_dir), routes=wanted
+            )
+            typer.echo(f"Estimated size of {prepared.dataset}:")
+            for table in prepared.tables:
+                _echo_table(table.name, table.rows, table.estimated_bytes)
+            typer.echo(f"  total {prepared.estimated_bytes} bytes")
+            load.check_size(prepared, settings.load_max_gb)
+            loaded = load.send(prepared, settings.gcp_project)
+    except (load.LoadError, OSError) as error:
+        typer.echo(f"peabiru load: {error}.", err=True)
+        raise typer.Exit(code=1) from error
+    typer.echo("Loaded, with the size measured by BigQuery:")
+    for table in loaded:
+        _echo_table(table.name, table.rows, table.size_bytes)
+    typer.echo(f"  total {sum(table.size_bytes for table in loaded)} bytes")
+
+
+def _echo_table(name: str, rows: int, size_bytes: int) -> None:
+    typer.echo(f"  {name:<24} {rows:>10} rows {size_bytes:>14} bytes")
 
 
 def _fail_on(failures: list[str]) -> None:

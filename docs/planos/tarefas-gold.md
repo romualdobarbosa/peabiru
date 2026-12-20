@@ -32,15 +32,15 @@ Calcula velocidade, passagens, intervalos e espera direto da silver, a partir do
 
 Arquivos: `tests/gold/__init__.py`, `tests/gold/expected.py`, `tests/gold/test_expected.py`. Depende de: nada.
 
-### - [ ] G3: Carga (M)
+### - [x] G3: Carga (M)
 
-- [ ] `peabiru load <dir da silver>` cria as tabelas do contrato do plano. `--routes` carrega só as linhas pedidas.
-- [ ] As geometrias chegam em WGS 84, com longitude e latitude na ordem certa: um ponto de parada conhecido cai no lugar dele.
-- [ ] O `trip_key` é o mesmo com e sem `--routes`.
-- [ ] As duas metades de uma linha cortada têm intervalo planejado, e as horas vão de 0 a 23.
-- [ ] Para com mensagem clara em pasta `.rejected`, silver incompleta ou tamanho estimado acima de `LOAD_MAX_GB`, antes de mandar qualquer coisa.
-- [ ] Recarregar a mesma coleta troca as tabelas, sem duplicar linhas.
-- [ ] O tamanho medido com as 10 linhas foi comparado com a estimativa.
+- [x] `peabiru load <dir da silver>` cria as tabelas do contrato do plano. `--routes` carrega só as linhas pedidas.
+- [x] As geometrias chegam em WGS 84, com longitude e latitude na ordem certa: um ponto de parada conhecido cai no lugar dele.
+- [x] O `trip_key` é o mesmo com e sem `--routes`.
+- [x] As duas metades de uma linha cortada têm intervalo planejado, e as horas vão de 0 a 23.
+- [x] Para com mensagem clara em pasta `.rejected`, silver incompleta ou tamanho estimado acima de `LOAD_MAX_GB`, antes de mandar qualquer coisa.
+- [x] Recarregar a mesma coleta troca as tabelas, sem duplicar linhas.
+- [x] O tamanho medido com as 10 linhas foi comparado com a estimativa.
 
 Arquivos: `src/peabiru/gold/__init__.py`, `src/peabiru/gold/load.py`, `src/peabiru/config.py`, `src/peabiru/cli.py`, `tests/gold/test_load.py`. Depende de: G1.
 
@@ -86,6 +86,8 @@ Arquivos: `dbt/models/predictions/`, `tests/gold/test_bigquery_predictions.py`. 
 - [ ] `replay_trips` tem uma linha por viagem, com os instantes crescentes e o mesmo número de instantes e de posições.
 - [ ] Leituras repetidas no mesmo lugar saem, mas a primeira e a última de cada parada ficam, pro ônibus não se arrastar enquanto está parado.
 - [ ] `route_directions` e `stops` têm `GEOGRAPHY` válida.
+
+Atenção: o BigQuery altera alguns traçados na carga (`docs/evidencias/gold-carga-2026-12-20.md`). Medidas saem de `length_m` e `distance_along_m`, nunca da geometria.
 
 Arquivos: `dbt/models/replay/`, `dbt/models/map/`. Depende de: G4.
 

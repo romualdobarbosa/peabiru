@@ -6,6 +6,7 @@ description = "São Paulo buses on a map: 24 h collection, GIS medallion and a s
 dependencies = [
     "duckdb>=2.0.1",
     "geopandas>=1.2.1",
+    "google-cloud-bigquery>=3.47.2",
     "httpx>=0.29.0",
     "opentelemetry-api>=1.46.2",
     "opentelemetry-exporter-otlp-proto-http>=1.46.2",
@@ -71,7 +72,7 @@ banned-from = [
     "pydantic", "pydantic_settings", "httpx", "pymongo", "redis", "typer",
     "geopandas",
     "shapely", "pyproj", "pyarrow", "duckdb", "opentelemetry",
-    "hypothesis",
+    "hypothesis", "google.cloud.bigquery",
 ]
 
 [tool.ruff.lint.per-file-ignores]
