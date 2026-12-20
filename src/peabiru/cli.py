@@ -20,6 +20,7 @@ from peabiru.collector import export
 from peabiru.collector import live
 from peabiru.collector import loop
 from peabiru.collector import rebuild
+from peabiru.gold import export as gold_export
 from peabiru.gold import load
 from peabiru.reference import geosampa
 from peabiru.reference import gtfs
@@ -32,6 +33,7 @@ from peabiru.silver import stage
 
 REFERENCE_DIR = pathlib.Path("data/reference")
 SILVER_DIR = pathlib.Path("data/silver")
+GOLD_DIR = pathlib.Path("data/gold")
 
 app = typer.Typer(
     help="São Paulo buses on a map: collection, queries and export.",
@@ -321,6 +323,46 @@ def load_command(
     for table in loaded:
         _echo_table(table.name, table.rows, table.size_bytes)
     typer.echo(f"  total {sum(table.size_bytes for table in loaded)} bytes")
+
+
+@app.command("export-gold")
+def export_gold_command(
+    run_id: Annotated[
+        str, typer.Argument(help="Collection run, e.g. amostra-2026-12-18.")
+    ],
+    out_dir: Annotated[
+        pathlib.Path,
+        typer.Option(
+            help="Local directory; the files go in <out_dir>/<run_id>."
+        ),
+    ] = GOLD_DIR,
+) -> None:
+    """Exports the gold tables of a collection run to Parquet.
+
+    Reads the tables built by dbt in BigQuery, without running a query, and
+    replaces a previous export of the same run only when every table is
+    written.
+    """
+    try:
+        settings = config.GoldSettings()
+    except pydantic.ValidationError as error:
+        problems = "; ".join(
+            f"{str(item['loc'][0]).upper()}: {item['msg']}"
+            for item in error.errors(include_input=False)
+        )
+        typer.echo(f"peabiru export-gold: {problems}.", err=True)
+        raise typer.Exit(code=1) from error
+    try:
+        result = gold_export.export_gold(run_id, settings.gcp_project, out_dir)
+    except (gold_export.ExportError, OSError) as error:
+        typer.echo(f"peabiru export-gold: {error}.", err=True)
+        raise typer.Exit(code=1) from error
+    typer.echo(f"Exported {result.dataset} to {result.directory}:")
+    for table in result.tables:
+        _echo_table(table.name, table.rows, table.size_bytes)
+    typer.echo(
+        f"  total {sum(table.size_bytes for table in result.tables)} bytes"
+    )
 
 
 def _echo_table(name: str, rows: int, size_bytes: int) -> None:

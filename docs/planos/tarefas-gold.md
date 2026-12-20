@@ -93,11 +93,11 @@ Arquivos: `dbt/models/replay/`, `dbt/models/map/`. Depende de: G4.
 
 ## Fase 3: saída e prova
 
-### - [ ] G8: Exportação (S)
+### - [x] G8: Exportação (S)
 
-- [ ] `peabiru export-gold <run_id>` grava todas as tabelas do spec em `data/gold/<run_id>/`, em Parquet, com um manifesto de contagens.
-- [ ] As contagens batem com as do BigQuery, e uma falha no meio não deixa uma pasta que pareça completa.
-- [ ] Rodar duas vezes sobre a mesma carga dá o mesmo conteúdo.
+- [x] `peabiru export-gold <run_id>` grava todas as tabelas do spec em `data/gold/<run_id>/`, em Parquet, com um manifesto de contagens.
+- [x] As contagens batem com as do BigQuery, e uma falha no meio não deixa uma pasta que pareça completa.
+- [x] Rodar duas vezes sobre a mesma carga dá o mesmo conteúdo.
 
 Arquivos: `src/peabiru/gold/export.py`, `src/peabiru/cli.py`, `tests/gold/test_export.py`. Depende de: G5, G6 e G7.
 
