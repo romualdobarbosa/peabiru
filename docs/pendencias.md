@@ -58,6 +58,8 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [x] Validar o casamento de `sl` 1/2 com `direction_id` 0/1 do GTFS (ADR 0011) (2026-12-18: 1.892 combinações de linha e sentido conferem, nenhuma invertida; 211 não têm aquele sentido no GTFS)
 - [x] Testar a coleta de previsões contra a API real (2026-12-18, 10 min, ver `evidencias/previsoes-2026-12-18.md`)
 - [ ] A partir de 2026-12-21, consultar a `TABLE_STORAGE` (query em `evidencias/sandbox-2026-12-20.md`) e comparar com a soma do que foi gravado: ver se tabela refeita ou apagada continua ocupando espaço
+- [ ] Previsão × chegada: decidir uma margem antes do fim da coleta. Hoje, previsão com chegada até o último instante conta como "veículo que não passou" se o ônibus ainda não chegou; na coleta de teste, 728 dos 765 casos estavam nos 5 minutos finais
+- [ ] A API dá a chegada prevista em minuto cheio (as 18.070 previsões do teste têm segundo zero). Se ela trunca, uns 30 s do erro mediano vêm daí. Medir na coleta e dizer no README
 - [ ] Reconstruir a imagem do coletor e testar antes da coleta de 24 h: o `dbt-bigquery` rebaixou o `protobuf` (7.37 pra 6.33) e o `python-dateutil` (4.0 pra 2.9) no `uv.lock`, e a imagem usa essas versões. Os testes passam, a imagem não foi construída
 - [ ] Decidir como a coleta volta se a VM reiniciar: `restart: on-failure` não religa o container nesse caso
 - [x] Calibrar a regra do corredor: 30 m de distância e 300 m de extensão (2026-12-18, ver `evidencias/corredor-e-municipio-2026-12-18.md`)

@@ -71,13 +71,13 @@ Arquivos: `dbt/models/waiting/`, `dbt/tests/`, `tests/gold/test_bigquery_waiting
 - [x] Revisão com o Romualdo: velocidade e espera das 5 duplas de linhas do ADR 0007, lado a lado.
 - [x] O consumo dos 10 GiB até aqui.
 
-### - [ ] G6: Previsão × chegada (M)
+### - [x] G6: Previsão × chegada (M)
 
-- [ ] A coleta `teste-previsoes-2026-12-18` foi exportada do banco `peabiru_teste_prev` (só leitura), passou pela silver e foi carregada.
-- [ ] Toda previsão tem uma passagem ou um motivo: ponto não encontrado na linha, ponto visitado duas vezes, depois do fim da coleta ou veículo que não passou.
-- [ ] O erro é positivo quando o ônibus chega depois do previsto, e a antecedência cai na faixa certa, inclusive nas bordas.
-- [ ] `prediction_accuracy` traz, por linha e faixa, o erro mediano, o erro absoluto mediano e quantas previsões ficaram sem passagem.
-- [ ] Coleta sem previsões gera as tabelas vazias.
+- [x] A coleta `teste-previsoes-2026-12-18` foi exportada do banco `peabiru_teste_prev` (só leitura), passou pela silver e foi carregada.
+- [x] Toda previsão tem uma passagem ou um motivo: ponto não encontrado na linha, ponto visitado duas vezes, depois do fim da coleta ou veículo que não passou.
+- [x] O erro é positivo quando o ônibus chega depois do previsto, e a antecedência cai na faixa certa, inclusive nas bordas.
+- [x] `prediction_accuracy` traz, por linha e faixa, o erro mediano, o erro absoluto mediano e quantas previsões ficaram sem passagem.
+- [x] Coleta sem previsões gera as tabelas vazias.
 
 Arquivos: `dbt/models/predictions/`, `tests/gold/test_bigquery_predictions.py`. Depende de: G5.
 

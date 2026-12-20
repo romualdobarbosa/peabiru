@@ -28,5 +28,8 @@ vars:
   # Shares of the scheduled headway.
   bunched_share: 0.25
   gap_share: 2.0
+  # Upper ends of the lead time bands, in minutes: up to 5, 5 to 10, 10 to 20,
+  # 20 to 40 and more than 40. Each band includes its upper end.
+  prediction_lead_bands_min: [5, 10, 20, 40]
   # Not a rule of its own: the time zone of local_date and hour.
   timezone: America/Sao_Paulo

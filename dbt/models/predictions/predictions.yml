@@ -1,0 +1,290 @@
+version: 2
+
+models:
+  - name: prediction_errors
+    description: >
+      One row per prediction, with the passage that answers it or the reason it
+      has none. The passage is the first one of the same vehicle at the same
+      stop of the same route direction at or after the moment of the query.
+      Repeated passages are no arrival: they come from wrong positions, and the
+      real one is the passage before them. A stop that the route direction
+      visits twice is left out, since the prediction does not say which visit it
+      is about. The end of the collection run is its last reading: a prediction
+      with no passage whose arrival falls after it cannot be judged. When more
+      than one reason holds, the first in this order wins: stop not found, stop
+      visited twice, after the end of the collection run, vehicle did not pass.
+      A passage beats every reason but the first two.
+    data_tests:
+      - accepted_values:
+          name: prediction_errors_have_a_passage_or_a_reason
+          arguments:
+            column_name: >-
+              (passed_at is not null) != (missing_reason is not null)
+              and (error_secs is not null) = (passed_at is not null)
+              and (trip_key is not null) = (passed_at is not null)
+            values: [true]
+            quote: false
+      - accepted_values:
+          name: prediction_errors_passage_is_not_before_the_query
+          arguments:
+            column_name: "passed_at is null or passed_at >= queried_at"
+            values: [true]
+            quote: false
+    columns:
+      - name: prediction_key
+        description: >
+          Number that stands for the prediction: its position, from 1, among the
+          predictions of the collection run ordered by all their columns. Two
+          predictions with every column equal are the same in every way.
+        data_tests: [not_null, unique]
+      - name: vehicle_id
+        description: Vehicle the prediction is about.
+        data_tests: [not_null]
+      - name: route_id
+        description: Route, such as 6450-10.
+        data_tests: [not_null]
+      - name: direction_id
+        description: Direction, 0 or 1.
+        data_tests: [not_null]
+      - name: stop_id
+        description: Stop, as in the GTFS. Null if it was not found in the route.
+      - name: queried_at
+        description: When the API was asked, in UTC.
+        data_tests: [not_null]
+      - name: arrival_at
+        description: When the API said the vehicle would arrive, in UTC.
+        data_tests: [not_null]
+      - name: lead_secs
+        description: >
+          How far ahead the prediction was: `arrival_at` minus `queried_at`, in
+          seconds.
+        data_tests: [not_null]
+      - name: lead_from_min
+        description: >
+          Lower end of the lead time band, in minutes: 0, 5, 10, 20 or 40. Each
+          band includes its upper end and not its lower one, so 5 minutes is in
+          the first band and 40 in the fourth. The first band also has the
+          leads of zero or less.
+        data_tests: [not_null]
+      - name: lead_to_min
+        description: Upper end of the band, in minutes, null for the last one.
+      - name: trip_key
+        description: Trip of the passage, null without one.
+      - name: stop_sequence
+        description: Position of the stop in the route direction, null without a passage.
+      - name: passed_at
+        description: Instant of the passage, in UTC, null without one.
+      - name: error_secs
+        description: >
+          `passed_at` minus `arrival_at`, in seconds. Positive means the bus
+          arrived later than predicted.
+      - name: missing_reason
+        description: >
+          Why there is no passage, null if there is one: `stop_not_found` (null
+          `stop_id`), `stop_visited_twice`, `after_collection_end` (`arrival_at`
+          after the last reading of the collection run) or
+          `vehicle_did_not_pass`.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - stop_not_found
+                  - stop_visited_twice
+                  - after_collection_end
+                  - vehicle_did_not_pass
+
+  - name: prediction_accuracy
+    description: >
+      How much the predictions miss, by route and lead time band. Every
+      prediction counts, with or without a passage. The medians are exact and
+      cannot be joined across rows. A route and band with no prediction has no
+      row, and neither does a collection run without predictions.
+    data_tests:
+      - unique:
+          name: prediction_accuracy_one_per_key
+          arguments:
+            column_name: "format('%T', (route_id, lead_from_min))"
+      - accepted_values:
+          name: prediction_accuracy_counts_make_sense
+          arguments:
+            column_name: >-
+              prediction_count > 0
+              and with_passage_count >= 0
+              and without_passage_count >= 0
+              and with_passage_count + without_passage_count = prediction_count
+              and (median_error_secs is null) = (with_passage_count = 0)
+              and (median_abs_error_secs is null) = (with_passage_count = 0)
+            values: [true]
+            quote: false
+    columns:
+      - name: route_id
+        description: Route, such as 6450-10.
+        data_tests: [not_null]
+      - name: lead_from_min
+        description: Lower end of the lead time band, in minutes, not included.
+        data_tests: [not_null]
+      - name: lead_to_min
+        description: Upper end of the band, in minutes, included; null for the last one.
+      - name: prediction_count
+        description: How many predictions.
+        data_tests: [not_null]
+      - name: with_passage_count
+        description: How many have a passage, and so an error.
+        data_tests: [not_null]
+      - name: without_passage_count
+        description: How many have no passage, whatever the reason.
+        data_tests: [not_null]
+      - name: median_error_secs
+        description: >
+          Median of `error_secs`, null if no prediction has a passage. Positive
+          means the buses arrive later than predicted.
+      - name: median_abs_error_secs
+        description: Median of the absolute value of `error_secs`, null in the same case.
+
+unit_tests:
+  - name: prediction_takes_the_first_passage_of_the_vehicle_after_the_query
+    description: >
+      Every query at 16:00 and the last reading at 17:00. v1 arrives on time,
+      v2 2.5 minutes late and v3 2 minutes early. v4 passed s2 before the query,
+      which does not count, and passes it twice after: the first one is the
+      arrival. v5 passed before the query and has only a repeated passage after
+      it, which is no arrival. v6 has no passage and is due after the end. v7
+      has no stop, and v8 a stop that the route visits twice, both due after
+      the end and with a passage of v8: the first two reasons win. v9 is due
+      after the end but passes before it. v10 passes s1 only in the other
+      direction. v11 passes at the very moment of the query, which counts.
+    model: prediction_errors
+    given:
+      - input: source('silver', 'src_predictions')
+        rows:
+          - {vehicle_id: v1, route_id: A, direction_id: 0, stop_id: s1, queried_at: "2026-12-18 16:00:00+00", arrival_at: "2026-12-18 16:05:00+00"}
+          - {vehicle_id: v2, route_id: A, direction_id: 0, stop_id: s1, queried_at: "2026-12-18 16:00:00+00", arrival_at: "2026-12-18 16:05:00+00"}
+          - {vehicle_id: v3, route_id: A, direction_id: 0, stop_id: s1, queried_at: "2026-12-18 16:00:00+00", arrival_at: "2026-12-18 16:10:00+00"}
+          - {vehicle_id: v4, route_id: A, direction_id: 0, stop_id: s2, queried_at: "2026-12-18 16:00:00+00", arrival_at: "2026-12-18 16:10:00+00"}
+          - {vehicle_id: v5, route_id: A, direction_id: 0, stop_id: s2, queried_at: "2026-12-18 16:00:00+00", arrival_at: "2026-12-18 16:10:00+00"}
+          - {vehicle_id: v6, route_id: A, direction_id: 0, stop_id: s2, queried_at: "2026-12-18 16:00:00+00", arrival_at: "2026-12-18 17:05:00+00"}
+          - {vehicle_id: v7, route_id: A, direction_id: 0, stop_id: null, queried_at: "2026-12-18 16:00:00+00", arrival_at: "2026-12-18 17:05:00+00"}
+          - {vehicle_id: v8, route_id: A, direction_id: 0, stop_id: s9, queried_at: "2026-12-18 16:00:00+00", arrival_at: "2026-12-18 17:05:00+00"}
+          - {vehicle_id: v9, route_id: A, direction_id: 0, stop_id: s1, queried_at: "2026-12-18 16:00:00+00", arrival_at: "2026-12-18 17:30:00+00"}
+          - {vehicle_id: v10, route_id: A, direction_id: 0, stop_id: s1, queried_at: "2026-12-18 16:00:00+00", arrival_at: "2026-12-18 16:05:00+00"}
+          - {vehicle_id: v11, route_id: A, direction_id: 0, stop_id: s1, queried_at: "2026-12-18 16:00:00+00", arrival_at: "2026-12-18 16:01:00+00"}
+      - input: source('silver', 'src_stops')
+        rows:
+          - {route_id: A, direction_id: 0, stop_sequence: 1, stop_id: s1}
+          - {route_id: A, direction_id: 0, stop_sequence: 2, stop_id: s2}
+          - {route_id: A, direction_id: 0, stop_sequence: 3, stop_id: s9}
+          - {route_id: A, direction_id: 0, stop_sequence: 4, stop_id: s9}
+          - {route_id: A, direction_id: 1, stop_sequence: 1, stop_id: s1}
+      - input: source('silver', 'src_readings')
+        rows:
+          - {trip_key: 1, captured_at: "2026-12-18 15:30:00+00"}
+          - {trip_key: 2, captured_at: "2026-12-18 17:00:00+00"}
+      - input: ref('stop_passages')
+        rows:
+          - {trip_key: 1, vehicle_id: v1, route_id: A, direction_id: 0, stop_sequence: 1, stop_id: s1, passed_at: "2026-12-18 16:05:00+00", is_repeated: false}
+          - {trip_key: 2, vehicle_id: v2, route_id: A, direction_id: 0, stop_sequence: 1, stop_id: s1, passed_at: "2026-12-18 16:07:30+00", is_repeated: false}
+          - {trip_key: 3, vehicle_id: v3, route_id: A, direction_id: 0, stop_sequence: 1, stop_id: s1, passed_at: "2026-12-18 16:08:00+00", is_repeated: false}
+          - {trip_key: 4, vehicle_id: v4, route_id: A, direction_id: 0, stop_sequence: 2, stop_id: s2, passed_at: "2026-12-18 15:59:00+00", is_repeated: false}
+          - {trip_key: 5, vehicle_id: v4, route_id: A, direction_id: 0, stop_sequence: 2, stop_id: s2, passed_at: "2026-12-18 16:55:00+00", is_repeated: false}
+          - {trip_key: 6, vehicle_id: v4, route_id: A, direction_id: 0, stop_sequence: 2, stop_id: s2, passed_at: "2026-12-18 16:30:00+00", is_repeated: false}
+          - {trip_key: 7, vehicle_id: v5, route_id: A, direction_id: 0, stop_sequence: 2, stop_id: s2, passed_at: "2026-12-18 15:50:00+00", is_repeated: false}
+          - {trip_key: 8, vehicle_id: v5, route_id: A, direction_id: 0, stop_sequence: 2, stop_id: s2, passed_at: "2026-12-18 16:01:00+00", is_repeated: true}
+          - {trip_key: 9, vehicle_id: v8, route_id: A, direction_id: 0, stop_sequence: 3, stop_id: s9, passed_at: "2026-12-18 16:03:00+00", is_repeated: false}
+          - {trip_key: 10, vehicle_id: v9, route_id: A, direction_id: 0, stop_sequence: 1, stop_id: s1, passed_at: "2026-12-18 16:50:00+00", is_repeated: false}
+          - {trip_key: 11, vehicle_id: v10, route_id: A, direction_id: 1, stop_sequence: 1, stop_id: s1, passed_at: "2026-12-18 16:04:00+00", is_repeated: false}
+          - {trip_key: 12, vehicle_id: v11, route_id: A, direction_id: 0, stop_sequence: 1, stop_id: s1, passed_at: "2026-12-18 16:00:00+00", is_repeated: false}
+    expect:
+      rows:
+        - {vehicle_id: v1, stop_id: s1, trip_key: 1, stop_sequence: 1, passed_at: "2026-12-18 16:05:00+00", error_secs: 0, missing_reason: null}
+        - {vehicle_id: v2, stop_id: s1, trip_key: 2, stop_sequence: 1, passed_at: "2026-12-18 16:07:30+00", error_secs: 150, missing_reason: null}
+        - {vehicle_id: v3, stop_id: s1, trip_key: 3, stop_sequence: 1, passed_at: "2026-12-18 16:08:00+00", error_secs: -120, missing_reason: null}
+        - {vehicle_id: v4, stop_id: s2, trip_key: 6, stop_sequence: 2, passed_at: "2026-12-18 16:30:00+00", error_secs: 1200, missing_reason: null}
+        - {vehicle_id: v5, stop_id: s2, trip_key: null, stop_sequence: null, passed_at: null, error_secs: null, missing_reason: vehicle_did_not_pass}
+        - {vehicle_id: v6, stop_id: s2, trip_key: null, stop_sequence: null, passed_at: null, error_secs: null, missing_reason: after_collection_end}
+        - {vehicle_id: v7, stop_id: null, trip_key: null, stop_sequence: null, passed_at: null, error_secs: null, missing_reason: stop_not_found}
+        - {vehicle_id: v8, stop_id: s9, trip_key: null, stop_sequence: null, passed_at: null, error_secs: null, missing_reason: stop_visited_twice}
+        - {vehicle_id: v9, stop_id: s1, trip_key: 10, stop_sequence: 1, passed_at: "2026-12-18 16:50:00+00", error_secs: -2400, missing_reason: null}
+        - {vehicle_id: v10, stop_id: s1, trip_key: null, stop_sequence: null, passed_at: null, error_secs: null, missing_reason: vehicle_did_not_pass}
+        - {vehicle_id: v11, stop_id: s1, trip_key: 12, stop_sequence: 1, passed_at: "2026-12-18 16:00:00+00", error_secs: -60, missing_reason: null}
+
+  - name: lead_time_bands_include_their_upper_end
+    description: >
+      Leads of exactly 5, 10, 20 and 40 minutes fall in the band that ends
+      there, and a millisecond more in the next one. The bands are closed on the
+      right, as the spec words them: "up to 5 min" and "more than 40". A
+      prediction due before its query goes in the first band. The lead is the
+      arrival minus the query.
+    model: prediction_errors
+    given:
+      - input: source('silver', 'src_predictions')
+        rows:
+          - {vehicle_id: a, route_id: A, direction_id: 0, stop_id: s1, queried_at: "2026-12-18 16:00:30+00", arrival_at: "2026-12-18 16:00:00+00"}
+          - {vehicle_id: b, route_id: A, direction_id: 0, stop_id: s1, queried_at: "2026-12-18 16:00:00+00", arrival_at: "2026-12-18 16:05:00+00"}
+          - {vehicle_id: c, route_id: A, direction_id: 0, stop_id: s1, queried_at: "2026-12-18 15:59:59.999+00", arrival_at: "2026-12-18 16:05:00+00"}
+          - {vehicle_id: d, route_id: A, direction_id: 0, stop_id: s1, queried_at: "2026-12-18 16:00:00+00", arrival_at: "2026-12-18 16:10:00+00"}
+          - {vehicle_id: e, route_id: A, direction_id: 0, stop_id: s1, queried_at: "2026-12-18 15:59:59.999+00", arrival_at: "2026-12-18 16:10:00+00"}
+          - {vehicle_id: f, route_id: A, direction_id: 0, stop_id: s1, queried_at: "2026-12-18 16:00:00+00", arrival_at: "2026-12-18 16:20:00+00"}
+          - {vehicle_id: g, route_id: A, direction_id: 0, stop_id: s1, queried_at: "2026-12-18 15:59:59.999+00", arrival_at: "2026-12-18 16:20:00+00"}
+          - {vehicle_id: h, route_id: A, direction_id: 0, stop_id: s1, queried_at: "2026-12-18 16:00:00+00", arrival_at: "2026-12-18 16:40:00+00"}
+          - {vehicle_id: i, route_id: A, direction_id: 0, stop_id: s1, queried_at: "2026-12-18 15:59:59.999+00", arrival_at: "2026-12-18 16:40:00+00"}
+      - input: source('silver', 'src_stops')
+        rows:
+          - {route_id: A, direction_id: 0, stop_sequence: 1, stop_id: s1}
+      - input: source('silver', 'src_readings')
+        rows:
+          - {trip_key: 1, captured_at: "2026-12-18 18:00:00+00"}
+      - input: ref('stop_passages')
+        rows: []
+    expect:
+      rows:
+        - {vehicle_id: a, lead_secs: -30, lead_from_min: 0, lead_to_min: 5}
+        - {vehicle_id: b, lead_secs: 300, lead_from_min: 0, lead_to_min: 5}
+        - {vehicle_id: c, lead_secs: 300.001, lead_from_min: 5, lead_to_min: 10}
+        - {vehicle_id: d, lead_secs: 600, lead_from_min: 5, lead_to_min: 10}
+        - {vehicle_id: e, lead_secs: 600.001, lead_from_min: 10, lead_to_min: 20}
+        - {vehicle_id: f, lead_secs: 1200, lead_from_min: 10, lead_to_min: 20}
+        - {vehicle_id: g, lead_secs: 1200.001, lead_from_min: 20, lead_to_min: 40}
+        - {vehicle_id: h, lead_secs: 2400, lead_from_min: 20, lead_to_min: 40}
+        - {vehicle_id: i, lead_secs: 2400.001, lead_from_min: 40, lead_to_min: null}
+
+  - name: no_predictions_give_no_rows
+    description: A collection run without predictions has empty tables.
+    model: prediction_errors
+    given:
+      - input: source('silver', 'src_predictions')
+        rows: []
+      - input: source('silver', 'src_stops')
+        rows:
+          - {route_id: A, direction_id: 0, stop_sequence: 1, stop_id: s1}
+      - input: source('silver', 'src_readings')
+        rows:
+          - {trip_key: 1, captured_at: "2026-12-18 18:00:00+00"}
+      - input: ref('stop_passages')
+        rows:
+          - {trip_key: 1, vehicle_id: v1, route_id: A, direction_id: 0, stop_sequence: 1, stop_id: s1, passed_at: "2026-12-18 16:05:00+00", is_repeated: false}
+    expect:
+      rows: []
+
+  - name: accuracy_takes_the_medians_of_the_passages_only
+    description: >
+      A in the first band has errors of 0, 150 and -120 and one prediction
+      without a passage: the median is 0 and the median of the absolute values
+      120. In the third band, -100 and 300 give 100 and 200, halfway. B has only
+      predictions without a passage, so no median.
+    model: prediction_accuracy
+    given:
+      - input: ref('prediction_errors')
+        rows:
+          - {route_id: A, lead_from_min: 0, lead_to_min: 5, passed_at: "2026-12-18 16:05:00+00", error_secs: 0}
+          - {route_id: A, lead_from_min: 0, lead_to_min: 5, passed_at: "2026-12-18 16:05:00+00", error_secs: 150}
+          - {route_id: A, lead_from_min: 0, lead_to_min: 5, passed_at: "2026-12-18 16:05:00+00", error_secs: -120}
+          - {route_id: A, lead_from_min: 0, lead_to_min: 5, passed_at: null, error_secs: null}
+          - {route_id: A, lead_from_min: 10, lead_to_min: 20, passed_at: "2026-12-18 16:05:00+00", error_secs: -100}
+          - {route_id: A, lead_from_min: 10, lead_to_min: 20, passed_at: "2026-12-18 16:05:00+00", error_secs: 300}
+          - {route_id: B, lead_from_min: 40, lead_to_min: null, passed_at: null, error_secs: null}
+          - {route_id: B, lead_from_min: 40, lead_to_min: null, passed_at: null, error_secs: null}
+    expect:
+      rows:
+        - {route_id: A, lead_from_min: 0, lead_to_min: 5, prediction_count: 4, with_passage_count: 3, without_passage_count: 1, median_error_secs: 0, median_abs_error_secs: 120}
+        - {route_id: A, lead_from_min: 10, lead_to_min: 20, prediction_count: 2, with_passage_count: 2, without_passage_count: 0, median_error_secs: 100, median_abs_error_secs: 200}
+        - {route_id: B, lead_from_min: 40, lead_to_min: null, prediction_count: 2, with_passage_count: 0, without_passage_count: 2, median_error_secs: null, median_abs_error_secs: null}
