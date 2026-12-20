@@ -17,9 +17,9 @@ Metrô e CPTM estão no GTFS, mas não na API. Saem sozinhos, porque a silver s�
 
 1. **Preparo**: converte o export pra Parquet, em lotes, e projeta as posições pra EPSG:31983.
 2. **Ponto de corte** (ADR 0017): estima o ponto de corte de cada linha de sentido único e gera os traçados e os pontos de parada das duas metades. Linha com poucas leituras ou encaixe ruim vai pra lista de excluídas, com o motivo.
-3. **Distância na rota** (ADR 0012): projeta cada leitura no traçado da linha-sentido. Se a coordenada serve a mais de um lugar do traçado, vale o mais próximo à frente da posição anterior do veículo.
+3. **Distância na rota** (ADR 0012): projeta cada leitura no traçado da linha-sentido. Se a coordenada serve a mais de um lugar do traçado, a escolha olha a sequência de leituras do trecho inteiro e fica com a que melhor avança numa velocidade possível (emenda de 2026-12-19 no ADR 0012).
 4. **Salto impossível**: se o veículo salta e a leitura seguinte volta pra perto de onde ele estava, a leitura do meio vai pra quarentena. Se ele salta e fica no lugar novo, nada vai pra quarentena: começa outra viagem. Nos dois casos o salto é registrado em `jumps.parquet`.
-5. **Viagem**: numera as viagens de cada veículo. Uma viagem nova começa quando muda a linha ou o sentido, quando há um buraco maior que `TRIP_MAX_GAP_S`, depois de um salto, ou quando o veículo recua mais que `TRIP_MAX_BACKWARD_M`. Toda viagem diz se cobriu o traçado inteiro ou só parte dele.
+5. **Viagem**: numera as viagens de cada veículo. Uma viagem nova começa quando muda a linha ou o sentido, quando há um buraco maior que `TRIP_MAX_GAP_S`, depois de um salto, ou quando o veículo fica mais que `TRIP_MAX_BACKWARD_M` atrás do ponto mais avançado da viagem. Toda viagem diz se cobriu o traçado inteiro: conta como completa a que chega a 500 m das duas pontas, ou a 10% do traçado se ele tiver menos de 5 km.
 6. **Distrito e subprefeitura**: spatial join da leitura com o distrito. A subprefeitura vem pelo código. Leitura válida fora do município fica sem distrito, e o relatório conta quantas são.
 7. **Corredor**: usa só os corredores em operação e de origem SPTrans. Marca no traçado os trechos que andam junto de um corredor por pelo menos `CORRIDOR_MIN_OVERLAP_M`, a até `CORRIDOR_MAX_DISTANCE_M` dele, e a leitura herda o corredor do trecho. Assim, uma linha que só cruza o corredor não conta como se andasse nele.
 8. **Previsões**: grava as previsões tipadas, com o ponto de parada casado com o GTFS. O que não casar é contado.
@@ -36,7 +36,7 @@ Em `data/silver/<run_id>/`:
 | `readings.parquet` | leitura válida, com viagem, distância na rota, corredor e distrito | ponto |
 | `trips.parquet` | viagem, com início, fim, trecho coberto e número de leituras | não |
 | `quarantine.parquet` | leitura recusada, com o motivo | ponto |
-| `jumps.parquet` | salto, com o veículo, a leitura antes e a depois, a distância, a velocidade aparente e o que foi feito (quarentena ou viagem nova) | não |
+| `jumps.parquet` | salto, com o veículo, a leitura antes e a depois, a distância, a velocidade aparente e o que foi feito (quarentena, viagem nova ou sem viagem, quando cai em linha excluída) | não |
 | `split_points.parquet` | linha de sentido único, com o ponto de corte, o acerto e o motivo se foi excluída | ponto |
 | `route_directions.parquet` | linha-sentido, já com as metades, e o comprimento | linha |
 | `stops.parquet` | ponto de parada em cada linha-sentido, com a distância na rota | ponto |
@@ -111,5 +111,5 @@ ls data/silver/amostra-2026-12-18/
 
 ## Perguntas em aberto
 
-- Um veículo que alterna entre duas linhas a cada leitura, como o `3117` na amostra: a regra do salto manda pra quarentena leituras das duas. Vale descobrir quantos veículos fazem isso antes de criar uma regra própria.
+- Um veículo que alterna entre duas linhas a cada leitura, como o `3117` na amostra: a regra do salto manda pra quarentena leituras das duas. Na amostra só ele faz isso (2026-12-18). Sem regra própria por enquanto: conferir de novo na coleta de 24 h.
 - A amostra é de um começo de tarde. Os limites precisam ser conferidos com madrugada e pico na coleta de 24 h.

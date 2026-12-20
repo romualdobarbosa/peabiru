@@ -29,31 +29,31 @@ Corta em ida e volta os traçados de linha com um sentido só (ADR 0017).
 
 Arquivos: `src/peabiru/silver/split.py`, `tests/silver/test_split.py`. Depende de: S1.
 
-### - [ ] S3: Distância na rota (M)
+### - [x] S3: Distância na rota (M)
 
 Projeta cada leitura no traçado da linha-sentido, com janela à frente da posição anterior do mesmo veículo (ADR 0012).
 
-- [ ] Em traçado que passa duas vezes pela mesma rua, um ônibus que avança recebe distâncias que avançam, na ida e na volta.
-- [ ] A janela recomeça depois de buraco maior que `TRIP_MAX_GAP_S`, de salto e de troca de linha ou sentido.
-- [ ] Com Hypothesis: a distância fica sempre entre zero e o comprimento do traçado, e a ordem de entrada não muda o resultado.
-- [ ] Sobre as leituras da amostra, os movimentos que avançam ficam em pelo menos 95% em cada sentido, nas linhas normais e nas cortadas. O relatório da tarefa traz os números.
+- [x] Em traçado que passa duas vezes pela mesma rua, um ônibus que avança recebe distâncias que avançam, na ida e na volta.
+- [x] A janela recomeça depois de buraco maior que `TRIP_MAX_GAP_S`, de salto e de troca de linha ou sentido.
+- [x] Com Hypothesis: a distância fica sempre entre zero e o comprimento do traçado, e a ordem de entrada não muda o resultado.
+- [x] Sobre as leituras da amostra, os movimentos que avançam ficam em pelo menos 95% em cada sentido, nas linhas normais e nas cortadas. O relatório da tarefa traz os números.
 
 Arquivos: `pyproject.toml`, `uv.lock`, `src/peabiru/silver/progress.py`, `tests/silver/test_progress.py`. Depende de: S2.
 
-### - [ ] S4: Saltos e viagens (M)
+### - [x] S4: Saltos e viagens (M)
 
-- [ ] Salto que volta na leitura seguinte marca só a leitura do meio pra quarentena, e a viagem continua. Salto que fica abre viagem nova. Os dois entram na tabela de saltos, com distância, velocidade aparente e o que foi feito.
-- [ ] Viagem nova também em troca de linha ou sentido, em buraco maior que `TRIP_MAX_GAP_S` e em recuo maior que `TRIP_MAX_BACKWARD_M`.
-- [ ] Dentro de uma viagem, o tempo sempre cresce e nenhum recuo passa do limite (Hypothesis).
-- [ ] Cada viagem traz início, fim, trecho coberto, número de leituras e se cobriu o traçado inteiro.
-- [ ] O relatório da tarefa diz quantos veículos alternam entre duas linhas a cada leitura, como o `3117`.
+- [x] Salto que volta na leitura seguinte marca só a leitura do meio pra quarentena, e a viagem continua. Salto que fica abre viagem nova. Os dois entram na tabela de saltos, com distância, velocidade aparente e o que foi feito.
+- [x] Viagem nova também em troca de linha ou sentido, em buraco maior que `TRIP_MAX_GAP_S` e em recuo maior que `TRIP_MAX_BACKWARD_M`.
+- [x] Dentro de uma viagem, o tempo sempre cresce e nenhum recuo passa do limite (Hypothesis).
+- [x] Cada viagem traz início, fim, trecho coberto, número de leituras e se cobriu o traçado inteiro.
+- [x] O relatório da tarefa diz quantos veículos alternam entre duas linhas a cada leitura, como o `3117`.
 
 Arquivos: `src/peabiru/silver/trips.py`, `tests/silver/test_trips.py`. Depende de: S3.
 
 ### Checkpoint 1
 
-- [ ] Sobre a amostra real, os números de saltos e de avanço batem com os do plano ou a diferença está explicada.
-- [ ] Revisão com o Romualdo antes de seguir, com 3 ou 4 viagens reais desenhadas num gráfico de distância por tempo.
+- [x] Sobre a amostra real, os números de saltos e de avanço batem com os do plano ou a diferença está explicada.
+- [x] Revisão com o Romualdo antes de seguir, com 3 ou 4 viagens reais desenhadas num gráfico de distância por tempo.
 
 ## Fase 2: contexto geográfico e previsões
 

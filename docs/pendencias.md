@@ -23,6 +23,8 @@ Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 - [x] Escolher as 10 linhas de previsão, em 5 duplas comparáveis (2026-12-18, emenda do ADR 0007)
 - [x] Confirmar `STOPPED_AFTER_S`: 300 s, padrão da config (2026-12-17)
 - [x] Decidir o sentido 2 das linhas que o GTFS descreve com um sentido só (2026-12-18: cortar o traçado em ida e volta na silver, ADR 0017)
+- [x] Escolher o lugar da leitura no traçado pela sequência inteira, e não leitura a leitura (2026-12-19, emenda do ADR 0012)
+- [x] Viagem completa: chega a 500 m das duas pontas, ou a 10% do traçado nos menores que 5 km (2026-12-19)
 - [ ] Escolher o dia da coleta de 24 h (dia útil, fora de 24, 25 e 31/12 e 1/1)
 
 ## A medir na amostra
@@ -36,6 +38,8 @@ Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 - [ ] Decidir como a coleta volta se a VM reiniciar: `restart: on-failure` não religa o container nesse caso
 - [x] Calibrar a regra do corredor: 30 m de distância e 300 m de extensão (2026-12-18, ver `evidencias/corredor-e-municipio-2026-12-18.md`)
 - [ ] Conferir na coleta de 24 h os limites de quarentena propostos no `SPEC-silver` (ADR 0013)
+- [ ] Medir de novo na coleta de 24 h, antes de confiar nos indicadores, os casos que abrem viagens falsas. Na amostra de 2 h: 593 recuos que voltam logo (como o veículo `16993`), 208 veículos contra o sentido informado, com 2.802 viagens (como o `32244`), e 1 veículo que alterna entre duas linhas (`3117`). Decidido em 2026-12-19 não criar regra antes disso
+- [ ] Conferir na coleta de 24 h o casamento dos pontos de parada das previsões: 5 das 10 linhas finais (`172R-10`, `2730-10`, `6200-10`, `5300-10`, `576C-10`) ainda não foram medidas
 
 ## Planejamento
 
