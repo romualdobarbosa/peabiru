@@ -1,7 +1,8 @@
 """Every limit of the silver, with the names of docs/spec/SPEC-silver.md.
 
 The spec says where each value comes from. They are calibrated on a sample of
-2 hours (2026-12-18) and go to the quality report with the results.
+2 hours (2026-12-18) and go to the quality report with the results. The ones
+the spec does not list are details of the split and of the trips.
 """
 
 from collections.abc import Mapping
@@ -30,6 +31,32 @@ SPLIT_MIN_READINGS = 20
 
 SPLIT_MIN_FIT = 0.95
 """Share of readings that must fall on the right half of a split shape."""
+
+SPLIT_FIT_DISTANCE_M = 20.0
+"""A reading this close to a half of a split shape fits it.
+
+Same value as in docs/evidencias/sentido-unico-2026-12-18.md.
+"""
+
+SPLIT_MIN_SHARE = 0.05
+"""The split point is never before this share of the shape..."""
+
+SPLIT_MAX_SHARE = 0.95
+"""...nor after this one, so that there are always two halves."""
+
+TRIP_END_TOLERANCE_M = 500.0
+"""A complete trip gets at least this close to both ends of the shape.
+
+SPTrans reports a bus every 45 s, 500 m at 40 km/h, so the last reading before
+the end can be this far from it.
+"""
+
+TRIP_END_TOLERANCE_SHARE = 0.1
+"""The same tolerance as a share of the shape, for shapes shorter than 5 km.
+
+The smaller of the two applies: a complete trip always covers at least 80% of
+the shape.
+"""
 
 OUTSIDE_CITY_M = 2_000
 """A reading farther than this from the city boundary is outside the city."""

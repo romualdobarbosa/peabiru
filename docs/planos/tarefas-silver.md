@@ -84,14 +84,14 @@ Arquivos: `src/peabiru/silver/predictions.py`, `tests/silver/test_predictions.py
 
 ## Fase 3: montagem e prova
 
-### - [ ] S8: Comando, quarentena e relatório de qualidade (M)
+### - [x] S8: Comando, quarentena e relatório de qualidade (M)
 
-- [ ] `peabiru silver <dir do export>` grava todas as saídas do spec em `data/silver/<run_id>/`. Uma falha no meio não deixa uma pasta que pareça completa.
-- [ ] Toda leitura do export está em `readings.parquet` ou em `quarantine.parquet`, nunca nas duas. Cada uma em quarentena tem um motivo só, na ordem do spec.
-- [ ] Taxa acima do limite grava o relatório e sai com erro. O relatório traz totais, taxas, limites, linhas excluídas e leituras fora do município.
-- [ ] Rodar duas vezes dá arquivos idênticos, e mudar o número de partes não muda o conteúdo.
-- [ ] Os GeoParquet abrem no GeoPandas e no DuckDB `spatial`.
-- [ ] Um teste vai do export pequeno, de leituras reais, até as saídas.
+- [x] `peabiru silver <dir do export>` grava todas as saídas do spec em `data/silver/<run_id>/`. Uma falha no meio não deixa uma pasta que pareça completa.
+- [x] Toda leitura do export está em `readings.parquet` ou em `quarantine.parquet`, nunca nas duas. Cada uma em quarentena tem um motivo só, na ordem do spec.
+- [x] Taxa acima do limite grava o relatório e sai com erro. O relatório traz totais, taxas, limites, linhas excluídas e leituras fora do município.
+- [x] Rodar duas vezes dá arquivos idênticos, e mudar o número de partes não muda o conteúdo.
+- [x] Os GeoParquet abrem no GeoPandas e no DuckDB `spatial`.
+- [x] Um teste vai do export pequeno, de leituras reais, até as saídas.
 
 Arquivos: `src/peabiru/silver/build.py`, `src/peabiru/silver/quality.py`, `src/peabiru/cli.py`, `tests/silver/test_build.py`, `tests/silver/test_quality.py`, `tests/fixtures/export_mini/`. Depende de: S2 a S7.
 

@@ -1,0 +1,64 @@
+{
+  "files": {
+    "city_boundary.parquet": {
+      "crs": "EPSG:31983",
+      "date": "2026-12-18",
+      "feature_count": 1,
+      "file": "city_boundary.parquet",
+      "input_file": null,
+      "license": "CC BY-SA 4.0",
+      "source": "GeoSampa (Prefeitura de São Paulo)",
+      "url": "https://wfs.geosampa.prefeitura.sp.gov.br/geoserver/geoportal/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=geoportal:subprefeitura&outputFormat=application/json&srsName=EPSG:31983"
+    },
+    "corridors.parquet": {
+      "crs": "EPSG:31983",
+      "date": "2026-12-18",
+      "feature_count": 16,
+      "file": "corridors.parquet",
+      "input_file": null,
+      "license": "CC BY-SA 4.0",
+      "source": "GeoSampa (Prefeitura de São Paulo)",
+      "url": "https://wfs.geosampa.prefeitura.sp.gov.br/geoserver/geoportal/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=geoportal:corredor_onibus&outputFormat=application/json&srsName=EPSG:31983"
+    },
+    "districts.parquet": {
+      "crs": "EPSG:31983",
+      "date": "2026-12-18",
+      "feature_count": 11,
+      "file": "districts.parquet",
+      "input_file": null,
+      "license": "CC BY-SA 4.0",
+      "source": "GeoSampa (Prefeitura de São Paulo)",
+      "url": "https://wfs.geosampa.prefeitura.sp.gov.br/geoserver/geoportal/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=geoportal:distrito_municipal&outputFormat=application/json&srsName=EPSG:31983"
+    },
+    "route_directions.parquet": {
+      "crs": null,
+      "date": "2026-12-18",
+      "feature_count": 19,
+      "file": "route_directions.parquet",
+      "input_file": "2026-12-18.zip",
+      "license": "SPTrans developer terms of use",
+      "source": "SPTrans GTFS",
+      "url": "https://www.sptrans.com.br/desenvolvedores/"
+    },
+    "shapes.parquet": {
+      "crs": "EPSG:31983",
+      "date": "2026-12-18",
+      "feature_count": 19,
+      "file": "shapes.parquet",
+      "input_file": "2026-12-18.zip",
+      "license": "SPTrans developer terms of use",
+      "source": "SPTrans GTFS",
+      "url": "https://www.sptrans.com.br/desenvolvedores/"
+    },
+    "stops.parquet": {
+      "crs": "EPSG:31983",
+      "date": "2026-12-18",
+      "feature_count": 763,
+      "file": "stops.parquet",
+      "input_file": "2026-12-18.zip",
+      "license": "SPTrans developer terms of use",
+      "source": "SPTrans GTFS",
+      "url": "https://www.sptrans.com.br/desenvolvedores/"
+    }
+  }
+}

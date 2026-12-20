@@ -43,6 +43,10 @@ Em `data/silver/<run_id>/`:
 | `predictions.parquet` | previsão | não |
 | `quality_report.json` | não se aplica: totais, taxas e limites usados | não |
 
+Se alguma taxa passar do limite, as mesmas saídas vão pra `data/silver/<run_id>.rejected/`, e um resultado aprovado anterior fica como estava. Assim, a pasta com o nome da coleta está sempre completa e aprovada.
+
+`split_points`, `route_directions` e `stops` só trazem linhas com leitura ou com previsão na coleta.
+
 As geometrias ficam em EPSG:31983. A conversão pra `GEOGRAPHY`, que exige WGS 84, acontece na carga do BigQuery.
 
 ## Quarentena

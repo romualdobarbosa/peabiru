@@ -7,15 +7,15 @@ the part after it is direction 1, whatever the ``direction_id`` the GTFS gives
 to the round trip.
 
 How the split point is found. A reading fits a half when it is within
-``_FIT_DISTANCE_M`` of it. Growing the first half from the start of the shape,
-a direction 0 reading fits from the moment the half reaches it for the first
-time. In the same way, a direction 1 reading fits until the cut goes past the
-last place of the shape near it. So each reading gives one distance, and the
-fit of any cut comes from counting them, with no grid of candidates. The cut
-chosen is the one with the best fit in the worst of the two directions, then
-the best sum of both. Cuts this good usually form a stretch, because nobody
-was seen right at the turn: the middle of the longest stretch is taken, and
-its length is kept as ``slack_m``.
+``SPLIT_FIT_DISTANCE_M`` of it. Growing the first half from the start of the
+shape, a direction 0 reading fits from the moment the half reaches it for the
+first time. In the same way, a direction 1 reading fits until the cut goes
+past the last place of the shape near it. So each reading gives one distance,
+and the fit of any cut comes from counting them, with no grid of candidates.
+The cut chosen is the one with the best fit in the worst of the two
+directions, then the best sum of both. Cuts this good usually form a stretch,
+because nobody was seen right at the turn: the middle of the longest stretch
+is taken, and its length is kept as ``slack_m``.
 
 What the fit says. It is measured on the same readings that chose the cut, all
 of them. A single number is adjusted to at least 40 readings, so there is
@@ -52,15 +52,6 @@ TOO_FEW_READINGS = "too_few_readings"
 
 POOR_FIT = "poor_fit"
 """The best cut fits less than ``SPLIT_MIN_FIT`` of a direction."""
-
-# A reading this close to a half fits it. Same value as in
-# docs/evidencias/sentido-unico-2026-12-18.md.
-_FIT_DISTANCE_M = 20.0
-
-# The split point stays between these shares of the shape, so that there are
-# always two halves. Also from the evidence.
-_MIN_SPLIT_SHARE = 0.05
-_MAX_SPLIT_SHARE = 0.95
 
 # Readings measured against a shape at a time. Only bounds the memory.
 _CHUNK_READINGS = 1_000
@@ -237,7 +228,8 @@ def _find_split(
     # reading fits a cut at or before `last`.
     first = np.sort(_reach(line, outbound)[0])
     last = np.sort(_reach(line, inbound)[1])
-    low, high = _MIN_SPLIT_SHARE * line.length, _MAX_SPLIT_SHARE * line.length
+    low = settings.SPLIT_MIN_SHARE * line.length
+    high = settings.SPLIT_MAX_SHARE * line.length
     edges = np.unique(np.clip(np.concatenate([first, last]), low, high))
     edges = np.unique(np.concatenate([[low], edges, [high]]))
 
@@ -275,9 +267,10 @@ def _reach(
 
     Returns:
         Two arrays with the first and the last distance along the line that
-        are within ``_FIT_DISTANCE_M`` of each point. A point that is never
-        that close gets infinity and minus infinity, which fit no cut.
+        are within ``SPLIT_FIT_DISTANCE_M`` of each point. A point that is
+        never that close gets infinity and minus infinity, which fit no cut.
     """
+    reach_m = settings.SPLIT_FIT_DISTANCE_M
     coords = shapely.get_coordinates(line)
     delta = np.diff(coords, axis=0)
     length = np.hypot(delta[:, 0], delta[:, 1])
@@ -295,10 +288,10 @@ def _reach(
         # `leaves`, unless that stretch falls outside the segment.
         along = np.einsum("nsk,sk->ns", offset, unit)
         across2 = np.einsum("nsk,nsk->ns", offset, offset) - along**2
-        half_chord = np.sqrt(np.maximum(_FIT_DISTANCE_M**2 - across2, 0))
+        half_chord = np.sqrt(np.maximum(reach_m**2 - across2, 0))
         enters = np.maximum(along - half_chord, 0)
         leaves = np.minimum(along + half_chord, length)
-        near = (across2 <= _FIT_DISTANCE_M**2) & (enters <= leaves)
+        near = (across2 <= reach_m**2) & (enters <= leaves)
         first[chunk] = np.where(near, begins_at + enters, np.inf).min(axis=1)
         last[chunk] = np.where(near, begins_at + leaves, -np.inf).max(axis=1)
     return first, last

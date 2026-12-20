@@ -1,0 +1,36 @@
+{
+  "collection_run_id": "amostra-2026-12-18",
+  "exported_at": "2026-12-18T23:35:21.482Z",
+  "files": {
+    "predictions.jsonl.gz": {
+      "collection": "predictions",
+      "count": 5,
+      "max": "2026-12-18T19:04:36.359Z",
+      "min": "2026-12-18T19:04:36.359Z",
+      "time_field": "queried_at"
+    },
+    "raw_predictions.jsonl.gz": {
+      "collection": "raw_predictions",
+      "count": 3,
+      "max": "2026-12-18T19:04:36.359Z",
+      "min": "2026-12-18T19:04:34.349Z",
+      "time_field": "received_at"
+    },
+    "raw_snapshots.jsonl.gz": {
+      "collection": "raw_snapshots",
+      "count": 2,
+      "max": "2026-12-18T18:13:59.643Z",
+      "min": "2026-12-18T16:14:09.396Z",
+      "time_field": "received_at"
+    },
+    "readings.jsonl.gz": {
+      "collection": "readings",
+      "count": 598,
+      "max": "2026-12-18T18:13:55.000Z",
+      "min": "2026-12-18T16:13:25.000Z",
+      "time_field": "captured_at"
+    }
+  },
+  "format": "MongoDB Extended JSON v2, canonical, one document per line, gzip",
+  "gtfs_missing": "data/raw/gtfs/2026-12-18.zip"
+}

@@ -450,3 +450,11 @@ def test_settings_match_the_spec():
         "off_route": 0.001,
         "impossible_jump": 0.005,
     }
+
+
+def test_settings_have_the_limits_the_spec_does_not_list():
+    assert settings.SPLIT_FIT_DISTANCE_M == 20
+    assert settings.SPLIT_MIN_SHARE == 0.05
+    assert settings.SPLIT_MAX_SHARE == 0.95
+    assert settings.TRIP_END_TOLERANCE_M == 500
+    assert settings.TRIP_END_TOLERANCE_SHARE == 0.1

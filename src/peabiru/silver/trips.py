@@ -65,13 +65,6 @@ NEW_TRIP = "new_trip"
 NO_TRIP = "no_trip"
 """The jump stayed, on a route that has no trips (ADR 0017)."""
 
-# A trip is complete if it gets this close to both ends of the shape. SPTrans
-# reports a bus every 45 s, 500 m at 40 km/h, so the last reading before the
-# end can be this far from it. The share is for shapes shorter than 5 km: a
-# complete trip always covers at least 80% of the shape.
-_END_TOLERANCE_M = 500.0
-_END_TOLERANCE_SHARE = 0.1
-
 _KMH_PER_MS = 3.6
 
 
@@ -242,7 +235,10 @@ def _summarize(
     length_m = lengths.reindex(
         pd.MultiIndex.from_frame(summary[["route_id", "direction_id"]])
     ).to_numpy()
-    tolerance_m = np.minimum(_END_TOLERANCE_M, _END_TOLERANCE_SHARE * length_m)
+    tolerance_m = np.minimum(
+        settings.TRIP_END_TOLERANCE_M,
+        settings.TRIP_END_TOLERANCE_SHARE * length_m,
+    )
     summary.insert(0, "trip_id", pd.array(trip_ids, dtype="str"))
     return summary.assign(
         is_complete=(summary["from_m"] <= tolerance_m)

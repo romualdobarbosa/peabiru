@@ -23,8 +23,12 @@ from peabiru.reference import gtfs
 from peabiru.reference import headways
 from peabiru.reference import stops
 from peabiru.reference import validate
+from peabiru.silver import build
+from peabiru.silver import quality
+from peabiru.silver import stage
 
 REFERENCE_DIR = pathlib.Path("data/reference")
+SILVER_DIR = pathlib.Path("data/silver")
 
 app = typer.Typer(
     help="São Paulo buses on a map: collection, queries and export.",
@@ -193,6 +197,60 @@ def rebuild_bronze(
         f"  {result.prediction_conflicts} prediction conflicts"
         " (first value kept)"
     )
+
+
+@app.command()
+def silver(
+    export_dir: Annotated[
+        pathlib.Path,
+        typer.Argument(
+            help="Export of a collection run, "
+            "e.g. data/export/amostra-2026-12-18.",
+            exists=True,
+            file_okay=False,
+        ),
+    ],
+    reference_dir: Annotated[
+        pathlib.Path, typer.Option(help="Where the reference layers are.")
+    ] = REFERENCE_DIR,
+    out_dir: Annotated[
+        pathlib.Path,
+        typer.Option(
+            help="Local directory; the files go in <out_dir>/<run_id>."
+        ),
+    ] = SILVER_DIR,
+) -> None:
+    """Builds the silver of an exported collection run.
+
+    Exits with code 1 if the rate of a quarantine reason is above its limit.
+    The files then go in <out_dir>/<run_id>.rejected.
+    """
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
+    try:
+        result = build.build(export_dir, reference_dir, out_dir)
+    except (build.BuildError, stage.StageError, OSError) as error:
+        typer.echo(f"peabiru silver: {error}.", err=True)
+        raise typer.Exit(code=1) from error
+    report = result.report
+    readings = report["readings"]
+    reasons = "".join(
+        f"    {entry['count']} {reason} ({entry['rate']:.3%})\n"
+        for reason, entry in report["quarantine"].items()
+    )
+    typer.echo(
+        f"Wrote the silver of collection run {report['collection_run_id']} "
+        f"to {result.directory}:\n"
+        f"  {readings['total']} readings\n"
+        f"  {readings['valid']} valid\n"
+        f"  {readings['quarantined']} in quarantine\n{reasons}"
+        f"  {report['trips']['total']} trips\n"
+        f"  {report['jumps']['total']} jumps\n"
+        f"  {report['predictions']['total']} predictions"
+    )
+    _fail_on(quality.failures(report))
 
 
 def _fail_on(failures: list[str]) -> None:
