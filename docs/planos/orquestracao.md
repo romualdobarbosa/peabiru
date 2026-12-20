@@ -19,6 +19,7 @@ A construção é feita por uma sessão orquestradora que não escreve código. 
 - Os trilhos `coletor` e `referencia-gis` correm em paralelo desde o começo (R1 depende só da C1).
 - Dentro da Fase 2 do coletor (C6 a C12), as tarefas compartilham `cli.py`, `loop.py` e `compose.yaml`. Em paralelo, cada uma roda com `isolation: "worktree"` e o orquestrador integra uma de cada vez, rodando a verificação depois de cada integração.
 - Na `silver`, os trilhos e a ordem estão em `plano-silver.md`, na seção de paralelização.
+- No `gold`, a ordem está em `plano-gold.md`. O G1 precisa do Romualdo, pra criar o projeto no GCP.
 - Na dúvida sobre conflito de arquivos, serializar.
 
 ## Depois de cada tarefa

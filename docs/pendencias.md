@@ -9,7 +9,8 @@ Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 - [x] Fazer o login da API Olho Vivo funcionar (2026-12-18: login `true` e `/Posicao` com 2.045 linhas e 9.663 veículos às 11:39)
 - [ ] Achar os termos de uso da API Olho Vivo (não aparecem nas páginas do DevPlace)
 - [ ] Confirmar URL de download e licença do GTFS da SPTrans (hoje são placeholders em `src/peabiru/reference/gtfs.py`, e vão pro manifesto)
-- [ ] Criar a conta do GCP com os créditos de avaliação e conferir custo e região na calculadora
+- [ ] Criar o projeto no GCP pro BigQuery sandbox, sem cartão (necessário pra tarefa G1)
+- [ ] Pra VM da coleta: conferir custo e região na calculadora antes de ligar qualquer cobrança
 - [ ] Criar a conta no Grafana Cloud (plano grátis)
 - [ ] Criar a conta no Cloudflare Pages e decidir o domínio
 
@@ -27,6 +28,11 @@ Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 - [x] Viagem completa: chega a 500 m das duas pontas, ou a 10% do traçado nos menores que 5 km (2026-12-19)
 - [x] Critério de 95% de avanço da silver vale no conjunto das linhas cortadas, por sentido, e não linha a linha (2026-12-19)
 - [x] Construir a `silver`, S1 a S9, com o checkpoint final revisado (2026-12-19)
+- [x] Velocidade sem os 500 m de cada ponta, ou 10% do traçado nos menores que 5 km (2026-12-20, ver `evidencias/gold-exploracao-2026-12-20.md`)
+- [x] Espera média como indicador principal do intervalo, sem as passagens repetidas (2026-12-20, emenda do ADR 0014)
+- [x] Custo zero: BigQuery no sandbox, sem conta de cobrança (2026-12-20, emenda do ADR 0001)
+- [ ] Decidir como rodar a VM da coleta de 24 h sem gasto: créditos de avaliação, máquina do nível gratuito ou, em último caso, a máquina local (muda o ADR 0002 e o que o README pode afirmar). Entra no spec do `infra-gcp`
+- [ ] Antes do G4, confirmar duas regras que o `SPEC-gold` não define e o G2 teve que assumir: o movimento conta na hora da segunda leitura (12.021 movimentos da amostra cruzam a hora), e a hora vai de 0 a 23 sem data, então uma coleta que repita a mesma hora em dois dias soma os dois
 - [ ] Escolher o dia da coleta de 24 h (dia útil, fora de 24, 25 e 31/12 e 1/1)
 
 ## A medir na amostra
@@ -53,7 +59,8 @@ Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 - [ ] Spec do `infra-gcp`
 - [x] Spec da `silver` (2026-12-18)
 - [x] Plano e tarefas da `silver` (2026-12-18)
-- [ ] Spec do `gold`
+- [x] Spec do `gold` (2026-12-20)
+- [x] Plano e tarefas do `gold` (2026-12-20)
 - [ ] Spec da `orquestracao`
 - [ ] Spec do `replay-web` (com as referências visuais em `referencias/`). Decidido em 2026-12-17: o foco continua nos ônibus, e as linhas de metrô e trem entram desenhadas como referência de orientação no mapa
 - [ ] Spec do `registro`

@@ -111,7 +111,7 @@ ls data/silver/amostra-2026-12-18/
 
 - Passagem, intervalo e velocidade agregada (gold).
 - Simplificar as trajetórias do replay (gold, `replay_trips`, ADR 0015).
-- Carga no BigQuery (`orquestracao`).
+- Carga no BigQuery (`gold`).
 
 ## Perguntas em aberto
 

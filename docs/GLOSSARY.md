@@ -88,6 +88,14 @@ _Evitar_: espaçamento, distância entre ônibus
 O intervalo que a programação da SPTrans promete para uma linha-sentido numa faixa de horário.
 _Evitar_: frequência
 
+**Passagem repetida** (`repeated passage`):
+A passagem de um veículo num ponto de parada pouco depois de outra dele mesmo ali, quase sempre por posição errada na API. Não conta como outro ônibus.
+_Evitar_: duplicata
+
+**Espera média** (`average wait`):
+Quanto espera, em média, quem chega a um ponto de parada a qualquer momento, sem olhar o horário. Cresce quando os intervalos são irregulares, mesmo com a mesma quantidade de ônibus.
+_Evitar_: tempo de espera (parece medido com passageiros), metade do intervalo
+
 **Previsão** (`prediction`):
 O horário de chegada a um ponto de parada que a SPTrans estimava para um veículo, num dado momento.
 _Evitar_: estimativa, ETA

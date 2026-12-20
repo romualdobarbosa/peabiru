@@ -1,3 +1,5 @@
 # Measure headway as time between consecutive stop passages
 
 Headway is the time between two consecutive vehicles of the same route direction passing the same stop, with passage time interpolated from distance along the route. The alternative, distance between buses at one instant, is easier to compute but is not what a rider waiting at a stop experiences. Measured this way it is directly comparable with the scheduled headway in the GTFS `frequencies.txt`.
+
+Amended 2026-12-20: the main indicator built on headways is the average wait, the sum of the squared headways divided by twice their sum. The mean headway hides bunching: more riders arrive during a 30-minute gap than during a 2-minute one, so irregular service makes people wait longer than half the mean headway. It assumes riders arrive without checking the schedule, and the README says so. A vehicle that passes the same stop again within 20 minutes is not a new bus, since it almost always comes from a wrong position in the API; that passage is kept and flagged, but does not count as a headway.
