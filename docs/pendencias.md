@@ -2,6 +2,15 @@
 
 Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 
+## Roteiro até a coleta de 24 h (2026-12-20)
+
+Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cálculo se refaz depois, a partir dos dados brutos.
+
+1. [ ] Sentido errado na API e espera da `3459-10` sentido 1: investigar, o Romualdo aprova a regra, e só então a silver muda
+2. [ ] Terminar o gold, G6 a G9. O G9 roda já com a regra do sentido
+3. [ ] Preparar a coleta: VM sem gasto, reinício, imagem do coletor, monitoramento, termos de uso da API e escolha do dia, com um ensaio curto
+4. [ ] Coleta de 24 h
+
 ## Acesso e contas
 
 - [x] Cadastrar no DevPlace da SPTrans e criar o aplicativo Peabiru (2026-12-17)
@@ -53,7 +62,7 @@ Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 - [ ] Conferir na coleta de 24 h os limites de quarentena propostos no `SPEC-silver` (ADR 0013)
 - [ ] Medir de novo na coleta de 24 h, antes de confiar nos indicadores, os casos que abrem viagens falsas. Na amostra de 2 h: 593 recuos que voltam logo (como o veículo `16993`), 208 veículos contra o sentido informado, com 2.802 viagens, e 2 veículos que alternam entre duas linhas, dos quais só o `3117` abre viagens falsas. O `32244`, que faz ida e volta informando só um sentido, escapa da conta dos 208. Consultas em `evidencias/silver-2026-12-19.md`. Decidido em 2026-12-19 não criar regra antes disso
 - [ ] Investigar na coleta de 24 h o sentido errado na API: na amostra, 531 veículos têm sequências de 4 ou mais recuos, e em 94% desses movimentos o ônibus avança no traçado do sentido contrário. Decidir então se a silver corrige o sentido, marca essas viagens ou deixa como está (`evidencias/silver-2026-12-19.md`)
-- [ ] No Checkpoint 1 do gold, rever se o sentido errado na API pode mesmo esperar a coleta de 24 h. Na `3459-10`, pôr os ônibus no sentido certo leva a velocidade do sentido 1 de 5,6 pra 12,7 km/h e a espera do sentido 0 de 18,1 pra 8,9 min (`evidencias/gold-espera-2026-12-20.md`)
+- [x] Rever se o sentido errado na API pode esperar a coleta de 24 h (2026-12-20: não espera, entra antes do G9). Na `3459-10`, pôr os ônibus no sentido certo leva a velocidade do sentido 1 de 5,6 pra 12,7 km/h e a espera do sentido 0 de 18,1 pra 8,9 min (`evidencias/gold-espera-2026-12-20.md`)
 - [ ] Entender a espera de 22,6 min na `3459-10` sentido 1, contra 4,7 planejados: corrigir o sentido dos ônibus não muda esse número
 - [ ] Olhar o avanço por linha: no conjunto é de 97,4% nas linhas cortadas, mas 76 das 408 linhas-sentido cortadas e 198 das 1.679 normais ficam abaixo de 95% (`evidencias/silver-2026-12-19.md`)
 - [ ] Conferir na coleta de 24 h o casamento dos pontos de parada das previsões: 5 das 10 linhas finais (`172R-10`, `2730-10`, `6200-10`, `5300-10`, `576C-10`) ainda não foram medidas

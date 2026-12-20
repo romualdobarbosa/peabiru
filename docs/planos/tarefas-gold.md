@@ -68,8 +68,8 @@ Arquivos: `dbt/models/waiting/`, `dbt/tests/`, `tests/gold/test_bigquery_waiting
 
 ### Checkpoint 1
 
-- [ ] Revisão com o Romualdo: velocidade e espera das 5 duplas de linhas do ADR 0007, lado a lado.
-- [ ] O consumo dos 10 GiB até aqui.
+- [x] Revisão com o Romualdo: velocidade e espera das 5 duplas de linhas do ADR 0007, lado a lado.
+- [x] O consumo dos 10 GiB até aqui.
 
 ### - [ ] G6: Previsão × chegada (M)
 
