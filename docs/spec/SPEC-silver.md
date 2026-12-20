@@ -18,6 +18,7 @@ Metrô e CPTM estão no GTFS, mas não na API. Saem sozinhos, porque a silver s�
 1. **Preparo**: converte o export pra Parquet, em lotes, e projeta as posições pra EPSG:31983.
 2. **Ponto de corte** (ADR 0017): estima o ponto de corte de cada linha de sentido único e gera os traçados e os pontos de parada das duas metades. Linha com poucas leituras ou encaixe ruim vai pra lista de excluídas, com o motivo.
 3. **Distância na rota** (ADR 0012): projeta cada leitura no traçado da linha-sentido. Se a coordenada serve a mais de um lugar do traçado, a escolha olha a sequência de leituras do trecho inteiro e fica com a que melhor avança numa velocidade possível (emenda de 2026-12-19 no ADR 0012).
+3b. **Sentido errado** (ADR 0018, emenda de 2026-12-20): a API às vezes informa o sentido errado de um veículo, e a posição vem encaixada no traçado desse sentido. Cada leitura é localizada também no traçado do outro sentido da linha. Num trecho (leituras seguidas do mesmo veículo, linha e sentido informado, sem buraco de mais de `TRIP_MAX_GAP_S` nem salto), uma busca de menor custo escolhe o sentido de cada leitura: custam os metros de recuo, os metros acima de 120 km/h, a distância além de `OFF_ROUTE_M` do outro traçado e `DIRECTION_FIX_SWITCH_M` por troca de sentido. Um trecho trocado só vale com avanço de pelo menos `DIRECTION_FIX_MIN_ADVANCE_M` no outro traçado, `DIRECTION_FIX_MIN_READINGS` leituras e velocidade média até `DIRECTION_FIX_MAX_SPEED_KMH`. Ele recebe o outro sentido e a distância na rota recalculada nele. Leitura trocada a mais de `OFF_ROUTE_M` do traçado certo vai pra quarentena como `off_route`. A regra roda antes da viagem, pra ela já nascer no sentido certo.
 4. **Salto impossível**: se o veículo salta e a leitura seguinte volta pra perto de onde ele estava, a leitura do meio vai pra quarentena. Se ele salta e fica no lugar novo, nada vai pra quarentena: começa outra viagem. Nos dois casos o salto é registrado em `jumps.parquet`.
 5. **Viagem**: numera as viagens de cada veículo. Uma viagem nova começa quando muda a linha ou o sentido, quando há um buraco maior que `TRIP_MAX_GAP_S`, depois de um salto, ou quando o veículo fica mais que `TRIP_MAX_BACKWARD_M` atrás do ponto mais avançado da viagem. Toda viagem diz se cobriu o traçado inteiro: conta como completa a que chega a 500 m das duas pontas, ou a 10% do traçado se ele tiver menos de 5 km.
 6. **Distrito e subprefeitura**: spatial join da leitura com o distrito. A subprefeitura vem pelo código. Leitura válida fora do município fica sem distrito, e o relatório conta quantas são.
@@ -33,8 +34,8 @@ Em `data/silver/<run_id>/`:
 
 | Arquivo | Uma linha por | Geometria |
 |---|---|---|
-| `readings.parquet` | leitura válida, com viagem, distância na rota, corredor e distrito | ponto |
-| `trips.parquet` | viagem, com início, fim, trecho coberto e número de leituras | não |
+| `readings.parquet` | leitura válida, com viagem, distância na rota, corredor e distrito, o sentido corrigido (`direction_id`) e o da API (`reported_direction_id`) | ponto |
+| `trips.parquet` | viagem, com início, fim, trecho coberto, número de leituras e se o sentido foi corrigido | não |
 | `quarantine.parquet` | leitura recusada, com o motivo | ponto |
 | `jumps.parquet` | salto, com o veículo, a leitura antes e a depois, a distância, a velocidade aparente e o que foi feito (quarentena, viagem nova ou sem viagem, quando cai em linha excluída) | não |
 | `split_points.parquet` | linha de sentido único, com o ponto de corte, o acerto e o motivo se foi excluída | ponto |
@@ -76,6 +77,10 @@ Linha excluída pelo ponto de corte não é leitura ruim, então não entra na q
 | `OUTSIDE_CITY_M` | 2.000 | a leitura mais distante da amostra está a 957 m, em linhas que saem mesmo do município |
 | `CORRIDOR_MAX_DISTANCE_M` | 30 | a partir daí quase só aparecem outras ruas |
 | `CORRIDOR_MAX_GAP_M` | 50 | falha aceita dentro de um trecho, usada no teste |
+| `DIRECTION_FIX_MIN_ADVANCE_M` | 1.500 | acima disso, 19 de 19 trechos conferidos eram sentido errado; entre 1.000 e 1.500 m, 6 de 8 |
+| `DIRECTION_FIX_MIN_READINGS` | 4 | usado na investigação |
+| `DIRECTION_FIX_MAX_SPEED_KMH` | 60 | idem |
+| `DIRECTION_FIX_SWITCH_M` | 500 | custo de cada troca; 250 m ou 1.000 m mudam pouco |
 | `CORRIDOR_MIN_OVERLAP_M` | 300 | com 30 m de distância, nenhum trecho aceito cruza o corredor |
 
 Medições em `docs/evidencias/`: `saltos-2026-12-18.md`, `sentido-unico-2026-12-18.md` e `corredor-e-municipio-2026-12-18.md`.

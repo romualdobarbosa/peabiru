@@ -65,9 +65,10 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [x] Calibrar a regra do corredor: 30 m de distância e 300 m de extensão (2026-12-18, ver `evidencias/corredor-e-municipio-2026-12-18.md`)
 - [ ] Conferir na coleta de 24 h os limites de quarentena propostos no `SPEC-silver` (ADR 0013)
 - [ ] Medir de novo na coleta de 24 h, antes de confiar nos indicadores, os casos que abrem viagens falsas. Na amostra de 2 h: 593 recuos que voltam logo (como o veículo `16993`), 208 veículos contra o sentido informado, com 2.802 viagens, e 2 veículos que alternam entre duas linhas, dos quais só o `3117` abre viagens falsas. O `32244`, que faz ida e volta informando só um sentido, escapa da conta dos 208. Consultas em `evidencias/silver-2026-12-19.md`. Decidido em 2026-12-19 não criar regra antes disso
-- [ ] Investigar na coleta de 24 h o sentido errado na API: na amostra, 531 veículos têm sequências de 4 ou mais recuos, e em 94% desses movimentos o ônibus avança no traçado do sentido contrário. Decidir então se a silver corrige o sentido, marca essas viagens ou deixa como está (`evidencias/silver-2026-12-19.md`)
+- [x] Sentido errado na API: a silver corrige trechos com avanço de 1,5 km no outro traçado (2026-12-20, ADR 0018). Rever o mínimo na coleta de 24 h
+- [ ] Posição congelada: o ônibus fica parado 20 min ou mais e reaparece quilômetros adiante (174 saltos na amostra, 121 compatíveis com ter rodado). Medir na coleta de 24 h antes de criar regra
 - [x] Rever se o sentido errado na API pode esperar a coleta de 24 h (2026-12-20: não espera, entra antes do G9). Na `3459-10`, pôr os ônibus no sentido certo leva a velocidade do sentido 1 de 5,6 pra 12,7 km/h e a espera do sentido 0 de 18,1 pra 8,9 min (`evidencias/gold-espera-2026-12-20.md`)
-- [ ] Entender a espera de 22,6 min na `3459-10` sentido 1, contra 4,7 planejados: corrigir o sentido dos ônibus não muda esse número
+- [x] Espera de 22,6 min na `3459-10` sentido 1: serviço ralo de verdade na janela, com 15 de 41 ônibus parados no terminal (2026-12-20, `evidencias/sentido-errado-2026-12-20.md`). Conferir de novo nas 24 h
 - [ ] Olhar o avanço por linha: no conjunto é de 97,4% nas linhas cortadas, mas 76 das 408 linhas-sentido cortadas e 198 das 1.679 normais ficam abaixo de 95% (`evidencias/silver-2026-12-19.md`)
 - [ ] Conferir na coleta de 24 h o casamento dos pontos de parada das previsões: 5 das 10 linhas finais (`172R-10`, `2730-10`, `6200-10`, `5300-10`, `576C-10`) ainda não foram medidas
 

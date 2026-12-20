@@ -103,6 +103,20 @@ Arquivos: `src/peabiru/silver/build.py`, `src/peabiru/silver/quality.py`, `src/p
 
 Arquivos: `docs/evidencias/silver-<data>.md`. Depende de: S8.
 
+## Fase 4: emenda de 2026-12-20
+
+### - [ ] S10: Sentido errado na API (M)
+
+Regra no passo 3b do `SPEC-silver` e no ADR 0018. Investigação e scripts em `docs/evidencias/sentido-errado-2026-12-20.md`.
+
+- [ ] Unit tests com trechos pequenos de resposta conhecida: sentido errado que termina no terminal, que começa nele, trecho inteiro, retorno no meio da linha, ida e volta na mesma rua, manobra no terminal, ônibus parado, recuo curto, menos de 4 leituras, avanço abaixo de 1.500 m, velocidade acima de 60 km/h, troca legítima de sentido, linha cortada e linha sem o outro sentido.
+- [ ] `direction_id` é o sentido corrigido e `reported_direction_id` guarda o da API, em readings e quarantine. `trips.parquet` diz se a viagem foi corrigida, e o relatório de qualidade conta leituras, veículos e trechos corrigidos.
+- [ ] Leitura trocada longe do traçado certo vai pra quarentena como `off_route`.
+- [ ] Na amostra inteira, os números batem com a investigação refeita a 1.500 m, e a diferença está explicada.
+- [ ] Rodar duas vezes e mudar o número de partes dá o mesmo resultado. Tempo e memória medidos.
+
+Arquivos: `src/peabiru/silver/`, `src/peabiru/config.py` se as variáveis forem configuráveis, `tests/silver/`, `tests/fixtures/` se precisar. Depende de: S9.
+
 ### Checkpoint final
 
 - [x] Todos os critérios de sucesso do `SPEC-silver` marcados.

@@ -42,6 +42,10 @@ _Evitar_: rota, itinerário
 Para qual lado a linha está rodando: do terminal principal para o secundário, ou o contrário.
 _Evitar_: direção, ida/volta
 
+**Sentido informado** (`reported direction`):
+O sentido que a API diz que o veículo está fazendo. Às vezes está errado, e a silver guarda os dois.
+_Evitar_: sentido da API, sentido original
+
 **Linha-sentido** (`route direction`):
 Uma linha num sentido. É a unidade em que o traçado, os pontos e o intervalo fazem sentido.
 _Evitar_: viagem, trip (a programação da SPTrans chama isso de "trip", mas aqui viagem é outra coisa)

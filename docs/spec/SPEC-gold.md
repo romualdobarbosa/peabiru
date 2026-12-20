@@ -115,7 +115,7 @@ O login usa a conta pessoal (`gcloud auth application-default login`), sem chave
 
 ## Fora do escopo
 
-- Corrigir o sentido errado da API. Esse ônibus some do sentido certo e pode abrir um buraco falso na espera. A decisão fica pra coleta de 24 h (`docs/pendencias.md`).
+- Corrigir o sentido errado da API: a silver já entrega o sentido corrigido (ADR 0018). O gold usa `direction_id` sem mudança nos modelos.
 - Encadear os comandos (`orquestracao`). O `SPEC-silver` deixava a carga pra lá, mas o gold precisa dela pra ser construído, então o comando nasce aqui e a orquestração só chama.
 - Indicador por distrito ou subprefeitura. O dado está na silver se fizer falta no site.
 
