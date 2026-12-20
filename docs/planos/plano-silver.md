@@ -48,7 +48,7 @@ O sentido da API (1 e 2) vira `direction_id` (0 e 1) uma vez só, no S1 (ADR 001
 
 ## Números de conferência
 
-Vêm de `docs/evidencias/` e servem pra comparar no S9. Diferença pequena é esperada, porque a exploração usou o GTFS de 17/12 e regras mais simples. Diferença grande precisa de explicação antes de marcar a tarefa.
+Vêm de `docs/evidencias/` e servem pra comparar no S9. Diferença pequena é esperada, porque a exploração usou regras mais simples (o GTFS de 17/12 é idêntico ao de 18/12). As diferenças estão explicadas em `docs/evidencias/silver-2026-12-19.md`. Diferença grande precisa de explicação antes de marcar a tarefa.
 
 | Medida | Valor na exploração |
 |---|---|

@@ -95,11 +95,11 @@ Arquivos: `src/peabiru/silver/predictions.py`, `tests/silver/test_predictions.py
 
 Arquivos: `src/peabiru/silver/build.py`, `src/peabiru/silver/quality.py`, `src/peabiru/cli.py`, `tests/silver/test_build.py`, `tests/silver/test_quality.py`, `tests/fixtures/export_mini/`. Depende de: S2 a S7.
 
-### - [ ] S9: Amostra real e evidência (S)
+### - [x] S9: Amostra real e evidência (S)
 
-- [ ] `peabiru silver data/export/amostra-2026-12-18` termina com código 0, e os números do plano foram comparados um a um.
-- [ ] Tempo e pico de memória medidos, com a projeção pras 24 h. Se a projeção não couber na máquina, isso vira pendência antes da coleta oficial.
-- [ ] Números e comandos em `docs/evidencias/silver-<data>.md`.
+- [x] `peabiru silver data/export/amostra-2026-12-18` termina com código 0, e os números do plano foram comparados um a um.
+- [x] Tempo e pico de memória medidos, com a projeção pras 24 h. Se a projeção não couber na máquina, isso vira pendência antes da coleta oficial.
+- [x] Números e comandos em `docs/evidencias/silver-<data>.md`.
 
 Arquivos: `docs/evidencias/silver-<data>.md`. Depende de: S8.
 

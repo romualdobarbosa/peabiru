@@ -90,16 +90,16 @@ ls data/silver/amostra-2026-12-18/
 
 ## Critérios de sucesso
 
-- [ ] Toda leitura do export está em `readings.parquet` ou em `quarantine.parquet`, nunca nas duas e nunca em nenhuma.
-- [ ] Dentro de uma viagem, o tempo sempre cresce e a distância na rota nunca recua mais que `TRIP_MAX_BACKWARD_M`.
+- [x] Toda leitura do export está em `readings.parquet` ou em `quarantine.parquet`, nunca nas duas e nunca em nenhuma.
+- [x] Dentro de uma viagem, o tempo sempre cresce e a distância na rota nunca recua mais que `TRIP_MAX_BACKWARD_M`.
 - [ ] Nas linhas de sentido único que ficaram, pelo menos 95% dos movimentos de cada sentido avançam.
-- [ ] Todo traçado cortado soma o comprimento do original, e todo ponto de parada dele cai em uma das metades.
-- [ ] Todo salto está em `jumps.parquet`, e nenhuma viagem tem um salto no meio.
-- [ ] Uma linha que só cruza um corredor não recebe esse corredor.
-- [ ] Com uma taxa acima do limite, o comando grava o relatório e sai com erro.
-- [ ] Rodar duas vezes com a mesma entrada produz os mesmos arquivos.
-- [ ] Os GeoParquet abrem no GeoPandas e no DuckDB `spatial`.
-- [ ] A amostra de 2 h passa inteira. O tempo e o pico de memória ficam registrados, com a projeção pras 24 h, que devem ter umas 12 vezes mais leituras.
+- [x] Todo traçado cortado soma o comprimento do original, e todo ponto de parada dele cai em uma das metades.
+- [x] Todo salto está em `jumps.parquet`, e nenhuma viagem tem um salto no meio.
+- [x] Uma linha que só cruza um corredor não recebe esse corredor.
+- [x] Com uma taxa acima do limite, o comando grava o relatório e sai com erro.
+- [x] Rodar duas vezes com a mesma entrada produz os mesmos arquivos.
+- [x] Os GeoParquet abrem no GeoPandas e no DuckDB `spatial`.
+- [x] A amostra de 2 h passa inteira. O tempo e o pico de memória ficam registrados, com a projeção pras 24 h, que devem ter umas 12 vezes mais leituras.
 
 ## Testes
 
@@ -115,5 +115,5 @@ ls data/silver/amostra-2026-12-18/
 
 ## Perguntas em aberto
 
-- Um veículo que alterna entre duas linhas a cada leitura, como o `3117` na amostra: a regra do salto manda pra quarentena leituras das duas. Na amostra só ele faz isso (2026-12-18). Sem regra própria por enquanto: conferir de novo na coleta de 24 h.
+- Um veículo que alterna entre duas linhas a cada leitura, como o `3117` na amostra: a regra do salto manda pra quarentena leituras das duas. Na amostra, além dele só o `5120` alterna, e sem dano, porque uma das linhas está fora do GTFS e sai antes. Sem regra própria por enquanto: conferir de novo na coleta de 24 h.
 - A amostra é de um começo de tarde. Os limites precisam ser conferidos com madrugada e pico na coleta de 24 h.
