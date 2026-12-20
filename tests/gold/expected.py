@@ -12,9 +12,11 @@ Use. ``read_run`` reads a silver, whole or only some routes. ``speeds`` and
     expected.speeds(run).route_speed_hourly
     expected.waits(run).headways
 
-Hours. ``hour`` is the hour of the day in São Paulo, from 0 to 23, as in the
-scheduled headways. A movement belongs to the hour of its second reading and a
-headway to the one of its second passage.
+Hours. The key is ``local_date`` and ``hour``, the date and the hour of the day
+(0 to 23) in São Paulo, so the same hour of two days is two rows. pandas gives
+the date as a timestamp at midnight, without time zone. A movement belongs to
+the date and hour of its second reading, and a headway to the ones of its
+second passage. The scheduled headways have no date and match by hour only.
 
 Joining rows. Every hourly table has the sums and the counts. ``speed_kmh``,
 ``average_wait_secs`` and ``scheduled_wait_secs`` add them up before dividing.
@@ -73,9 +75,11 @@ class Speeds:
     ``speed_kmh``, null if no movement counts.
 
     Attributes:
-        route_speed_hourly: By ``route_id``, ``direction_id`` and ``hour``.
-        corridor_speed_hourly: By ``corridor_id`` and ``hour``. A null
-            ``corridor_id`` is the row of what is outside every corridor.
+        route_speed_hourly: By ``route_id``, ``direction_id``,
+            ``local_date`` and ``hour``.
+        corridor_speed_hourly: By ``corridor_id``, ``local_date`` and
+            ``hour``. A null ``corridor_id`` is the row of what is outside
+            every corridor.
     """
 
     route_speed_hourly: pd.DataFrame
@@ -90,12 +94,13 @@ class Waits:
         stop_passages: One row for each trip and stop passed, with
             ``passed_at`` and ``is_repeated``.
         headways: One row for each headway, at its second passage, with
-            ``scheduled_headway_secs`` (null if that hour has none) and
-            ``is_out_of_service``.
-        route_wait_hourly: By ``route_id``, ``direction_id`` and ``hour``,
-            without the headways out of service. An hour with no headway left
-            has no row. ``scheduled_product_sum`` is the sum of each headway
-            times the scheduled one.
+            ``local_date``, ``hour``, ``scheduled_headway_secs`` (null if
+            that hour has none) and ``is_out_of_service``.
+        route_wait_hourly: By ``route_id``, ``direction_id``,
+            ``local_date`` and ``hour``, without the headways out of
+            service. An hour with no headway left has no row.
+            ``scheduled_product_sum`` is the sum of each headway times the
+            scheduled one.
     """
 
     stop_passages: pd.DataFrame
@@ -197,6 +202,7 @@ def speeds(run: Run) -> Speeds:
                 FROM (
                     SELECT
                         {keys},
+                        local_date,
                         hour,
                         coalesce(sum(to_m - from_m)
                             FILTER (NOT is_too_fast), 0) AS distance_m,
@@ -206,9 +212,9 @@ def speeds(run: Run) -> Speeds:
                         count(*) FILTER (is_too_fast) AS too_fast_count
                     FROM counted
                     WHERE {where}
-                    GROUP BY {keys}, hour
+                    GROUP BY {keys}, local_date, hour
                 )
-                ORDER BY {keys}, hour
+                ORDER BY {keys}, local_date, hour
             """).df()
 
         return Speeds(
@@ -257,6 +263,7 @@ def waits(run: Run) -> Waits:
                     SELECT
                         route_id,
                         direction_id,
+                        local_date,
                         hour,
                         count(*) AS headway_count,
                         sum(headway_secs) AS headway_sum_secs,
@@ -273,9 +280,9 @@ def waits(run: Run) -> Waits:
                         median(headway_secs) AS median_headway_secs
                     FROM headways
                     WHERE NOT is_out_of_service
-                    GROUP BY route_id, direction_id, hour
+                    GROUP BY route_id, direction_id, local_date, hour
                 )
-                ORDER BY route_id, direction_id, hour
+                ORDER BY route_id, direction_id, local_date, hour
             """).df(),
         )
 
@@ -307,7 +314,11 @@ def _connect(run: Run) -> duckdb.DuckDBPyConnection:
     # farthest the trip had gone by then.
     connection.execute("""
         CREATE TABLE movements AS
-        SELECT *, hour(to_at) AS hour, epoch(to_at - from_at) AS secs
+        SELECT
+            *,
+            to_at::DATE AS local_date,
+            hour(to_at) AS hour,
+            epoch(to_at - from_at) AS secs
         FROM (
             SELECT
                 trip_id,
@@ -427,6 +438,7 @@ def _create_headways(connection: duckdb.DuckDBPyConnection) -> None:
         )
         SELECT
             m.*,
+            m.passed_at::DATE AS local_date,
             hour(m.passed_at) AS hour,
             epoch(m.passed_at - m.previous_passed_at) AS headway_secs,
             s.headway_secs AS scheduled_headway_secs,

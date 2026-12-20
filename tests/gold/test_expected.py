@@ -18,6 +18,9 @@ from gold import expected
 START = pd.Timestamp("2026-12-18T16:00:00Z")
 MINUTE = 60
 HOUR = 3600
+# As the tables give the local date of START and of the day after.
+DAY = pd.Timestamp("2026-12-18")
+NEXT_DAY = pd.Timestamp("2026-12-19")
 
 # Route "A" is 10 km long, so its ends are cut at 500 m. "short" is 2 km long
 # and is cut at 10%, 200 m. "split" is one shape cut in two halves.
@@ -133,6 +136,7 @@ def test_speed_is_total_distance_over_total_time():
         {
             "route_id": "A",
             "direction_id": 0,
+            "local_date": DAY,
             "hour": 13,
             "distance_m": 1500,
             "duration_secs": 400,
@@ -215,6 +219,40 @@ def test_a_movement_belongs_to_the_hour_of_its_second_reading():
     ).route_speed_hourly
 
     assert result["hour"].tolist() == [14]
+
+
+def test_a_movement_over_midnight_is_of_the_day_of_its_second_reading():
+    midnight = 11 * HOUR
+    trip = _trip(
+        # 22:00 is already the next day in UTC, but not in São Paulo.
+        [
+            (midnight - 2 * HOUR - 100, 1000),
+            (midnight - 2 * HOUR, 1100),
+            (midnight - 50, 1300),
+            (midnight, 1700),
+        ]
+    )
+
+    result = expected.speeds(_run(trip))
+
+    for rows in (result.route_speed_hourly, result.corridor_speed_hourly):
+        assert rows["local_date"].tolist() == [DAY, DAY, NEXT_DAY]
+        assert rows["hour"].tolist() == [22, 23, 0]
+        assert rows["distance_m"].tolist() == [100, 200, 400]
+
+
+def test_speed_keeps_the_same_hour_of_two_days_apart():
+    result = expected.speeds(
+        _run(
+            _trip([(0, 1000), (100, 2000)]),
+            _trip([(24 * HOUR, 1000), (24 * HOUR + 100, 1500)]),
+        )
+    )
+
+    for rows in (result.route_speed_hourly, result.corridor_speed_hourly):
+        assert rows["local_date"].tolist() == [DAY, NEXT_DAY]
+        assert rows["hour"].tolist() == [13, 13]
+        assert rows["distance_m"].tolist() == [1000, 500]
 
 
 def test_a_movement_is_in_a_corridor_when_both_readings_are():
@@ -416,9 +454,11 @@ def test_a_headway_can_cross_midnight():
         )
     )
 
+    assert result.headways["local_date"].tolist() == [NEXT_DAY]
     assert result.headways["hour"].tolist() == [0]
     assert result.headways["scheduled_headway_secs"].tolist() == [1800]
     assert result.headways["is_out_of_service"].tolist() == [False]
+    assert result.route_wait_hourly["local_date"].tolist() == [NEXT_DAY]
 
 
 def test_both_halves_of_a_split_route_take_the_round_trip_headway():
@@ -465,6 +505,7 @@ def test_average_wait_weighs_the_long_headways():
         {
             "route_id": "A",
             "direction_id": 0,
+            "local_date": DAY,
             "hour": 13,
             "headway_count": 2,
             "headway_sum_secs": 1200,
@@ -479,6 +520,27 @@ def test_average_wait_weighs_the_long_headways():
             "gap_share": 0,
         }
     ]
+
+
+def test_wait_keeps_the_same_hour_of_two_days_apart():
+    day = 24 * HOUR
+    result = expected.waits(
+        _run(
+            *(
+                _passing(seconds, f"v{seconds}")
+                for seconds in (0, 600, day, day + 300)
+            ),
+            scheduled=dict.fromkeys(range(24), 900),
+        )
+    )
+
+    # The headway from one day to the other is of the second one.
+    rows = result.route_wait_hourly
+    assert rows["local_date"].tolist() == [DAY, NEXT_DAY]
+    assert rows["hour"].tolist() == [13, 13]
+    assert rows["headway_sum_secs"].tolist() == [600, day - 600 + 300]
+    # The schedule has no date: both days take the one of 13:00.
+    assert result.headways["scheduled_headway_secs"].tolist() == [900] * 3
 
 
 def test_bunched_is_under_25_percent_and_gap_is_over_double():

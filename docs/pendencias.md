@@ -32,7 +32,7 @@ Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 - [x] Espera média como indicador principal do intervalo, sem as passagens repetidas (2026-12-20, emenda do ADR 0014)
 - [x] Custo zero: BigQuery no sandbox, sem conta de cobrança (2026-12-20, emenda do ADR 0001)
 - [ ] Decidir como rodar a VM da coleta de 24 h sem gasto: créditos de avaliação, máquina do nível gratuito ou, em último caso, a máquina local (muda o ADR 0002 e o que o README pode afirmar). Entra no spec do `infra-gcp`
-- [ ] Antes do G4, confirmar duas regras que o `SPEC-gold` não define e o G2 teve que assumir: o movimento conta na hora da segunda leitura (12.021 movimentos da amostra cruzam a hora), e a hora vai de 0 a 23 sem data, então uma coleta que repita a mesma hora em dois dias soma os dois
+- [x] Movimento conta na hora da segunda leitura, e as tabelas por hora guardam a data junto da hora (2026-12-20, no `SPEC-gold`)
 - [ ] Escolher o dia da coleta de 24 h (dia útil, fora de 24, 25 e 31/12 e 1/1)
 
 ## A medir na amostra

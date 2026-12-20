@@ -38,6 +38,7 @@ O BigQuery só entra quando precisar dele. As regras são conferidas antes em Du
    - Ficam de fora os movimentos com alguma leitura a menos de `TERMINAL_CUT_M` de uma ponta do traçado, ou de `TERMINAL_CUT_SHARE` dele, o que for menor. Assim a espera no terminal não conta como lentidão.
    - Semáforo, ponto de parada e trânsito ficam.
    - Movimentos acima de `MAX_SPEED_KMH` saem e são contados. Recuos pequenos ficam, porque tirar só os negativos puxaria a média pra cima.
+   - O movimento conta na hora local da segunda leitura, a mesma regra do intervalo.
    - Um movimento é do corredor quando as duas leituras estão no mesmo corredor, e fora de corredor quando nenhuma está em um. Os que entram ou saem só contam na velocidade da linha.
 4. **Passagem**: o instante em que a viagem alcança a distância na rota de cada ponto de parada, interpolado entre as duas leituras. Cada viagem passa uma vez só em cada ponto: um recuo não gera outra passagem.
 5. **Passagem repetida**: a do mesmo veículo no mesmo ponto da linha-sentido menos de `REPEATED_PASSAGE_S` depois da anterior dele. Vem quase sempre de posição errada na API. Fica na tabela, marcada, e não entra no intervalo.
@@ -65,6 +66,8 @@ O BigQuery só entra quando precisar dele. As regras são conferidas antes em Du
 | `prediction_accuracy` | linha e faixa de antecedência |
 | `replay_trips` | viagem |
 | `route_directions` e `stops` | linha-sentido e ponto, com `GEOGRAPHY` |
+
+Nas tabelas por hora, a chave é a data e a hora locais (`local_date` e `hour`, de 0 a 23). Sem a data, uma coleta que começa às 10:20 e termina às 10:20 do dia seguinte misturaria as 10h dos dois dias. O intervalo planejado não tem data e casa só pela hora.
 
 As tabelas por hora guardam também as somas e as contagens. Juntar horas ou linhas é somar e dividir de novo, nunca tirar média de médias.
 
