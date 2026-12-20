@@ -1,0 +1,75 @@
+version: 2
+
+models:
+  - name: route_directions
+    description: >
+      One row per route direction, with its shape, for the map of the replay.
+      When it loads a shape, BigQuery may add a vertex where the line crosses
+      itself, drop some where it goes back over itself, or store it as a
+      MULTILINESTRING (docs/evidencias/gold-carga-2026-12-20.md). Measure with
+      `length_m`, never with the geography.
+    data_tests:
+      - unique:
+          name: route_directions_one_per_route_direction
+          arguments:
+            column_name: "format('%T', (route_id, direction_id))"
+    columns:
+      - name: route_id
+        description: Route, such as 6450-10.
+        data_tests: [not_null]
+      - name: direction_id
+        description: Direction, 0 or 1.
+        data_tests: [not_null]
+      - name: length_m
+        description: Length of the shape, in metres, measured in the silver.
+        data_tests: [not_null]
+      - name: is_split
+        description: Whether the route was cut in two halves (ADR 0017).
+        data_tests: [not_null]
+      - name: geography
+        description: The shape, in WGS 84.
+        data_tests:
+          - geography_is_valid:
+              arguments:
+                types: [ST_LineString, ST_MultiLineString]
+
+  - name: stops
+    description: >
+      One row per stop of each route direction, in order, for the map of the
+      replay. A route direction may visit the same stop twice, in two rows.
+    data_tests:
+      - unique:
+          name: stops_one_per_route_direction_and_sequence
+          arguments:
+            column_name: "format('%T', (route_id, direction_id, stop_sequence))"
+      - relationships:
+          name: stops_belong_to_a_route_direction
+          arguments:
+            column_name: "format('%T', (route_id, direction_id))"
+            to: ref('route_directions')
+            field: "format('%T', (route_id, direction_id))"
+    columns:
+      - name: route_id
+        description: Route, such as 6450-10.
+        data_tests: [not_null]
+      - name: direction_id
+        description: Direction, 0 or 1.
+        data_tests: [not_null]
+      - name: stop_sequence
+        description: Position of the stop in the route direction.
+        data_tests: [not_null]
+      - name: stop_id
+        description: Stop, as in the GTFS.
+        data_tests: [not_null]
+      - name: stop_name
+        description: Name of the stop.
+      - name: distance_along_m
+        description: >
+          Distance along the route, in metres, measured in the silver.
+        data_tests: [not_null]
+      - name: geography
+        description: The stop, in WGS 84.
+        data_tests:
+          - geography_is_valid:
+              arguments:
+                types: [ST_Point]

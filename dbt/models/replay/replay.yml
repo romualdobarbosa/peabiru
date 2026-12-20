@@ -1,0 +1,212 @@
+version: 2
+
+models:
+  - name: replay_trips
+    description: >
+      One row per trip, with the trajectory that the replay animates: three
+      arrays of the same length, aligned by position, with the instants and the
+      positions of the readings in time order. A reading at the same position as
+      the one before it and the one after it, in the same trip, is left out: it
+      adds nothing to a line drawn between its neighbours. The first and the
+      last reading of each stand stay, so the bus waits where it stood instead
+      of creeping from one stand to the next. "Same position" is exact equality
+      of longitude and latitude. Splitting into hourly files and lowering the
+      resolution belong to replay-web (ADR 0015).
+    data_tests:
+      - accepted_values:
+          name: replay_trips_arrays_are_aligned
+          arguments:
+            column_name: >-
+              array_length(instants) > 0
+              and array_length(lons) = array_length(instants)
+              and array_length(lats) = array_length(instants)
+              and instants[offset(0)] = started_at
+              and instants[ordinal(array_length(instants))] = ended_at
+            values: [true]
+            quote: false
+    columns:
+      - name: trip_key
+        description: Number that stands for the trip.
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              arguments:
+                to: source('silver', 'src_trips')
+                field: trip_key
+      - name: vehicle_id
+        description: Vehicle that made the trip.
+        data_tests: [not_null]
+      - name: route_id
+        description: Route, such as 6450-10.
+        data_tests: [not_null]
+      - name: direction_id
+        description: Direction, 0 or 1.
+        data_tests: [not_null]
+      - name: started_at
+        description: First reading of the trip, in UTC. It is the first instant.
+        data_tests: [not_null]
+      - name: ended_at
+        description: Last reading of the trip, in UTC. It is the last instant.
+        data_tests: [not_null]
+      - name: instants
+        description: >
+          When each position was captured, in UTC, strictly increasing.
+      - name: lons
+        description: Longitude of each position, WGS 84, aligned with `instants`.
+      - name: lats
+        description: Latitude of each position, WGS 84, aligned with `instants`.
+
+unit_tests:
+  - name: bus_standing_keeps_the_first_and_the_last_reading
+    description: >
+      The bus moves, stands at (2, 2) for four readings and leaves. The two in
+      the middle go, and it waits there from 16:00:15 to 16:01:00.
+    model: replay_trips
+    given:
+      - input: source('silver', 'src_trips')
+        rows:
+          - {trip_key: 1, vehicle_id: v1, route_id: A, direction_id: 0, started_at: "2026-12-18 16:00:00+00", ended_at: "2026-12-18 16:01:15+00"}
+      - input: source('silver', 'src_readings')
+        rows:
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:00+00", lon: 1.0, lat: 1.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:15+00", lon: 2.0, lat: 2.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:30+00", lon: 2.0, lat: 2.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:45+00", lon: 2.0, lat: 2.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:01:00+00", lon: 2.0, lat: 2.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:01:15+00", lon: 3.0, lat: 3.0}
+    expect:
+      rows:
+        - trip_key: 1
+          vehicle_id: v1
+          route_id: A
+          direction_id: 0
+          started_at: "2026-12-18 16:00:00+00"
+          ended_at: "2026-12-18 16:01:15+00"
+          instants: ["2026-12-18 16:00:00+00", "2026-12-18 16:00:15+00", "2026-12-18 16:01:00+00", "2026-12-18 16:01:15+00"]
+          lons: [1.0, 2.0, 2.0, 3.0]
+          lats: [1.0, 2.0, 2.0, 3.0]
+
+  - name: two_stands_in_the_same_trip
+    description: >
+      Three readings at (2, 2), one moving, then three at (4, 4). Each stand
+      keeps its two ends. The readings arrive out of order.
+    model: replay_trips
+    given:
+      - input: source('silver', 'src_trips')
+        rows:
+          - {trip_key: 1, vehicle_id: v1, route_id: A, direction_id: 0, started_at: "2026-12-18 16:00:00+00", ended_at: "2026-12-18 16:02:00+00"}
+      - input: source('silver', 'src_readings')
+        rows:
+          - {trip_key: 1, captured_at: "2026-12-18 16:01:30+00", lon: 4.0, lat: 4.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:00+00", lon: 1.0, lat: 1.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:15+00", lon: 2.0, lat: 2.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:30+00", lon: 2.0, lat: 2.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:45+00", lon: 2.0, lat: 2.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:01:00+00", lon: 3.0, lat: 3.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:01:15+00", lon: 4.0, lat: 4.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:01:45+00", lon: 4.0, lat: 4.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:02:00+00", lon: 5.0, lat: 5.0}
+    expect:
+      rows:
+        - trip_key: 1
+          instants: ["2026-12-18 16:00:00+00", "2026-12-18 16:00:15+00", "2026-12-18 16:00:45+00", "2026-12-18 16:01:00+00", "2026-12-18 16:01:15+00", "2026-12-18 16:01:45+00", "2026-12-18 16:02:00+00"]
+          lons: [1.0, 2.0, 2.0, 3.0, 4.0, 4.0, 5.0]
+          lats: [1.0, 2.0, 2.0, 3.0, 4.0, 4.0, 5.0]
+
+  - name: stands_at_the_start_and_at_the_end_of_the_trip
+    description: >
+      The trip starts with three readings at (1, 1) and ends with three at
+      (3, 3). The first and the last reading of the trip always stay.
+    model: replay_trips
+    given:
+      - input: source('silver', 'src_trips')
+        rows:
+          - {trip_key: 1, vehicle_id: v1, route_id: A, direction_id: 0, started_at: "2026-12-18 16:00:00+00", ended_at: "2026-12-18 16:01:30+00"}
+      - input: source('silver', 'src_readings')
+        rows:
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:00+00", lon: 1.0, lat: 1.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:15+00", lon: 1.0, lat: 1.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:30+00", lon: 1.0, lat: 1.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:45+00", lon: 2.0, lat: 2.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:01:00+00", lon: 3.0, lat: 3.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:01:15+00", lon: 3.0, lat: 3.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:01:30+00", lon: 3.0, lat: 3.0}
+    expect:
+      rows:
+        - trip_key: 1
+          instants: ["2026-12-18 16:00:00+00", "2026-12-18 16:00:30+00", "2026-12-18 16:00:45+00", "2026-12-18 16:01:00+00", "2026-12-18 16:01:30+00"]
+          lons: [1.0, 1.0, 2.0, 3.0, 3.0]
+          lats: [1.0, 1.0, 2.0, 3.0, 3.0]
+
+  - name: coming_back_to_the_same_place_is_not_a_repetition
+    description: >
+      The bus stands at (1, 1), leaves for (2, 2) and stands at (1, 1) again.
+      The two stands are apart, each with its own ends. A stand of two readings
+      keeps both.
+    model: replay_trips
+    given:
+      - input: source('silver', 'src_trips')
+        rows:
+          - {trip_key: 1, vehicle_id: v1, route_id: A, direction_id: 0, started_at: "2026-12-18 16:00:00+00", ended_at: "2026-12-18 16:01:30+00"}
+      - input: source('silver', 'src_readings')
+        rows:
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:00+00", lon: 1.0, lat: 1.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:15+00", lon: 1.0, lat: 1.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:30+00", lon: 1.0, lat: 1.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:45+00", lon: 2.0, lat: 2.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:01:00+00", lon: 1.0, lat: 1.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:01:15+00", lon: 1.0, lat: 1.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:01:30+00", lon: 2.0, lat: 2.0}
+    expect:
+      rows:
+        - trip_key: 1
+          instants: ["2026-12-18 16:00:00+00", "2026-12-18 16:00:30+00", "2026-12-18 16:00:45+00", "2026-12-18 16:01:00+00", "2026-12-18 16:01:15+00", "2026-12-18 16:01:30+00"]
+          lons: [1.0, 1.0, 2.0, 1.0, 1.0, 2.0]
+          lats: [1.0, 1.0, 2.0, 1.0, 1.0, 2.0]
+
+  - name: trips_with_one_reading_or_no_repetition_stay_whole
+    description: >
+      Trip 1 has one reading. Trip 2 never repeats a position: (1, 2) shares the
+      longitude of the one before and the latitude of the one after, and is not
+      the same place as either. Trip 3 stands at the place of trip 2 at the same
+      time: another trip is no repetition.
+    model: replay_trips
+    given:
+      - input: source('silver', 'src_trips')
+        rows:
+          - {trip_key: 1, vehicle_id: v1, route_id: A, direction_id: 0, started_at: "2026-12-18 16:00:00+00", ended_at: "2026-12-18 16:00:00+00"}
+          - {trip_key: 2, vehicle_id: v2, route_id: A, direction_id: 1, started_at: "2026-12-18 16:00:00+00", ended_at: "2026-12-18 16:00:30+00"}
+          - {trip_key: 3, vehicle_id: v3, route_id: B, direction_id: 0, started_at: "2026-12-18 16:00:00+00", ended_at: "2026-12-18 16:00:30+00"}
+      - input: source('silver', 'src_readings')
+        rows:
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:00+00", lon: 9.0, lat: 9.0}
+          - {trip_key: 2, captured_at: "2026-12-18 16:00:00+00", lon: 1.0, lat: 1.0}
+          - {trip_key: 2, captured_at: "2026-12-18 16:00:15+00", lon: 1.0, lat: 2.0}
+          - {trip_key: 2, captured_at: "2026-12-18 16:00:30+00", lon: 2.0, lat: 2.0}
+          - {trip_key: 3, captured_at: "2026-12-18 16:00:00+00", lon: 1.0, lat: 1.0}
+          - {trip_key: 3, captured_at: "2026-12-18 16:00:15+00", lon: 1.0, lat: 2.0}
+          - {trip_key: 3, captured_at: "2026-12-18 16:00:30+00", lon: 1.0, lat: 2.0}
+    expect:
+      rows:
+        - trip_key: 1
+          vehicle_id: v1
+          route_id: A
+          direction_id: 0
+          instants: ["2026-12-18 16:00:00+00"]
+          lons: [9.0]
+          lats: [9.0]
+        - trip_key: 2
+          vehicle_id: v2
+          route_id: A
+          direction_id: 1
+          instants: ["2026-12-18 16:00:00+00", "2026-12-18 16:00:15+00", "2026-12-18 16:00:30+00"]
+          lons: [1.0, 1.0, 2.0]
+          lats: [1.0, 2.0, 2.0]
+        - trip_key: 3
+          vehicle_id: v3
+          route_id: B
+          direction_id: 0
+          instants: ["2026-12-18 16:00:00+00", "2026-12-18 16:00:15+00", "2026-12-18 16:00:30+00"]
+          lons: [1.0, 1.0, 1.0]
+          lats: [1.0, 2.0, 2.0]

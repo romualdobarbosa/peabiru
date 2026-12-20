@@ -81,11 +81,11 @@ Arquivos: `dbt/models/waiting/`, `dbt/tests/`, `tests/gold/test_bigquery_waiting
 
 Arquivos: `dbt/models/predictions/`, `tests/gold/test_bigquery_predictions.py`. Depende de: G5.
 
-### - [ ] G7: Replay e tabelas do mapa (S)
+### - [x] G7: Replay e tabelas do mapa (S)
 
-- [ ] `replay_trips` tem uma linha por viagem, com os instantes crescentes e o mesmo número de instantes e de posições.
-- [ ] Leituras repetidas no mesmo lugar saem, mas a primeira e a última de cada parada ficam, pro ônibus não se arrastar enquanto está parado.
-- [ ] `route_directions` e `stops` têm `GEOGRAPHY` válida.
+- [x] `replay_trips` tem uma linha por viagem, com os instantes crescentes e o mesmo número de instantes e de posições.
+- [x] Leituras repetidas no mesmo lugar saem, mas a primeira e a última de cada parada ficam, pro ônibus não se arrastar enquanto está parado.
+- [x] `route_directions` e `stops` têm `GEOGRAPHY` válida.
 
 Atenção: o BigQuery altera alguns traçados na carga (`docs/evidencias/gold-carga-2026-12-20.md`). Medidas saem de `length_m` e `distance_along_m`, nunca da geometria.
 

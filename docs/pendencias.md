@@ -9,7 +9,9 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 1. [ ] Sentido errado na API e espera da `3459-10` sentido 1: investigar, o Romualdo aprova a regra, e só então a silver muda
 2. [ ] Terminar o gold, G6 a G9. O G9 roda já com a regra do sentido
 3. [ ] Preparar a coleta: VM sem gasto, reinício, imagem do coletor, monitoramento, termos de uso da API e escolha do dia, com um ensaio curto
-4. [ ] Coleta de 24 h
+4. [ ] Primeira coleta em 2026-12-21, de 12 a 24 h, pra provar o pipeline de ponta a ponta. Semana de Natal: o README diz isso, e os números valem só pra esse dia
+   Enquanto a coleta roda: spec e construção do `replay-web` (site inteiro) e o README, prontos pra um recrutador ver
+5. [ ] Coleta de 24 h num dia útil comum de janeiro, que substitui os números do README
 
 ## Acesso e contas
 
@@ -45,7 +47,7 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [x] Quarto motivo pra previsão sem passagem: ponto não encontrado na linha (2026-12-20, no `SPEC-gold`). Precaução: no teste de 2026-12-18, as 18.070 previsões casaram
 - [x] Recuo acima de 120 km/h também sai da velocidade (2026-12-20, no `SPEC-gold`). Na amostra inteira, os retirados passam de 1.192 pra 1.213
 - [x] Ajustar o gabarito (`tests/gold/expected.py`) e os números do plano a essa regra (2026-12-20)
-- [ ] Escolher o dia da coleta de 24 h (dia útil, fora de 24, 25 e 31/12 e 1/1)
+- [x] Escolher o dia da primeira coleta: 2026-12-21, sabendo que é semana de Natal (2026-12-20). A de janeiro fica pra escolher
 
 ## A medir na amostra
 
