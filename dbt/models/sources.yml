@@ -74,6 +74,64 @@ sources:
             description: Whether the route was cut in two halves (ADR 0017).
           - name: geography
             description: The shape, in WGS 84.
+      - name: src_stops
+        description: One row per stop of each route direction, in order.
+        data_tests:
+          - unique:
+              name: src_stops_one_per_route_direction_and_sequence
+              arguments:
+                column_name: "format('%T', (route_id, direction_id, stop_sequence))"
+        columns:
+          - name: route_id
+            description: Route, such as 6450-10.
+            data_tests: [not_null]
+          - name: direction_id
+            description: Direction, 0 or 1.
+            data_tests: [not_null]
+          - name: stop_sequence
+            description: Position of the stop in the route direction.
+            data_tests: [not_null]
+          - name: stop_id
+            description: >
+              Stop, as in the GTFS. A route direction may visit the same one
+              twice, in two rows.
+            data_tests: [not_null]
+          - name: stop_name
+            description: Name of the stop.
+          - name: distance_along_m
+            description: Distance along the route, in metres.
+            data_tests: [not_null]
+          - name: geography
+            description: The stop, in WGS 84.
+      - name: src_scheduled_headways
+        description: >
+          One row per route direction and hour in service. Both halves of a split
+          route have the headways of the round trip (ADR 0017).
+        data_tests:
+          - unique:
+              name: src_scheduled_headways_one_per_route_direction_and_hour
+              arguments:
+                column_name: "format('%T', (route_id, direction_id, hour))"
+        columns:
+          - name: route_id
+            description: Route, such as 6450-10.
+            data_tests: [not_null]
+          - name: direction_id
+            description: Direction, 0 or 1.
+            data_tests: [not_null]
+          - name: hour
+            description: Hour of the day in São Paulo, 0 to 23, on any date.
+            data_tests: [not_null]
+          - name: headway_secs
+            description: Scheduled time between two buses, in seconds.
+            data_tests:
+              - not_null
+              - accepted_values:
+                  name: src_scheduled_headways_are_positive
+                  arguments:
+                    column_name: "headway_secs > 0"
+                    values: [true]
+                    quote: false
       - name: src_corridors
         description: One row per corridor.
         columns:

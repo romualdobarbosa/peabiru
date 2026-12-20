@@ -23,6 +23,8 @@ vars:
   terminal_cut_share: 0.10
   max_speed_kmh: 120
   repeated_passage_s: 1200
+  # Above this share of repeated passages the build fails.
+  max_repeated_share: 0.02
   # Shares of the scheduled headway.
   bunched_share: 0.25
   gap_share: 2.0

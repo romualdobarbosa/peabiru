@@ -1,30 +1,11 @@
-"""The speeds of dbt against the independent account, over the sample.
+"""The speeds of dbt against the independent account, over the sample."""
 
-``peabiru load`` and ``dbt build`` must have run on the dataset of the sample.
-Nothing is written to BigQuery here. The routes compared are the ones loaded.
-"""
-
-import pathlib
-
-from google.cloud import bigquery
 import pandas as pd
 import pytest
 
 from gold import expected
-from peabiru import config
-from peabiru.gold import load
 
-DATA = pathlib.Path(__file__).parents[2] / "data"
-SAMPLE = DATA / "silver" / "amostra-2026-12-18"
-REFERENCE = DATA / "reference"
-
-pytestmark = [
-    pytest.mark.bigquery,
-    pytest.mark.skipif(
-        not (SAMPLE.is_dir() and REFERENCE.is_dir()),
-        reason=f"needs the local sample, out of git: {SAMPLE} and {REFERENCE}",
-    ),
-]
+pytestmark = pytest.mark.bigquery
 
 KEYS = {
     "route_speed_hourly": ["route_id", "direction_id", "local_date", "hour"],
@@ -43,23 +24,8 @@ OUTSIDE = -1
 
 
 @pytest.fixture(scope="module")
-def client():
-    project = config.GoldSettings().gcp_project
-    with bigquery.Client(project=project, location=load.LOCATION) as client:
-        yield client
-
-
-@pytest.fixture(scope="module")
-def dataset() -> str:
-    return load.dataset_name(SAMPLE.name)
-
-
-@pytest.fixture(scope="module")
-def speeds(client, dataset) -> expected.Speeds:
-    query = f"SELECT DISTINCT route_id FROM {dataset}.src_route_directions"
-    routes = [row.route_id for row in client.query_and_wait(query)]
-    assert routes
-    return expected.speeds(expected.read_run(SAMPLE, REFERENCE, routes=routes))
+def speeds(sample_run) -> expected.Speeds:
+    return expected.speeds(sample_run)
 
 
 def _comparable(rows: pd.DataFrame, table: str) -> pd.DataFrame:

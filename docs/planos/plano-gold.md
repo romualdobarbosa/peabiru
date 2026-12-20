@@ -50,7 +50,7 @@ Da amostra de 2 h inteira, em `docs/evidencias/gold-exploracao-2026-12-20.md`.
 | Medida | Valor na exploração |
 |---|---|
 | Velocidade da rede com a regra final | 13,16 km/h |
-| Movimentos acima de 120 km/h retirados | 1.192 |
+| Movimentos acima de 120 km/h retirados | 1.192 pra frente; 1.213 com os recuos, que a regra final também tira |
 | Passagens, e as repetidas | 491.704 e 3.387 |
 | Espera média e planejada | 13,1 e 9,2 min |
 

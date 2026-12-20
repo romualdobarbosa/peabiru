@@ -181,7 +181,8 @@ def speeds(run: Run) -> Speeds:
             CREATE TABLE counted AS
             SELECT
                 m.*,
-                (to_m - from_m) * 3.6 > {MAX_SPEED_KMH} * secs AS is_too_fast
+                abs(to_m - from_m) * 3.6 > {MAX_SPEED_KMH} * secs
+                    AS is_too_fast
             FROM movements AS m
             JOIN route_directions AS d USING (route_id, direction_id)
             -- How far from each end the readings have to be.

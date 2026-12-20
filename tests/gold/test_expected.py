@@ -192,6 +192,17 @@ def test_movements_above_120_kmh_are_left_out_and_counted():
     assert result["speed_kmh"].tolist() == [pytest.approx(120)]
 
 
+def test_going_back_above_120_kmh_is_left_out_too():
+    # Back 1,000 m in 30 s is exactly 120 km/h; 1,001 m is above it.
+    result = expected.speeds(
+        _run(_trip([(0, 3001), (30, 2000), (60, 1000)]))
+    ).route_speed_hourly
+
+    assert result["movement_count"].tolist() == [1]
+    assert result["too_fast_count"].tolist() == [1]
+    assert result["distance_m"].tolist() == [-1000]
+
+
 def test_an_hour_with_only_fast_movements_has_no_speed():
     result = expected.speeds(
         _run(_trip([(0, 1000), (10, 3000)]))
@@ -598,7 +609,7 @@ def test_sample_speed(sample: expected.Run):
 
     routes = result.route_speed_hourly
     assert expected.speed_kmh(routes) == pytest.approx(13.16, abs=0.005)
-    assert routes["too_fast_count"].sum() == 1192
+    assert routes["too_fast_count"].sum() == 1213
     # What enters or leaves a corridor is only in the routes.
     assert (
         0

@@ -11,7 +11,7 @@ uv run --env-file .env dbt build --project-dir dbt
 uv run pytest -m bigquery tests/gold/test_bigquery_speed.py
 ```
 
-A comparação também achou um ponto em que o spec deixa duas leituras: se um recuo acima de 120 km/h sai da conta. Nas 10 linhas não há nenhum. Está em `docs/pendencias.md`.
+A comparação também achou um ponto em que o spec deixa duas leituras: se um recuo acima de 120 km/h sai da conta. Nas 10 linhas não há nenhum. Decidido no mesmo dia: sai.
 
 ## O sentido errado na API distorce uma linha
 
@@ -26,7 +26,7 @@ Nas 10 linhas são 7 casos. Velocidade com todos os veículos e sem esses:
 | `3459-10`, 0 | 1 de 31 | 14,52 km/h | 14,69 km/h |
 | `576C-10`, 0 | 1 de 15 | 9,38 km/h | 9,44 km/h |
 
-A espera média quase não muda quando eles saem: no maior caso, de 22,6 pra 22,4 minutos na `3459-10` sentido 1. Esta conta só retira os veículos, não os põe no sentido certo, onde eles poderiam fechar buracos.
+A espera média quase não muda quando eles saem: no maior caso, de 22,6 pra 22,4 minutos na `3459-10` sentido 1. Esta conta só retira os veículos. Pondo-os no sentido certo, a espera muda bastante: ver `gold-espera-2026-12-20.md`.
 
 O critério foi escolhido pra esta medição, e não é uma regra do gold: mais de 2 km de recuo somado, e pelo menos o dobro do avanço, sem contar saltos de 3 km ou mais. Nenhum número do gold foi alterado por ele.
 

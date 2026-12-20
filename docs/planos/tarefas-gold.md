@@ -55,14 +55,14 @@ Arquivos: `src/peabiru/gold/__init__.py`, `src/peabiru/gold/load.py`, `src/peabi
 
 Arquivos: `dbt/models/sources.yml`, `dbt/models/staging/`, `dbt/models/speed/`, `tests/gold/test_bigquery_speed.py`. Depende de: G2 e G3.
 
-### - [ ] G5: Passagem, intervalo e espera (M)
+### - [x] G5: Passagem, intervalo e espera (M)
 
-- [ ] `stop_passages`: cada viagem passa no máximo uma vez em cada ponto, sempre entre as duas leituras que a geraram. As repetidas estão marcadas.
-- [ ] `headways`: nenhuma repetida entra, e o intervalo que atravessa uma hora sem operação está marcado.
-- [ ] `route_wait_hourly`: espera média, planejada, mediana, colados e buracos, com as somas.
-- [ ] Unit tests: recuo que não repete passagem, veículo repetido, passagem no minuto 59, hora sem operação, linha cortada, e uma espera média de resposta conhecida.
-- [ ] A taxa de repetidas acima de 2% faz o `dbt build` falhar.
-- [ ] Nas 10 linhas, bate com o G2.
+- [x] `stop_passages`: cada viagem passa no máximo uma vez em cada ponto, sempre entre as duas leituras que a geraram. As repetidas estão marcadas.
+- [x] `headways`: nenhuma repetida entra, e o intervalo que atravessa uma hora sem operação está marcado.
+- [x] `route_wait_hourly`: espera média, planejada, mediana, colados e buracos, com as somas.
+- [x] Unit tests: recuo que não repete passagem, veículo repetido, passagem no minuto 59, hora sem operação, linha cortada, e uma espera média de resposta conhecida.
+- [x] A taxa de repetidas acima de 2% faz o `dbt build` falhar.
+- [x] Nas 10 linhas, bate com o G2.
 
 Arquivos: `dbt/models/waiting/`, `dbt/tests/`, `tests/gold/test_bigquery_waiting.py`. Depende de: G4.
 
@@ -74,7 +74,7 @@ Arquivos: `dbt/models/waiting/`, `dbt/tests/`, `tests/gold/test_bigquery_waiting
 ### - [ ] G6: Previsão × chegada (M)
 
 - [ ] A coleta `teste-previsoes-2026-12-18` foi exportada do banco `peabiru_teste_prev` (só leitura), passou pela silver e foi carregada.
-- [ ] Toda previsão tem uma passagem ou um motivo: depois do fim da coleta, ponto visitado duas vezes ou veículo que não passou.
+- [ ] Toda previsão tem uma passagem ou um motivo: ponto não encontrado na linha, ponto visitado duas vezes, depois do fim da coleta ou veículo que não passou.
 - [ ] O erro é positivo quando o ônibus chega depois do previsto, e a antecedência cai na faixa certa, inclusive nas bordas.
 - [ ] `prediction_accuracy` traz, por linha e faixa, o erro mediano, o erro absoluto mediano e quantas previsões ficaram sem passagem.
 - [ ] Coleta sem previsões gera as tabelas vazias.

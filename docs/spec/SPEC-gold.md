@@ -37,7 +37,7 @@ O BigQuery só entra quando precisar dele. As regras são conferidas antes em Du
 3. **Velocidade**: distância total dividida pelo tempo total, por linha-sentido e hora e por corredor e hora.
    - Ficam de fora os movimentos com alguma leitura a menos de `TERMINAL_CUT_M` de uma ponta do traçado, ou de `TERMINAL_CUT_SHARE` dele, o que for menor. Assim a espera no terminal não conta como lentidão.
    - Semáforo, ponto de parada e trânsito ficam.
-   - Movimentos acima de `MAX_SPEED_KMH` saem e são contados. Recuos pequenos ficam, porque tirar só os negativos puxaria a média pra cima.
+   - Movimentos acima de `MAX_SPEED_KMH` saem e são contados, pra frente ou pra trás. Os outros recuos ficam, porque tirar só os negativos puxaria a média pra cima.
    - O movimento conta na hora local da segunda leitura, a mesma regra do intervalo.
    - Um movimento é do corredor quando as duas leituras estão no mesmo corredor, e fora de corredor quando nenhuma está em um. Os que entram ou saem só contam na velocidade da linha.
 4. **Passagem**: o instante em que a viagem alcança a distância na rota de cada ponto de parada, interpolado entre as duas leituras. Cada viagem passa uma vez só em cada ponto: um recuo não gera outra passagem.
@@ -49,7 +49,7 @@ O BigQuery só entra quando precisar dele. As regras são conferidas antes em Du
 7. **Espera média**: quanto espera quem chega ao ponto a qualquer momento, sem olhar o horário. É a soma dos quadrados dos intervalos dividida pelo dobro da soma deles. Ao lado vai a espera planejada, com o mesmo peso. De apoio: a mediana do intervalo, a parcela de ônibus colados (menos de 25% do planejado) e a de buracos (mais do dobro).
 8. **Previsão × chegada**: cada previsão com a primeira passagem do veículo naquele ponto depois da consulta. O erro é a chegada menos a previsão: positivo quer dizer que o ônibus atrasou. Os resultados saem por linha e por antecedência (até 5 min, 5 a 10, 10 a 20, 20 a 40 e mais de 40).
    - Ponto que a linha-sentido visita duas vezes fica de fora, porque não dá pra saber a qual visita a previsão se refere.
-   - Previsão sem passagem é contada, com o motivo: depois do fim da coleta, ponto visitado duas vezes ou veículo que não passou.
+   - Previsão sem passagem é contada, com o motivo: ponto não encontrado na linha (`stop_id` nulo), ponto visitado duas vezes, depois do fim da coleta ou veículo que não passou.
 9. **Replay**: `replay_trips`, uma linha por viagem, com os instantes e as posições, sem as leituras repetidas no mesmo lugar. Dividir em arquivos por hora e reduzir a resolução fica no `replay-web`.
 10. **Exportação** (`peabiru export-gold`): grava as tabelas finais em Parquet, em `data/gold/<run_id>/`. O resultado não depende das tabelas que somem em 60 dias.
 
@@ -81,6 +81,7 @@ Variáveis do projeto dbt, menos a da carga.
 | `MAX_SPEED_KMH` | 120 | a mesma do salto impossível |
 | `REPEATED_PASSAGE_S` | 1.200 | 0,7% das passagens da amostra |
 | `BUNCHED_SHARE` e `GAP_SHARE` | 25% e 200% do planejado | escolha, sem medição por trás; na amostra dão 8% de colados e 11% de buracos |
+| `MAX_REPEATED_SHARE` | 2% | proposta; acima disso o `dbt build` falha |
 | `LOAD_MAX_GB` | 3 | proposta, pouco acima da estimativa das 24 h |
 
 Medições em `docs/evidencias/gold-exploracao-2026-12-20.md`.

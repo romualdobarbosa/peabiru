@@ -39,6 +39,8 @@ Escrever o gabarito também mostrou duas regras que o spec não definia: em que 
 
 Por que a espera sobe sem faltar ônibus: com dois intervalos de 10 minutos, quem chega a qualquer momento espera 5 em média. Com um de 2 e outro de 18, espera 8,2, porque é mais provável chegar durante o intervalo longo.
 
+Depois desta conferência, os recuos acima de 120 km/h também passaram a sair da velocidade: os retirados foram de 1.192 pra 1.213, e a velocidade continua em 13,16 km/h.
+
 São 2 h de uma tarde só, então estes números não vão pro README. Os de lá saem da coleta de 24 h. A diferença entre corredor e fora dele também não prova que o corredor é a causa: as vias são diferentes.
 
 ## Como repetir
