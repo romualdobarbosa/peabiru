@@ -81,4 +81,5 @@ testpaths = ["tests"]
 addopts = "-ra --strict-markers"
 markers = [
     "integration: needs real Mongo and Redis via docker compose",
+    "bigquery: needs a BigQuery project and gcloud login",
 ]

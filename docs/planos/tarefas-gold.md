@@ -1,0 +1,113 @@
+# Tarefas: gold
+
+Plano: `docs/planos/plano-gold.md`. Spec: `docs/spec/SPEC-gold.md`. Marque `[x]` ao concluir.
+
+Verificação padrão de toda tarefa: `uv run pytest -m "not integration and not bigquery"` e `uv run pre-commit run -a`. A partir do G4, também `uv run dbt build --project-dir dbt` com as 10 linhas. Regra de domínio entra por TDD: no dbt, o unit test vem antes do modelo.
+
+Nenhuma tarefa liga conta de cobrança no projeto do GCP.
+
+## Fase 1: base
+
+### - [ ] G1: Prova do sandbox (S)
+
+Antes, com o Romualdo: criar o projeto no GCP sem cartão, instalar o `gcloud` e rodar `gcloud auth application-default login`.
+
+- [ ] Um Parquet pequeno da máquina local, com uma coluna de geometria em WGS 84, vira tabela com `GEOGRAPHY`.
+- [ ] O dbt cria uma tabela a partir dela, e roda de novo por cima sem erro.
+- [ ] Um unit test do dbt passa no sandbox.
+- [ ] Está anotado como ver o armazenamento consumido e se um unit test ou uma tabela refeita gastam dele.
+- [ ] O projeto não tem conta de cobrança ligada.
+- [ ] A suíte inteira do projeto passa depois do `uv add dbt-bigquery`.
+- [ ] Se algum item falhar, a tarefa para e o resultado volta pro Romualdo.
+
+Arquivos: `pyproject.toml`, `uv.lock`, `.env.example`, `.gitignore`, `dbt/dbt_project.yml`, `dbt/profiles.yml` (sem segredo, lê o projeto do ambiente), `docs/evidencias/sandbox-<data>.md`. Depende de: nada.
+
+### - [x] G2: Conta de conferência em DuckDB (M)
+
+Calcula velocidade, passagens, intervalos e espera direto da silver, a partir do texto do spec.
+
+- [x] Devolve os valores por linha-sentido e hora, e por corredor e hora, com as somas e as contagens.
+- [x] Na amostra inteira, bate com os números de conferência do plano. A diferença na espera está explicada.
+- [x] Os casos pequenos do spec têm teste: recuo, repetida, minuto 59, hora sem operação, linha cortada e traçado menor que 5 km.
+
+Arquivos: `tests/gold/__init__.py`, `tests/gold/expected.py`, `tests/gold/test_expected.py`. Depende de: nada.
+
+### - [ ] G3: Carga (M)
+
+- [ ] `peabiru load <dir da silver>` cria as tabelas do contrato do plano. `--routes` carrega só as linhas pedidas.
+- [ ] As geometrias chegam em WGS 84, com longitude e latitude na ordem certa: um ponto de parada conhecido cai no lugar dele.
+- [ ] O `trip_key` é o mesmo com e sem `--routes`.
+- [ ] As duas metades de uma linha cortada têm intervalo planejado, e as horas vão de 0 a 23.
+- [ ] Para com mensagem clara em pasta `.rejected`, silver incompleta ou tamanho estimado acima de `LOAD_MAX_GB`, antes de mandar qualquer coisa.
+- [ ] Recarregar a mesma coleta troca as tabelas, sem duplicar linhas.
+- [ ] O tamanho medido com as 10 linhas foi comparado com a estimativa.
+
+Arquivos: `src/peabiru/gold/__init__.py`, `src/peabiru/gold/load.py`, `src/peabiru/config.py`, `src/peabiru/cli.py`, `tests/gold/test_load.py`. Depende de: G1.
+
+## Fase 2: indicadores
+
+### - [ ] G4: Velocidade (M)
+
+- [ ] O movimento é `ephemeral`, e as variáveis do spec estão em `dbt_project.yml`, com os nomes do spec em minúsculas.
+- [ ] `route_speed_hourly` e `corridor_speed_hourly` guardam distância, tempo, número de movimentos e quantos saíram por velocidade.
+- [ ] Unit tests: corte de 500 m, corte de 10% em traçado curto, movimento acima de 120 km/h, e movimento que entra ou sai do corredor.
+- [ ] Nas 10 linhas, bate com o G2, com diferença só de arredondamento.
+
+Arquivos: `dbt/models/sources.yml`, `dbt/models/staging/`, `dbt/models/speed/`, `tests/gold/test_bigquery_speed.py`. Depende de: G2 e G3.
+
+### - [ ] G5: Passagem, intervalo e espera (M)
+
+- [ ] `stop_passages`: cada viagem passa no máximo uma vez em cada ponto, sempre entre as duas leituras que a geraram. As repetidas estão marcadas.
+- [ ] `headways`: nenhuma repetida entra, e o intervalo que atravessa uma hora sem operação está marcado.
+- [ ] `route_wait_hourly`: espera média, planejada, mediana, colados e buracos, com as somas.
+- [ ] Unit tests: recuo que não repete passagem, veículo repetido, passagem no minuto 59, hora sem operação, linha cortada, e uma espera média de resposta conhecida.
+- [ ] A taxa de repetidas acima de 2% faz o `dbt build` falhar.
+- [ ] Nas 10 linhas, bate com o G2.
+
+Arquivos: `dbt/models/waiting/`, `dbt/tests/`, `tests/gold/test_bigquery_waiting.py`. Depende de: G4.
+
+### Checkpoint 1
+
+- [ ] Revisão com o Romualdo: velocidade e espera das 5 duplas de linhas do ADR 0007, lado a lado.
+- [ ] O consumo dos 10 GiB até aqui.
+
+### - [ ] G6: Previsão × chegada (M)
+
+- [ ] A coleta `teste-previsoes-2026-12-18` foi exportada do banco `peabiru_teste_prev` (só leitura), passou pela silver e foi carregada.
+- [ ] Toda previsão tem uma passagem ou um motivo: depois do fim da coleta, ponto visitado duas vezes ou veículo que não passou.
+- [ ] O erro é positivo quando o ônibus chega depois do previsto, e a antecedência cai na faixa certa, inclusive nas bordas.
+- [ ] `prediction_accuracy` traz, por linha e faixa, o erro mediano, o erro absoluto mediano e quantas previsões ficaram sem passagem.
+- [ ] Coleta sem previsões gera as tabelas vazias.
+
+Arquivos: `dbt/models/predictions/`, `tests/gold/test_bigquery_predictions.py`. Depende de: G5.
+
+### - [ ] G7: Replay e tabelas do mapa (S)
+
+- [ ] `replay_trips` tem uma linha por viagem, com os instantes crescentes e o mesmo número de instantes e de posições.
+- [ ] Leituras repetidas no mesmo lugar saem, mas a primeira e a última de cada parada ficam, pro ônibus não se arrastar enquanto está parado.
+- [ ] `route_directions` e `stops` têm `GEOGRAPHY` válida.
+
+Arquivos: `dbt/models/replay/`, `dbt/models/map/`. Depende de: G4.
+
+## Fase 3: saída e prova
+
+### - [ ] G8: Exportação (S)
+
+- [ ] `peabiru export-gold <run_id>` grava todas as tabelas do spec em `data/gold/<run_id>/`, em Parquet, com um manifesto de contagens.
+- [ ] As contagens batem com as do BigQuery, e uma falha no meio não deixa uma pasta que pareça completa.
+- [ ] Rodar duas vezes sobre a mesma carga dá o mesmo conteúdo.
+
+Arquivos: `src/peabiru/gold/export.py`, `src/peabiru/cli.py`, `tests/gold/test_export.py`. Depende de: G5, G6 e G7.
+
+### - [ ] G9: Amostra inteira e evidência (S)
+
+- [ ] A amostra de 2 h inteira foi carregada, o `dbt build` passou e os números batem com o G2.
+- [ ] GB carregados, bytes processados, tempo e o que sobra dos 10 GiB, com a projeção pras 24 h. Se não couber, vira pendência antes da coleta oficial.
+- [ ] Números e comandos em `docs/evidencias/gold-<data>.md`.
+
+Arquivos: `docs/evidencias/gold-<data>.md`. Depende de: G8.
+
+### Checkpoint final
+
+- [ ] Todos os critérios de sucesso do `SPEC-gold` marcados.
+- [ ] Revisão com o Romualdo.
