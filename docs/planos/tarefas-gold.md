@@ -15,7 +15,7 @@ Antes, com o Romualdo: criar o projeto no GCP sem cartão, instalar o `gcloud` e
 - [x] Um Parquet pequeno da máquina local, com uma coluna de geometria em WGS 84, vira tabela com `GEOGRAPHY`.
 - [x] O dbt cria uma tabela a partir dela, e roda de novo por cima sem erro.
 - [x] Um unit test do dbt passa no sandbox.
-- [x] Está anotado como ver o armazenamento consumido e se um unit test ou uma tabela refeita gastam dele. (A vista `TABLE_STORAGE` é negada, também no painel web, e a documentação não diz se tabela refeita gasta. Decidido em 2026-12-20: contar tudo que for gravado.)
+- [x] Está anotado como ver o armazenamento consumido e se um unit test ou uma tabela refeita gastam dele. (A vista `TABLE_STORAGE` só foi liberada depois da prova, ainda sem histórico, e a documentação não diz se tabela refeita gasta. Decidido em 2026-12-20: contar tudo que for gravado.)
 - [x] O projeto não tem conta de cobrança ligada.
 - [x] A suíte inteira do projeto passa depois do `uv add dbt-bigquery`.
 - [x] Se algum item falhar, a tarefa para e o resultado volta pro Romualdo.
