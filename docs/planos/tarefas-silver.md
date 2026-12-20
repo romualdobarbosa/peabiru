@@ -105,5 +105,5 @@ Arquivos: `docs/evidencias/silver-<data>.md`. Depende de: S8.
 
 ### Checkpoint final
 
-- [ ] Todos os critérios de sucesso do `SPEC-silver` marcados.
-- [ ] Revisão com o Romualdo.
+- [x] Todos os critérios de sucesso do `SPEC-silver` marcados.
+- [x] Revisão com o Romualdo.

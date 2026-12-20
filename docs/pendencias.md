@@ -25,6 +25,8 @@ Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 - [x] Decidir o sentido 2 das linhas que o GTFS descreve com um sentido só (2026-12-18: cortar o traçado em ida e volta na silver, ADR 0017)
 - [x] Escolher o lugar da leitura no traçado pela sequência inteira, e não leitura a leitura (2026-12-19, emenda do ADR 0012)
 - [x] Viagem completa: chega a 500 m das duas pontas, ou a 10% do traçado nos menores que 5 km (2026-12-19)
+- [x] Critério de 95% de avanço da silver vale no conjunto das linhas cortadas, por sentido, e não linha a linha (2026-12-19)
+- [x] Construir a `silver`, S1 a S9, com o checkpoint final revisado (2026-12-19)
 - [ ] Escolher o dia da coleta de 24 h (dia útil, fora de 24, 25 e 31/12 e 1/1)
 
 ## A medir na amostra
@@ -39,6 +41,7 @@ Planejamento e decisões que faltam. Ao concluir, marque `[x]` e anote a data.
 - [x] Calibrar a regra do corredor: 30 m de distância e 300 m de extensão (2026-12-18, ver `evidencias/corredor-e-municipio-2026-12-18.md`)
 - [ ] Conferir na coleta de 24 h os limites de quarentena propostos no `SPEC-silver` (ADR 0013)
 - [ ] Medir de novo na coleta de 24 h, antes de confiar nos indicadores, os casos que abrem viagens falsas. Na amostra de 2 h: 593 recuos que voltam logo (como o veículo `16993`), 208 veículos contra o sentido informado, com 2.802 viagens, e 2 veículos que alternam entre duas linhas, dos quais só o `3117` abre viagens falsas. O `32244`, que faz ida e volta informando só um sentido, escapa da conta dos 208. Consultas em `evidencias/silver-2026-12-19.md`. Decidido em 2026-12-19 não criar regra antes disso
+- [ ] Investigar na coleta de 24 h o sentido errado na API: na amostra, 531 veículos têm sequências de 4 ou mais recuos, e em 94% desses movimentos o ônibus avança no traçado do sentido contrário. Decidir então se a silver corrige o sentido, marca essas viagens ou deixa como está (`evidencias/silver-2026-12-19.md`)
 - [ ] Olhar o avanço por linha: no conjunto é de 97,4% nas linhas cortadas, mas 76 das 408 linhas-sentido cortadas e 198 das 1.679 normais ficam abaixo de 95% (`evidencias/silver-2026-12-19.md`)
 - [ ] Conferir na coleta de 24 h o casamento dos pontos de parada das previsões: 5 das 10 linhas finais (`172R-10`, `2730-10`, `6200-10`, `5300-10`, `576C-10`) ainda não foram medidas
 

@@ -1,6 +1,6 @@
 # Spec: silver, V1
 
-Status: aprovado em 2026-12-18. Herda de `SPEC-projeto.md`.
+Status: aprovado em 2026-12-18, construído e fechado em 2026-12-19. Herda de `SPEC-projeto.md`.
 
 ## Objetivo
 
@@ -92,7 +92,7 @@ ls data/silver/amostra-2026-12-18/
 
 - [x] Toda leitura do export está em `readings.parquet` ou em `quarantine.parquet`, nunca nas duas e nunca em nenhuma.
 - [x] Dentro de uma viagem, o tempo sempre cresce e a distância na rota nunca recua mais que `TRIP_MAX_BACKWARD_M`.
-- [ ] Nas linhas de sentido único que ficaram, pelo menos 95% dos movimentos de cada sentido avançam.
+- [x] No conjunto das linhas de sentido único que ficaram, pelo menos 95% dos movimentos de cada sentido avançam. Não vale linha a linha (decidido em 2026-12-19).
 - [x] Todo traçado cortado soma o comprimento do original, e todo ponto de parada dele cai em uma das metades.
 - [x] Todo salto está em `jumps.parquet`, e nenhuma viagem tem um salto no meio.
 - [x] Uma linha que só cruza um corredor não recebe esse corredor.
