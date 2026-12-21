@@ -73,6 +73,8 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [ ] Olhar o avanço por linha: no conjunto é de 97,4% nas linhas cortadas, mas 76 das 408 linhas-sentido cortadas e 198 das 1.679 normais ficam abaixo de 95% (`evidencias/silver-2026-12-19.md`)
 - [ ] Conferir na coleta de 24 h o casamento dos pontos de parada das previsões: 5 das 10 linhas finais (`172R-10`, `2730-10`, `6200-10`, `5300-10`, `576C-10`) ainda não foram medidas
 
+- [ ] Gravação do bronze lenta na VM: na e2-small, cada upsert em `readings` espera ~190 ms o storage engine e o snapshot passou de 3 s pra 15 a 18 s em meia hora (2026-12-21, `planos/plantao-coleta.md`). Antes da coleta de janeiro: medir disco (pd-standard tem poucas IOPS) contra CPU, e ver se o upsert com filtro completo, o índice `2dsphere` durante a coleta ou o index filter que some no reinício pedem mudança no coletor
+
 ## Planejamento
 
 - [x] Plano e tarefas do `coletor` (2026-12-17)
