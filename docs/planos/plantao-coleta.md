@@ -25,12 +25,13 @@ Em segundo plano (`run_in_background`), pra ser acordada quando ele terminar. O 
 - Reiniciar a VM.
 - Retomar a coleta com o mesmo `run_id` (o `--resume` conta a duração desde o primeiro snapshot).
 - Reaplicar ajustes do Mongo que se perdem num reinício (ver "Estado conhecido").
+- Subir a VM pra e2-medium, **uma vez só**, se a gravação passar de 30 s por snapshot (menos de 10 snapshots em 5 min com os containers de pé) e reiniciar não resolver. Autorizado pelo Romualdo em 2026-12-21: leva o total da coleta pra ~US$ 0,95, abaixo do alerta de R$ 6. Comando: `terraform -chdir=infra apply -auto-approve -var project=peabiru-coleta -var machine_type=e2-medium`. A VM reinicia em ~2 min; depois conferir que a coleta voltou no mesmo `run_id`, reaplicar o index filter e subir o cache pra 2 GB (`db.adminCommand({setParameter: 1, wiredTigerEngineRuntimeConfig: "cache_size=2G"})`). Nada além da e2-medium.
 - Quando a coleta terminar normalmente: rodar `infra/finish.sh coleta-2026-12-21`, que faz o dump e a cópia pro bucket e não apaga nada.
 
 ## O que só o Romualdo decide
 
 - `terraform destroy`, inclusive o da VM depois do `finish.sh`.
-- Trocar o tipo de máquina, ou qualquer coisa que mude o gasto.
+- Trocar o tipo de máquina, fora a subida única pra e2-medium acima, ou qualquer outra coisa que mude o gasto.
 - Mudar o código do coletor.
 - Apagar dados, na VM, no bucket ou local.
 - Ler ou imprimir o `.env` ou o token.
