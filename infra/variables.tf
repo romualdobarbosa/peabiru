@@ -21,3 +21,12 @@ variable "zone" {
   type        = string
   default     = "us-central1-a"
 }
+
+# e2-micro is the free tier, but the rehearsal of 2026-12-21 took 50 to 70 s
+# to store each snapshot on it (ADR 0019, amendment). A larger type is paid
+# per hour, so it is chosen per run.
+variable "machine_type" {
+  description = "Machine type of the collection VM."
+  type        = string
+  default     = "e2-micro"
+}

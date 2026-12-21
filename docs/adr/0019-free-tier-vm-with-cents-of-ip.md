@@ -19,3 +19,7 @@ The collection gets its own project, `peabiru-coleta`, with the billing account.
 - A budget of R$ 2 with e-mail alerts watches the project. It does not stop spending; the destroy does.
 - The real cost is read from the billing report the day after and recorded in `docs/evidencias/`. Public text cites that number, not this estimate.
 - Workload Identity Federation and the GitHub Actions deploy from the capability map are left out of this collection.
+
+## Amendment 2026-12-21: e2-small for the collection
+
+The rehearsal showed the e2-micro cannot keep up: storing each snapshot took 50 to 70 s instead of a few seconds, so the collector saved one snapshot a minute instead of one every 10 s (`docs/evidencias/ensaio-vm-2026-12-21.md`). The collection runs on an e2-small (US$ 0.01675 per hour), which stores a snapshot in 3 to 4 s. With the IP, a 24-hour run costs about US$ 0.52, still under the US$ 1 cap; the owner approved it and raised the budget alert to R$ 6. The machine type is a Terraform variable and stays `e2-micro` by default. The VM no longer exports: it dumps MongoDB to the bucket and the export runs on the local machine.

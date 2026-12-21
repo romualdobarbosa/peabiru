@@ -34,7 +34,7 @@ resource "google_service_account" "vm" {
 
 resource "google_compute_instance" "collect" {
   name         = "peabiru-coleta-vm"
-  machine_type = "e2-micro" # free tier: one e2-micro per month in us-central1
+  machine_type = var.machine_type
   zone         = var.zone
   tags         = ["peabiru-coleta"]
 

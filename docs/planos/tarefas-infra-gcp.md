@@ -14,6 +14,6 @@ Spec: `docs/spec/SPEC-infra-gcp.md`. ADRs: 0002, 0003, 0019. I1 e I2 correm em p
   - [x] `deploy.sh` constrói a imagem, copia imagem e arquivos por SSH no IAP e sobe a coleta; o `.env` nunca vai em metadados
   - [x] `finish.sh` exporta, copia pro bucket e confere tamanhos antes de liberar o destroy
   - [x] Imagem reconstruída com o `uv.lock` atual e testada localmente
-- [ ] **I3. Apply e ensaio** (orquestrador com o Romualdo)
-  - [ ] `terraform apply`
-  - [ ] Ensaio de 15 a 20 min com os itens do spec, números em `docs/evidencias/`
+- [x] **I3. Apply e ensaio** (orquestrador com o Romualdo)
+  - [x] `terraform apply` (2026-12-21; e2-micro reprovada no ensaio, coleta na e2-small)
+  - [x] Ensaio de 15 a 20 min com os itens do spec, números em `docs/evidencias/ensaio-vm-2026-12-21.md`

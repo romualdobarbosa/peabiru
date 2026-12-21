@@ -7,6 +7,15 @@ services:
   mongo:
     # The e2-micro has 1 GB of memory; WiredTiger would take about half.
     command: ["--wiredTigerCacheSizeGB", "0.25"]
+    # mongosh is a Node process; on the e2-micro it takes longer than 5 s to
+    # start, and the rehearsal of 2026-12-21 marked a healthy MongoDB as
+    # unhealthy. A slower, more patient check, so a reboot still starts the
+    # collector (it waits for service_healthy).
+    healthcheck:
+      interval: 30s
+      timeout: 30s
+      retries: 5
+      start_period: 60s
 
   otel-collector:
     volumes:

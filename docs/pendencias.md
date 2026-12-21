@@ -8,8 +8,8 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 
 1. [x] Sentido errado na API e espera da `3459-10` sentido 1: investigar, o Romualdo aprova a regra, e só então a silver muda
 2. [x] Terminar o gold, G6 a G9 (2026-12-20). O G9 roda já com a regra do sentido
-3. [ ] Preparar a coleta: VM sem gasto, reinício, imagem do coletor, monitoramento, termos de uso da API e escolha do dia, com um ensaio curto
-4. [ ] Primeira coleta em 2026-12-21, de 12 a 24 h, pra provar o pipeline de ponta a ponta. Semana de Natal: o README diz isso, e os números valem só pra esse dia
+3. [x] Preparar a coleta (2026-12-21, `evidencias/ensaio-vm-2026-12-21.md`): VM sem gasto, reinício, imagem do coletor, monitoramento, termos de uso da API e escolha do dia, com um ensaio curto
+4. [ ] Primeira coleta em 2026-12-21, de 12 a 24 h (rodando: `coleta-2026-12-21`, 24 h na e2-small, de 17:05 de 21/12 a ~17:05 de 22/12; depois `finish.sh`, destroy em duas etapas e o custo real em `evidencias/`), pra provar o pipeline de ponta a ponta. Semana de Natal: o README diz isso, e os números valem só pra esse dia
    Enquanto a coleta roda: spec e construção do `replay-web` (site inteiro) e o README, prontos pra um recrutador ver
 5. [ ] Coleta de 24 h num dia útil comum de janeiro, que substitui os números do README
 
@@ -22,7 +22,7 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [ ] Confirmar URL de download e licença do GTFS da SPTrans (hoje são placeholders em `src/peabiru/reference/gtfs.py`, e vão pro manifesto)
 - [x] Criar o projeto no GCP pro BigQuery sandbox, sem cartão (2026-12-20: `peabiru-sampa`, sem conta de cobrança)
 - [x] Pra VM da coleta: conferir custo e região antes de ligar qualquer cobrança (2026-12-21: projeto `peabiru-coleta` com conta de cobrança e orçamento de R$ 2; `peabiru-sampa` segue sem cobrança)
-- [ ] Criar a conta no Grafana Cloud (plano grátis)
+- [x] Criar a conta no Grafana Cloud (plano grátis) (2026-12-21)
 - [ ] Criar a conta no Cloudflare Pages e decidir o domínio
 
 ## Decisões
