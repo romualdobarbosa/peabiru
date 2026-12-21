@@ -57,7 +57,7 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [x] Duração da sessão da API (2026-12-18: um login durou as 2 h da amostra; o máximo segue desconhecido, e o coletor refaz o login se cair)
 - [x] Validar o casamento de `sl` 1/2 com `direction_id` 0/1 do GTFS (ADR 0011) (2026-12-18: 1.892 combinações de linha e sentido conferem, nenhuma invertida; 211 não têm aquele sentido no GTFS)
 - [x] Testar a coleta de previsões contra a API real (2026-12-18, 10 min, ver `evidencias/previsoes-2026-12-18.md`)
-- [ ] A partir de 2026-12-21, consultar a `TABLE_STORAGE` (query em `evidencias/sandbox-2026-12-20.md`) e comparar com a soma do que foi gravado: ver se tabela refeita ou apagada continua ocupando espaço
+- [x] (2026-12-21: mostra só o que existe agora, 0,32 GB lógicos; não diz se apagado conta, a regra conservadora fica) A partir de 2026-12-21, consultar a `TABLE_STORAGE` (query em `evidencias/sandbox-2026-12-20.md`) e comparar com a soma do que foi gravado: ver se tabela refeita ou apagada continua ocupando espaço
 - [ ] Previsão × chegada: decidir uma margem antes do fim da coleta. Hoje, previsão com chegada até o último instante conta como "veículo que não passou" se o ônibus ainda não chegou; na coleta de teste, 728 dos 765 casos estavam nos 5 minutos finais
 - [ ] A API dá a chegada prevista em minuto cheio (as 18.070 previsões do teste têm segundo zero). Se ela trunca, uns 30 s do erro mediano vêm daí. Medir na coleta e dizer no README
 - [ ] Leituras com o mesmo instante e a mesma posição em veículos diferentes: cerca de 17 mil na amostra (1%), às vezes em linhas diferentes. Ver na coleta de 24 h se é comboio de verdade ou a API copiando a posição de um veículo em outro (`evidencias/gold-2026-12-20.md`)
