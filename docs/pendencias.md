@@ -21,7 +21,7 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [ ] Achar os termos de uso da API Olho Vivo (não aparecem nas páginas do DevPlace)
 - [ ] Confirmar URL de download e licença do GTFS da SPTrans (hoje são placeholders em `src/peabiru/reference/gtfs.py`, e vão pro manifesto)
 - [x] Criar o projeto no GCP pro BigQuery sandbox, sem cartão (2026-12-20: `peabiru-sampa`, sem conta de cobrança)
-- [ ] Pra VM da coleta: conferir custo e região na calculadora antes de ligar qualquer cobrança
+- [x] Pra VM da coleta: conferir custo e região antes de ligar qualquer cobrança (2026-12-21: projeto `peabiru-coleta` com conta de cobrança e orçamento de R$ 2; `peabiru-sampa` segue sem cobrança)
 - [ ] Criar a conta no Grafana Cloud (plano grátis)
 - [ ] Criar a conta no Cloudflare Pages e decidir o domínio
 
@@ -42,7 +42,7 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [x] Velocidade sem os 500 m de cada ponta, ou 10% do traçado nos menores que 5 km (2026-12-20, ver `evidencias/gold-exploracao-2026-12-20.md`)
 - [x] Espera média como indicador principal do intervalo, sem as passagens repetidas (2026-12-20, emenda do ADR 0014)
 - [x] Custo zero: BigQuery no sandbox, sem conta de cobrança (2026-12-20, emenda do ADR 0001)
-- [ ] Decidir como rodar a VM da coleta de 24 h sem gasto: créditos de avaliação, máquina do nível gratuito ou, em último caso, a máquina local (muda o ADR 0002 e o que o README pode afirmar). Entra no spec do `infra-gcp`
+- [x] Decidir como rodar a VM da coleta (2026-12-21: a avaliação já tinha sido usada; e2-micro do free tier pagando só o IP, abaixo de US$ 1, ADR 0019)
 - [x] Movimento conta na hora da segunda leitura, e as tabelas por hora guardam a data junto da hora (2026-12-20, no `SPEC-gold`)
 - [x] Quarto motivo pra previsão sem passagem: ponto não encontrado na linha (2026-12-20, no `SPEC-gold`). Precaução: no teste de 2026-12-18, as 18.070 previsões casaram
 - [x] Recuo acima de 120 km/h também sai da velocidade (2026-12-20, no `SPEC-gold`). Na amostra inteira, os retirados passam de 1.192 pra 1.213
@@ -62,7 +62,7 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [ ] A API dá a chegada prevista em minuto cheio (as 18.070 previsões do teste têm segundo zero). Se ela trunca, uns 30 s do erro mediano vêm daí. Medir na coleta e dizer no README
 - [ ] Leituras com o mesmo instante e a mesma posição em veículos diferentes: cerca de 17 mil na amostra (1%), às vezes em linhas diferentes. Ver na coleta de 24 h se é comboio de verdade ou a API copiando a posição de um veículo em outro (`evidencias/gold-2026-12-20.md`)
 - [ ] Reconstruir a imagem do coletor e testar antes da coleta de 24 h: o `dbt-bigquery` rebaixou o `protobuf` (7.37 pra 6.33) e o `python-dateutil` (4.0 pra 2.9) no `uv.lock`, e a imagem usa essas versões. Os testes passam, a imagem não foi construída
-- [ ] Decidir como a coleta volta se a VM reiniciar: `restart: on-failure` não religa o container nesse caso
+- [x] Decidir como a coleta volta se a VM reiniciar (2026-12-21: unidade systemd sobe a coleta no boot e o `--resume` continua, `SPEC-infra-gcp`)
 - [x] Calibrar a regra do corredor: 30 m de distância e 300 m de extensão (2026-12-18, ver `evidencias/corredor-e-municipio-2026-12-18.md`)
 - [ ] Conferir na coleta de 24 h os limites de quarentena propostos no `SPEC-silver` (ADR 0013)
 - [ ] Medir de novo na coleta de 24 h, antes de confiar nos indicadores, os casos que abrem viagens falsas. Na amostra de 2 h: 593 recuos que voltam logo (como o veículo `16993`), 208 veículos contra o sentido informado, com 2.802 viagens, e 2 veículos que alternam entre duas linhas, dos quais só o `3117` abre viagens falsas. O `32244`, que faz ida e volta informando só um sentido, escapa da conta dos 208. Consultas em `evidencias/silver-2026-12-19.md`. Decidido em 2026-12-19 não criar regra antes disso
@@ -78,7 +78,7 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [x] Plano e tarefas do `coletor` (2026-12-17)
 - [x] Plano e tarefas do `referencia-gis` (2026-12-17)
 - [ ] Spec do `observabilidade`
-- [ ] Spec do `infra-gcp`
+- [x] Spec do `infra-gcp` (2026-12-21)
 - [x] Spec da `silver` (2026-12-18)
 - [x] Plano e tarefas da `silver` (2026-12-18)
 - [x] Spec do `gold` (2026-12-20)
