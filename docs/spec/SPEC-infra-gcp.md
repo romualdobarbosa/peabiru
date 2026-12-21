@@ -34,16 +34,16 @@ A estimativa é de uns US$ 0,15 por coleta. O orçamento do projeto é de R$ 2, 
 4. **Reinício:** uma unidade systemd roda `docker compose --profile collect up -d` no boot. O `--resume` do coletor continua a mesma coleta, contando a duração desde o primeiro snapshot.
 5. **Memória:** o `compose.vm.yaml` limita o cache do MongoDB em 256 MB (`--wiredTigerCacheSizeGB 0.25`).
 6. **Monitoramento** (ADR 0003): o OTel Collector da VM manda as métricas por OTLP pro Grafana Cloud, com autenticação básica tirada de `GRAFANA_OTLP_ENDPOINT`, `GRAFANA_INSTANCE_ID` e `GRAFANA_API_TOKEN`. A configuração local, que só imprime no log, continua igual pra coletas na máquina.
-7. **Fim da coleta:** um script roda `peabiru export <run_id>` dentro da imagem, copia o resultado pro bucket com `gcloud storage cp`, confere os tamanhos e só então libera o `terraform destroy`. O download pra `data/export/<run_id>/` é feito da máquina local.
+7. **Fim da coleta:** a VM só faz o dump; a exportação roda na máquina local. No ensaio de 2026-12-21, `peabiru export` na VM levou 13 min pra 20 min de coleta, e o `mongodump` do mesmo dado levou 43 s. O `infra/finish.sh` confere que o coletor terminou (ou segue com `--force`), conta os documentos do run nas quatro coleções e grava um `manifest.json`, faz `mongodump --gzip --archive` da base `peabiru` inteira, copia arquivo e manifesto pro bucket com `gcloud storage cp` e confere tamanho e md5 antes de liberar o `terraform destroy`. O `infra/restore.sh` baixa pra `data/dump/<run_id>/`, restaura no Mongo local sem `--drop` (documento com `_id` que já existe é pulado), confere as contagens contra o manifesto e roda `peabiru export <run_id> data/export`.
 
 ## Comandos
 
 ```
 terraform -chdir=infra apply -var project=peabiru-coleta
 infra/deploy.sh <run_id>          # imagem, arquivos e partida
-infra/finish.sh <run_id>          # exporta pro bucket e confere
+infra/finish.sh <run_id>          # dump e manifesto pro bucket, confere md5
 terraform -chdir=infra destroy -var project=peabiru-coleta -target=google_compute_instance.collect
-# depois de baixar os dados:
+infra/restore.sh <run_id>         # baixa, restaura no Mongo local e exporta
 gcloud storage rm -r gs://peabiru-coleta-dados/** --project=peabiru-coleta
 terraform -chdir=infra destroy -var project=peabiru-coleta
 ```
