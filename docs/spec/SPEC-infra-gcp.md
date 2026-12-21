@@ -42,8 +42,13 @@ A estimativa é de uns US$ 0,15 por coleta. O orçamento do projeto é de R$ 2, 
 terraform -chdir=infra apply -var project=peabiru-coleta
 infra/deploy.sh <run_id>          # imagem, arquivos e partida
 infra/finish.sh <run_id>          # exporta pro bucket e confere
+terraform -chdir=infra destroy -var project=peabiru-coleta -target=google_compute_instance.collect
+# depois de baixar os dados:
+gcloud storage rm -r gs://peabiru-coleta-dados/** --project=peabiru-coleta
 terraform -chdir=infra destroy -var project=peabiru-coleta
 ```
+
+O destroy tem duas etapas porque o bucket não apaga com objetos dentro (`force_destroy = false`, de propósito). A primeira tira a VM, o disco e o IP, que são o que cobra. A segunda apaga o resto depois do download.
 
 ## Ensaio
 

@@ -27,3 +27,9 @@ htmlcov/
 /dbt/logs/
 /dbt/dbt_packages/
 /dbt/.user.yml
+
+# Terraform (o .terraform.lock.hcl fica versionado)
+infra/.terraform/
+*.tfstate
+*.tfstate.*
+infra/*.tfplan
