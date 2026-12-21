@@ -1,0 +1,35 @@
+# OpenTelemetry Collector on the collection VM (compose.vm.yaml): receives
+# the collector's metrics over OTLP/HTTP and sends them to Grafana Cloud
+# over OTLP (ADR 0003). The local docker/otel-collector.yaml only logs them.
+# Grafana Cloud: OTLP endpoint, instance id and an access policy token with
+# metrics:write, from the stack's "OpenTelemetry" connection page.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+extensions:
+  basic_auth/grafana:
+    client_auth:
+      username: ${env:GRAFANA_INSTANCE_ID}
+      password: ${env:GRAFANA_API_TOKEN}
+
+exporters:
+  otlp_http/grafana:
+    # e.g. https://otlp-gateway-prod-sa-east-1.grafana.net/otlp; the exporter
+    # appends /v1/metrics.
+    endpoint: ${env:GRAFANA_OTLP_ENDPOINT}
+    auth:
+      authenticator: basic_auth/grafana
+    # Exporter-level batching; the batch processor is deprecated in 0.167.0.
+    sending_queue:
+      batch:
+        flush_timeout: 10s
+
+service:
+  extensions: [basic_auth/grafana]
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      exporters: [otlp_http/grafana]

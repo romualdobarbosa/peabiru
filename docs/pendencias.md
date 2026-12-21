@@ -61,7 +61,7 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [ ] Previsão × chegada: decidir uma margem antes do fim da coleta. Hoje, previsão com chegada até o último instante conta como "veículo que não passou" se o ônibus ainda não chegou; na coleta de teste, 728 dos 765 casos estavam nos 5 minutos finais
 - [ ] A API dá a chegada prevista em minuto cheio (as 18.070 previsões do teste têm segundo zero). Se ela trunca, uns 30 s do erro mediano vêm daí. Medir na coleta e dizer no README
 - [ ] Leituras com o mesmo instante e a mesma posição em veículos diferentes: cerca de 17 mil na amostra (1%), às vezes em linhas diferentes. Ver na coleta de 24 h se é comboio de verdade ou a API copiando a posição de um veículo em outro (`evidencias/gold-2026-12-20.md`)
-- [ ] Reconstruir a imagem do coletor e testar antes da coleta de 24 h: o `dbt-bigquery` rebaixou o `protobuf` (7.37 pra 6.33) e o `python-dateutil` (4.0 pra 2.9) no `uv.lock`, e a imagem usa essas versões. Os testes passam, a imagem não foi construída
+- [x] Reconstruir a imagem do coletor e testar antes da coleta de 24 h (2026-12-21, I2: protobuf 6.33.6 e python-dateutil 2.9.0 na imagem, comandos ok): o `dbt-bigquery` rebaixou o `protobuf` (7.37 pra 6.33) e o `python-dateutil` (4.0 pra 2.9) no `uv.lock`, e a imagem usa essas versões. Os testes passam, a imagem não foi construída
 - [x] Decidir como a coleta volta se a VM reiniciar (2026-12-21: unidade systemd sobe a coleta no boot e o `--resume` continua, `SPEC-infra-gcp`)
 - [x] Calibrar a regra do corredor: 30 m de distância e 300 m de extensão (2026-12-18, ver `evidencias/corredor-e-municipio-2026-12-18.md`)
 - [ ] Conferir na coleta de 24 h os limites de quarentena propostos no `SPEC-silver` (ADR 0013)

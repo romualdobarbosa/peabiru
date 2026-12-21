@@ -1,0 +1,28 @@
+# Override for the collection VM (docs/spec/SPEC-infra-gcp.md), always used
+# together with compose.yaml from /opt/peabiru:
+#   docker compose -f compose.yaml -f compose.vm.yaml --profile collect up -d --no-build
+# infra/deploy.sh copies the files; the peabiru-collect.service unit runs it.
+
+services:
+  mongo:
+    # The e2-micro has 1 GB of memory; WiredTiger would take about half.
+    command: ["--wiredTigerCacheSizeGB", "0.25"]
+
+  otel-collector:
+    volumes:
+      # Same target as compose.yaml, so this file replaces the local config.
+      - ./docker/otel-collector.vm.yaml:/etc/otelcol/config.yaml:ro,z
+    # Read from .env, which compose also uses for interpolation.
+    environment:
+      GRAFANA_OTLP_ENDPOINT: ${GRAFANA_OTLP_ENDPOINT:?set in .env}
+      GRAFANA_INSTANCE_ID: ${GRAFANA_INSTANCE_ID:?set in .env}
+      GRAFANA_API_TOKEN: ${GRAFANA_API_TOKEN:?set in .env}
+
+  collector:
+    # The image is built on the local machine and loaded with docker load.
+    build: !reset null
+    pull_policy: never
+    volumes:
+      # Where `peabiru export <run_id> data/export` writes. deploy.sh gives
+      # the host directory to uid 999, the user of the image.
+      - ./data/export:/app/data/export

@@ -36,7 +36,7 @@ fi
 if ! grep -q '^/swapfile ' /etc/fstab; then
   echo '/swapfile none swap sw 0 0' >>/etc/fstab
 fi
-if ! swapon --show=NAME --noheadings | grep -qx /swapfile; then
+if ! grep -qx /swapfile < <(swapon --show=NAME --noheadings); then
   swapon /swapfile
 fi
 
