@@ -1,0 +1,22 @@
+body {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 48px 24px;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+h1 {
+  margin: 24px 0 8px;
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+a {
+  color: #f5a524;
+}
+
+a:focus-visible {
+  outline: 2px solid currentcolor;
+  outline-offset: 4px;
+}

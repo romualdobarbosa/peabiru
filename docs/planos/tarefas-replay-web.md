@@ -99,13 +99,13 @@ Arquivos: `site/src/replay/`, `site/src/map.ts`. Depende de: W3 e W6.
 
 Arquivos: `site/src/replay/color.ts`, `site/src/layers/`. Depende de: W4 e W7.
 
-### - [ ] W9: Painel e controles de tempo (M)
+### - [x] W9: Painel e controles de tempo (M)
 
-- [ ] Painel no canto superior esquerdo com os indicadores do spec, gráfico pequeno das 24 h de cada um e a hora atual marcada. Rola por dentro se faltar altura.
-- [ ] Ônibus em circulação contados a cada quadro.
-- [ ] Barra de tempo presa embaixo do painel: relógio, play e pausa, 60x, 240x e 600x, e as 24 h com pulo.
-- [ ] Botão pra `/como-funciona/` no fim do painel (a página pode estar vazia).
-- [ ] Os números do painel na tela batem com o `indicators.json`.
+- [x] Painel no canto superior esquerdo com os indicadores do spec, gráfico pequeno das 24 h de cada um e a hora atual marcada. Rola por dentro se faltar altura.
+- [x] Ônibus em circulação contados a cada quadro.
+- [x] Barra de tempo presa embaixo do painel: relógio, play e pausa, 60x, 240x e 600x, e as 24 h com pulo.
+- [x] Botão pra `/como-funciona/` no fim do painel (a página pode estar vazia).
+- [x] Os números do painel na tela batem com o `indicators.json`.
 
 Arquivos: `site/src/panel/`, `site/index.html`. Depende de: W4 e W7.
 

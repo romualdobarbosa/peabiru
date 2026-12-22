@@ -7,6 +7,17 @@
   src: url("./fonts/inter-latin-wght-normal.woff2") format("woff2");
 }
 
+:root {
+  /* Where the panel ends, from the left of the window. */
+  --panel-right: 336px;
+}
+
+@media (max-width: 640px) {
+  :root {
+    --panel-right: 0px;
+  }
+}
+
 * {
   box-sizing: border-box;
 }
@@ -41,19 +52,19 @@ body {
   color: #b9c6da;
 }
 
-/* On phones the panel opens from the bottom, so the attribution moves to the top. */
-@media (max-width: 640px) {
-  #map .maplibregl-ctrl-bottom-right {
-    top: 0;
-    bottom: auto;
-  }
+/* The panel (src/panel/panel.css) takes the left side. */
+#map .maplibregl-ctrl-bottom-right {
+  max-width: calc(100vw - var(--panel-right));
 }
 
 #notice {
   position: fixed;
+  z-index: 2;
   top: 16px;
-  left: 50%;
-  max-width: calc(100vw - 32px);
+  /* The middle of what the panel leaves free. */
+  left: calc(50% + var(--panel-right) / 2);
+  width: max-content;
+  max-width: calc(100vw - var(--panel-right) - 32px);
   margin: 0;
   padding: 8px 12px;
   border-radius: 8px;
@@ -63,4 +74,16 @@ body {
 
 #notice:empty {
   display: none;
+}
+
+/* On phones the panel opens from the bottom, so the attribution moves to the top. */
+@media (max-width: 640px) {
+  #map .maplibregl-ctrl-bottom-right {
+    top: 0;
+    bottom: auto;
+  }
+
+  #notice {
+    top: 56px;
+  }
 }

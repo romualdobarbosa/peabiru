@@ -9,7 +9,7 @@ import { paintBuses } from "./color";
 import type { HourTrips } from "./decode";
 import { carryHeadings } from "./headings";
 import { type HourState, HourStore } from "./hours";
-import { type Indicators, loadIndicators } from "./indicators";
+import type { Indicators } from "./indicators";
 import { busLayers, trailData, trailLayer } from "./layers";
 import { loadTrips } from "./load-trips";
 import { type Manifest, readTimeline, type Segment, startTime } from "./timeline";
@@ -32,7 +32,12 @@ export interface Replay {
 }
 
 /** Begins the replay on the map, at the time of day of who visits. */
-export function startReplay(map: MapLibreMap, manifest: Manifest, dataUrl: string): Replay {
+export function startReplay(
+  map: MapLibreMap,
+  manifest: Manifest,
+  dataUrl: string,
+  loadingIndicators: Promise<Indicators>,
+): Replay {
   const { segments, end } = readTimeline(manifest);
   const clock = new ReplayClock(segments, startTime(manifest, new Date()));
   const prefersReducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -41,7 +46,7 @@ export function startReplay(map: MapLibreMap, manifest: Manifest, dataUrl: strin
 
   // Without the speed of the city there is nothing to compare with, but the buses still run.
   let indicators: Indicators | null = null;
-  const indicatorsLoaded = loadIndicators(`${dataUrl}indicators.json`).then(
+  const indicatorsLoaded = loadingIndicators.then(
     (loaded) => (indicators = loaded),
     (error: unknown) => console.warn("Peabiru:", error),
   );

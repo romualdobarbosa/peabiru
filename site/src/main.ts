@@ -1,6 +1,9 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./main.css";
 import { createMap } from "./map";
+import { ofHour } from "./panel/format";
+import { startPanel } from "./panel/panel";
+import { loadIndicators } from "./replay/indicators";
 import { type Replay, startReplay } from "./replay/replay";
 import type { Manifest } from "./replay/timeline";
 
@@ -14,20 +17,23 @@ notice.role = "status";
 document.body.append(notice);
 
 function hourNotice({ hour, state }: Replay["hour"]): string {
-  const ofHour = `${hour < 2 ? "da" : "das"} ${hour}h`;
-  if (state === "loading") return `Carregando os ônibus ${ofHour}`;
-  if (state === "failed") return `Não deu pra baixar os ônibus ${ofHour}. Tentando de novo.`;
+  if (state === "loading") return `Carregando os ônibus ${ofHour(hour)}`;
+  if (state === "failed") return `Não deu pra baixar os ônibus ${ofHour(hour)}. Tentando de novo.`;
   return "";
 }
 
 async function main(): Promise<void> {
   const map = createMap("map");
   const styled = map.once("style.load");
+  const indicators = loadIndicators(`${DATA_URL}indicators.json`);
+  // The panel waits for it only later, and tells of its failure.
+  indicators.catch(() => {});
   const response = await fetch(`${DATA_URL}manifest.json`);
   if (!response.ok) throw new Error(`manifest.json: HTTP ${response.status}`);
   const manifest = (await response.json()) as Manifest;
   await styled;
-  const replay = startReplay(map, manifest, DATA_URL);
+  const replay = startReplay(map, manifest, DATA_URL, indicators);
+  startPanel(replay, manifest, indicators);
   replay.onFrame(() => {
     const text = hourNotice(replay.hour);
     if (notice.textContent !== text) notice.textContent = text;

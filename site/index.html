@@ -8,6 +8,39 @@
     <link rel="icon" href="data:," />
   </head>
   <body>
+    <!-- Shown by src/panel/panel.ts when the replay begins. It comes before
+         the map, so that the keyboard gets to the time controls first. -->
+    <section id="panel" aria-label="Painel do replay" hidden>
+      <div class="panel-body">
+        <header>
+          <h1>Peabiru</h1>
+          <p>Os ônibus de São Paulo andando no mapa</p>
+        </header>
+        <p class="buses"><span>Ônibus em circulação agora</span> <strong id="bus-count"></strong></p>
+        <div id="indicators"><p>Carregando os indicadores</p></div>
+        <a class="how-it-works" href="como-funciona/">Como funciona</a>
+      </div>
+      <div class="time-bar" role="group" aria-label="Controles de tempo">
+        <div class="time-controls">
+          <button id="play" type="button">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path class="play-icon" d="M4 2.5v11l9.5-5.5z" />
+              <path class="pause-icon" d="M3.5 2.5h3v11h-3zm6 0h3v11h-3z" />
+            </svg>
+          </button>
+          <span id="clock"></span>
+          <div id="speeds" role="group" aria-label="Velocidade do replay">
+            <button type="button" data-speed="60">60x</button>
+            <button type="button" data-speed="240">240x</button>
+            <button type="button" data-speed="600">600x</button>
+          </div>
+        </div>
+        <p id="date"></p>
+        <input id="seek" type="range" min="0" step="1" value="0" aria-label="Hora do replay" />
+        <div id="seek-ticks" class="ticks" aria-hidden="true"></div>
+      </div>
+      <p id="hour-status" class="visually-hidden" role="status"></p>
+    </section>
     <div id="map"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
