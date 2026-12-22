@@ -136,9 +136,9 @@ Pedida pelo Romualdo em 2026-12-22, no Checkpoint 2, antes da versão mobile.
 
 Arquivos: `site/`, `docs/spec/SPEC-replay-web.md`. Depende de: W10b.
 
-### - [ ] W10d: Nomes dos destinos (S)
+### - [x] W10d: Nomes dos destinos (S)
 
-- [ ] O `routes.json` sai sem os erros de maiúscula e de espaço do GTFS ("Jd. âNgela", "Cid. Kemel Ii", "Cem. Da Saudade"). O gold não muda.
+- [x] O `routes.json` sai sem os erros de maiúscula e de espaço do GTFS ("Jd. âNgela", "Cid. Kemel Ii", "Cem. Da Saudade"). O gold não muda.
 
 Arquivos: `src/peabiru/replay/`, `tests/replay/`. Depende de: W2.
 

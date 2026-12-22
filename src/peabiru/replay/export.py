@@ -10,7 +10,8 @@
 - ``reference.json``: ``peabiru.replay.reference``.
 - ``routes.json``: every route direction of the gold, sorted by route and
   direction. The binary files refer to them by position, from zero. The
-  ``headsign`` is null where the gold has none.
+  ``headsign`` is null where the gold has none, and has its case and spaces
+  fixed by ``peabiru.replay.names``.
 - ``manifest.json``: what the browser needs to open the others, and where they
   came from.
 
@@ -43,6 +44,7 @@ from peabiru.gold import export as gold_export
 from peabiru.gold import load
 from peabiru.replay import binary
 from peabiru.replay import indicators
+from peabiru.replay import names
 from peabiru.replay import reference
 from peabiru.replay import shapes
 from peabiru.replay import trips as trips_lib
@@ -283,7 +285,9 @@ def _write_routes(routes: pd.DataFrame, path: pathlib.Path) -> None:
         {
             "route_id": route_id,
             "direction_id": int(direction_id),
-            "headsign": None if pd.isna(headsign) else headsign,
+            "headsign": None
+            if pd.isna(headsign)
+            else names.tidy_name(headsign),
         }
         for route_id, direction_id, headsign in rows
     ]

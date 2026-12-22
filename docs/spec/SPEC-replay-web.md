@@ -55,7 +55,7 @@ Um comando novo, `peabiru export-replay <run_id>`, lê `data/gold/<run_id>/` e g
 |---|---|
 | `manifest.json` | coleta, janela (início e fim em UTC), o segundo zero (`time_origin`), fuso, caixa de coordenadas, lista de arquivos com tamanho e SHA-256, os `intervals` de cada hora, e a origem (o `manifest.json` do gold) |
 | `trips-HH.bin.gz` | viagens que rodam na hora `HH`, em binário (formato abaixo) |
-| `routes.json` | tabela de `route_id` e sentido pra índice, usada no binário e no destaque |
+| `routes.json` | tabela de `route_id` e sentido pra índice, usada no binário e no destaque. O destino sai com maiúsculas e espaços corrigidos, e o gold não muda (emenda de 2026-12-22) |
 | `indicators.json` | os indicadores da hora já somados, 24 entradas |
 | `reference.json` | os corredores de ônibus da tabela `corridors` do gold, simplificados. Metrô e CPTM vêm dos tiles do mapa |
 

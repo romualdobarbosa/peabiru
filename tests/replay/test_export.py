@@ -136,6 +136,15 @@ def test_routes_are_in_the_order_of_the_index(tmp_path):
     }
 
 
+def test_routes_have_tidy_headsigns(tmp_path, monkeypatch):
+    route = ("1000-10", 0, 10_000.0, "Cem. Da áGua ")
+    monkeypatch.setattr(example, "ROUTES", [route, example.ROUTES[1]])
+    directory = example.export_example(tmp_path)
+    routes = json.loads((directory / "routes.json").read_text("utf-8"))
+    headsigns = [entry["headsign"] for entry in routes["routes"]]
+    assert headsigns == ["Cem. da Água", None]
+
+
 def test_only_the_date_changes_between_two_exports(tmp_path):
     first = _files(example.export_example(tmp_path))
     later = example.NOW + dt.timedelta(days=1)
