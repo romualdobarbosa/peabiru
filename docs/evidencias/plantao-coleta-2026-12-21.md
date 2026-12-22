@@ -30,7 +30,12 @@ Decisão do Romualdo às 19:20: quando o vigia acordar com menos de 10 snapshots
 
 `WAKE:` do vigia às 19:22:40: `only 9 snapshots in 5 min (min 10); | snapshots=9 collector=running mongo=running redis=running otel=running disk=30% errors=0`. A checagem anterior (19:19:12) teve 8.
 
-O alerta do Grafana Cloud (menos de 2 snapshots por minuto durante 10 min) também disparou, e o e-mail chegou ao Romualdo, segundo ele. A primeira camada funcionou de forma independente do vigia. O horário exato do e-mail não foi registrado.
+O alerta do Grafana Cloud ("Coleta parada ou lenta": menos de 2 snapshots por minuto durante 10 min) mandou dois e-mails ao Romualdo:
+
+- 21/12 19:12:30 (22:12:30 UTC): `A=1.988` snapshots por minuto. Chegou 7 min antes da primeira checagem ruim do vigia (19:19:12) e 10 min antes do acordar. Print: [`alerta-grafana-1912.png`](plantao-coleta-2026-12-21/alerta-grafana-1912.png).
+- 21/12 19:27:30 (22:27:30 UTC): `A=0.715`, no meio da troca pra e2-medium, quando a coleta estava parada. Print: [`alerta-grafana-1927.png`](plantao-coleta-2026-12-21/alerta-grafana-1927.png).
+
+A primeira camada funcionou sozinha e chegou antes do vigia. O limite é o mesmo, 10 snapshots em 5 min, mas o Grafana olha a média contínua. O vigia checa a cada 3 min e só acorda com duas checagens ruins seguidas (às 19:15:47 ainda viu 11). A investigação das 19:15 começou por pergunta do Romualdo, três minutos depois do primeiro e-mail.
 
 Antes (19:23, e2-small): 2.178.232 leituras em `readings`, swap em 526 MB com swap-in contínuo, 8 a 28% de CPU esperando disco, lotes de upsert de `readings` entre 12 e 26 s (24,2, 25,2, 12,0, 26,3, 19,0 s).
 
