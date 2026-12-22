@@ -2,6 +2,13 @@
 
 Registro da sessão de plantão. Roteiro: `docs/planos/plantao-coleta.md`. Log do vigia: `data/watch/coleta-2026-12-21.log`.
 
+## O que se mede, e por quê
+
+- **Leitura em `readings`.** `readings` é a coleção do Mongo com as posições. Cada leitura é um documento com a posição de um ônibus num instante: veículo, linha, sentido, hora registrada pela SPTrans e coordenada. O `_id` junta veículo e hora (`51012@2026-12-21T22:15:05Z`), e é ele que impede gravar a mesma posição duas vezes.
+- **Gravação de um lote.** A cada ~10 s o coletor pede à API a frota inteira, perto de 10 mil ônibus (um snapshot), e manda tudo pro Mongo num lote de upserts. Ônibus que a SPTrans ainda não atualizou volta com a mesma hora e sai como `unchanged`. O tempo do lote é o que limita o ritmo: com 25 s por lote, o coletor não consegue um snapshot a cada 10 s.
+- **Índices.** `readings` tem quatro: `_id`, veículo e hora, geográfico (coordenada) e snapshot de origem. Cada leitura nova entra nos quatro. Os dados vão pro fim do arquivo, mas no índice a chave começa pelo veículo, então cada lote mexe em pontos espalhados pela árvore inteira. Por isso os índices precisam caber no cache do Mongo. O que não estiver na memória é buscado no disco, em cada lote.
+- **Swap.** Área no disco que o Linux usa quando a RAM acaba, guardando lá as páginas menos usadas. Swap ocupado não é problema por si. O problema é swap-in contínuo, quando o que foi pro disco é preciso de novo e volta a cada lote. Foi o que travou a e2-small. Na e2-medium os ~400 MB no swap ficaram parados, e o tempo do lote não subiu.
+
 ## 21/12 19:15, investigação sem acordar (pedido do Romualdo)
 
 O vigia não acordou, mas o ritmo caiu: 15 a 16 snapshots em 5 min no começo, 10 a 11 desde ~18:50 (27 a 30 s por gravação, no limite do mínimo de 10).
@@ -43,3 +50,17 @@ Pontas que ficam pra orquestradora:
 
 - O cache de 2 GB foi aplicado com `setParameter` e some num reinício do Mongo: o `compose.vm.yaml` da VM ainda diz 1 GB. Se o Mongo reiniciar, reaplicar o cache junto com o index filter.
 - O `watch.sh` conta `collection run <run_id> ended after` em todo o log do container. O desligamento da troca gravou essa linha (`ended after 424 cycles (stop requested)`) e ela continua no log, porque o container é o mesmo. Se o coletor parar com `exited` por outro motivo antes do fim, o vigia vai dizer que a coleta terminou normalmente. Antes de rodar o `finish.sh`, conferir que a linha final diz que a duração foi atingida.
+
+## Acompanhamento na e2-medium
+
+Medições feitas a pedido do Romualdo, sem o vigia acordar. Em todas as checagens do vigia nesse período: 29 a 31 snapshots em 5 min, containers de pé, sem erro.
+
+| Hora | Leituras em `readings` | Índices | Cache ocupado (de 2 GB) | Lote de upsert | Swap |
+|---|---|---|---|---|---|
+| 21/12 19:31 | 2,18 milhões | 299 MB (19:15) | | 1,8 a 2,2 s | 0 |
+| 21/12 19:46 | 2,48 milhões | 313 MB | 998 MB | | |
+| 21/12 22:48 | 4,82 milhões | 515 MB | 1.670 MB | 1,1 a 1,6 s | 208 MB |
+| 22/12 10:04 | 10,88 milhões | 1.028 MB | 1.687 MB | 2,3 a 3,8 s | 373 MB |
+| 22/12 13:31 | 13,80 milhões | 1.175 MB | 1.650 MB | 2,3 a 2,8 s | 424 MB |
+
+O cache parou perto de 1,65 GB: o Mongo tira páginas antigas de dados pra manter os índices. Os índices cresceram ~42 MB por hora entre 10:04 e 13:31, o que leva a ~1,3 GB no fim, dentro do cache.
