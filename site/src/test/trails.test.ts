@@ -28,6 +28,8 @@ describe("endedTrails", () => {
     expect([...ended.pathStarts]).toEqual([0, 2, 4, 5]);
     expect([...ended.seconds]).toEqual([900, 950, 980, 990, 995]);
     expect([...ended.positions].filter((_, i) => i % 2 === 0)).toEqual([3, 4, 5, 6, 9]);
+    const from = (point: number) => [...trips.trailColors.subarray(point * 4, point * 4 + 4)];
+    expect([...ended.trailColors]).toEqual([2, 3, 4, 5, 8].flatMap(from));
   });
 
   it("is empty when none is fading", () => {

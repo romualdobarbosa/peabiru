@@ -1,7 +1,7 @@
 import { TRAIL_BREAK, type HourTrips } from "./decode";
 
-const RADIANS = Math.PI / 180;
-const DEGREE_M = 111_195;
+export const RADIANS = Math.PI / 180;
+export const DEGREE_M = 111_195;
 /** Less than this between two points is the reading that trembles, not the bus that moves. */
 const MIN_MOVE_M = 3;
 

@@ -1,12 +1,15 @@
 import type { Layer } from "@deck.gl/core";
 import { MapLibreOverlay } from "@deck.gl/maplibre";
 import type { Map as MapLibreMap } from "maplibre-gl";
+import { addCorridors } from "../layers/corridors";
 import { TRAILS_BEFORE } from "../map";
 import { BusFrame, tripRange } from "./buses";
-import { ReplayClock } from "./clock";
+import { openingSpeed, ReplayClock } from "./clock";
+import { paintBuses } from "./color";
 import type { HourTrips } from "./decode";
 import { carryHeadings } from "./headings";
 import { type HourState, HourStore } from "./hours";
+import { type Indicators, loadIndicators } from "./indicators";
 import { busLayers, trailData, trailLayer } from "./layers";
 import { loadTrips } from "./load-trips";
 import { type Manifest, readTimeline, type Segment, startTime } from "./timeline";
@@ -32,9 +35,23 @@ export interface Replay {
 export function startReplay(map: MapLibreMap, manifest: Manifest, dataUrl: string): Replay {
   const { segments, end } = readTimeline(manifest);
   const clock = new ReplayClock(segments, startTime(manifest, new Date()));
-  const store = new HourStore((file, signal) =>
-    loadTrips(`${dataUrl}${file}`, manifest.bounds, signal),
+  const prefersReducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  clock.speed = openingSpeed(prefersReducedMotion);
+  addCorridors(map, `${dataUrl}reference.json`, TRAILS_BEFORE);
+
+  // Without the speed of the city there is nothing to compare with, but the buses still run.
+  let indicators: Indicators | null = null;
+  const indicatorsLoaded = loadIndicators(`${dataUrl}indicators.json`).then(
+    (loaded) => (indicators = loaded),
+    (error: unknown) => console.warn("Peabiru:", error),
   );
+  const cityKmhOf = (hour: number): number | null => indicators?.hours[hour]!.speed_kmh ?? null;
+  const store = new HourStore(async (file, signal) => {
+    await indicatorsLoaded;
+    signal.throwIfAborted();
+    const { hour } = segments.find((segment) => segment.file === file)!;
+    return loadTrips(`${dataUrl}${file}`, manifest.bounds, cityKmhOf(hour), signal);
+  });
   const buses = new BusFrame();
   const overlay = new MapLibreOverlay({ interleaved: true, layers: [] });
   map.addControl(overlay);
@@ -78,8 +95,10 @@ export function startReplay(map: MapLibreMap, manifest: Manifest, dataUrl: strin
   const draw = (): void => {
     const { time, nextSegment } = clock;
     const zoom = map.getZoom();
-    if (trips) buses.update(trips, range, time, end);
-    else buses.clear();
+    if (trips) {
+      buses.update(trips, range, time, end);
+      paintBuses(buses, trips, time, cityKmhOf(segment!.hour));
+    } else buses.clear();
     const isFading = ended && time >= ended.turn && time < ended.turn + TRAIL_SECONDS;
     overlay.setProps({
       layers: [

@@ -18,6 +18,8 @@ export class BusFrame {
   positions = new Float32Array(0);
   /** Degrees clockwise from north. */
   headings = new Float32Array(0);
+  /** RGBA of each bus. `paintBuses` fills it. */
+  colors = new Uint8Array(0);
   /** The trip of each bus in the `HourTrips` of the hour. */
   trips = new Uint32Array(0);
   /** The last point that each bus went through, in the same `HourTrips`. */
@@ -82,6 +84,7 @@ export class BusFrame {
     if (this.trips.length >= size) return;
     this.positions = new Float32Array(size * 2);
     this.headings = new Float32Array(size);
+    this.colors = new Uint8Array(size * 4);
     this.trips = new Uint32Array(size);
     this.points = new Uint32Array(size);
   }

@@ -3,12 +3,16 @@
  * `src/peabiru/replay/binary.py`, which is the source of truth.
  */
 
+import { trailColorsOf } from "./color";
 import { headingsOf } from "./headings";
+import { measureTrips } from "./speed";
 
 const MAGIC = "PBTR";
 const VERSION = 1;
 const HEADER_BYTES = 20;
 const MAX_STEP = 65_535;
+/** Bit of a point at an end of the line. */
+export const AT_TERMINAL = 1;
 /** Bit of a point that comes after a jump. */
 export const TRAIL_BREAK = 2;
 
@@ -43,6 +47,12 @@ export interface HourTrips {
   flags: Uint8Array<ArrayBuffer>;
   /** Where the bus points to when it gets to each point, in degrees clockwise from north. */
   headings: Float32Array<ArrayBuffer>;
+  /** Meters of the trip until each point that count for the speed. See `speed.ts`. */
+  measuredM: Float32Array<ArrayBuffer>;
+  /** The seconds that those meters took. */
+  measuredSecs: Float32Array<ArrayBuffer>;
+  /** RGBA of the stretch of the trail that begins at each point. */
+  trailColors: Uint8Array<ArrayBuffer>;
 }
 
 /** Opens the gzip, unless the browser already did because of `Content-Encoding`. */
@@ -61,8 +71,14 @@ export async function gunzip(data: ArrayBuffer): Promise<ArrayBuffer> {
  * Decodes the content of the file, already out of the gzip.
  *
  * Throws if it is not version 1 of the format, or does not have the size it declares.
+ *
+ * @param cityKmh The speed of the city in that hour, which the trail colors compare with.
  */
-export function decodeTrips(raw: ArrayBuffer, bounds: Bounds): HourTrips {
+export function decodeTrips(
+  raw: ArrayBuffer,
+  bounds: Bounds,
+  cityKmh: number | null = null,
+): HourTrips {
   const { tripCount, pointCount, gapCount } = readHeader(raw);
 
   // The columns are aligned, so each one opens in place. They are little-endian, as is
@@ -120,8 +136,7 @@ export function decodeTrips(raw: ArrayBuffer, bounds: Bounds): HourTrips {
   }
   pathStarts.push(pointCount);
 
-  return {
-    headings: headingsOf({ tripStarts: starts, positions, flags }),
+  const trips = {
     // Copies of the small columns, so that they do not keep the whole file in memory.
     tripStarts: starts.slice(),
     routes: routes.slice(),
@@ -130,6 +145,12 @@ export function decodeTrips(raw: ArrayBuffer, bounds: Bounds): HourTrips {
     pathTrips: Uint32Array.from(pathTrips),
     positions,
     seconds,
+  };
+  const measured = { ...trips, ...measureTrips(trips) };
+  return {
+    ...measured,
+    headings: headingsOf(trips),
+    trailColors: trailColorsOf(measured, cityKmh),
   };
 }
 

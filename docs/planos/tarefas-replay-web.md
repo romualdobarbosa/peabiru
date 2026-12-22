@@ -89,13 +89,13 @@ Arquivos: `site/src/replay/decode.ts`, `site/src/replay/worker.ts`, `site/src/te
 
 Arquivos: `site/src/replay/`, `site/src/map.ts`. Depende de: W3 e W6.
 
-### - [ ] W8: Cor e visual (S)
+### - [x] W8: Cor e visual (S)
 
-- [ ] Cor pela velocidade dos últimos 3 minutos, relativa à da cidade na hora: âmbar na média ou acima, vermelho-alaranjado abaixo da metade, degradê com diferença de brilho entre os dois. Teste em vitest das bordas.
-- [ ] Ônibus na ponta da linha com a cor própria, fora da conta do lento.
-- [ ] Com movimento reduzido no sistema, o replay abre na menor velocidade (60x).
-- [ ] Tamanho do ônibus e tons do lento e da ponta tirados do protótipo aprovado.
-- [ ] Corredores do `reference.json` como camada fina.
+- [x] Cor pela velocidade dos últimos 3 minutos, relativa à da cidade na hora: âmbar na média ou acima, vermelho-alaranjado abaixo da metade, degradê com diferença de brilho entre os dois. Teste em vitest das bordas.
+- [x] Ônibus na ponta da linha com a cor própria, fora da conta do lento.
+- [x] Com movimento reduzido no sistema, o replay abre na menor velocidade (60x).
+- [x] Tamanho do ônibus e tons do lento e da ponta tirados do protótipo aprovado.
+- [x] Corredores do `reference.json` como camada fina.
 
 Arquivos: `site/src/replay/color.ts`, `site/src/layers/`. Depende de: W4 e W7.
 

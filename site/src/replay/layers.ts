@@ -2,11 +2,13 @@ import type { Color, Layer } from "@deck.gl/core";
 import { TripsLayer } from "@deck.gl/geo-layers";
 import { IconLayer, ScatterplotLayer } from "@deck.gl/layers";
 import type { BusFrame } from "./buses";
-import { NEIGHBORHOOD_ZOOM, TRAIL_SECONDS, type Trails, trailOpacity } from "./trails";
+import { FADE_IN_ZOOM, NEIGHBORHOOD_ZOOM, TRAIL_SECONDS, type Trails, trailOpacity } from "./trails";
 
-const AMBER: Color = [245, 165, 36];
 const HALO: Color = [11, 18, 32, 230];
 const DOT_RADIUS_PX = 2;
+/** Where the trails come in, the dots have an outline and grow, to stand out of them. */
+const NEAR_DOT_RADIUS_PX = 2.5;
+const DOT_OUTLINE: Color = [11, 18, 32, 220];
 
 // The bus, in pixels of the screen, with a margin around it so that its edge is smooth.
 const BUS_WIDTH = 6;
@@ -25,13 +27,14 @@ const FLAT = { depthCompare: "always", depthWriteEnabled: false } as const;
  * Prepares trails for `trailLayer`. Do it once for each `Trails`: with a new object at
  * each frame, everything would go to the GPU again.
  */
-export function trailData({ pathStarts, positions, seconds }: Trails) {
+export function trailData({ pathStarts, positions, seconds, trailColors }: Trails) {
   return {
     length: pathStarts.length - 1,
     startIndices: pathStarts,
     attributes: {
       getPath: { value: positions, size: 2 },
       getTimestamps: { value: seconds, size: 1 },
+      getColor: { value: trailColors, size: 4, normalized: true },
     },
   };
 }
@@ -57,7 +60,6 @@ export function trailLayer(
     opacity,
     currentTime: time,
     trailLength: TRAIL_SECONDS,
-    getColor: AMBER,
     getWidth: 1,
     widthUnits: "pixels",
     capRounded: true,
@@ -70,14 +72,21 @@ export function trailLayer(
 export function busLayers(buses: BusFrame, zoom: number): Layer[] {
   const { count } = buses;
   const getPosition = { value: buses.positions.subarray(0, count * 2), size: 2 };
+  const colors = { value: buses.colors.subarray(0, count * 4), size: 4, normalized: true };
   if (zoom < NEIGHBORHOOD_ZOOM) {
+    const isNear = zoom >= FADE_IN_ZOOM;
     return [
       new ScatterplotLayer({
         id: "buses-dots",
-        data: { length: count, attributes: { getPosition } },
-        getFillColor: AMBER,
-        getRadius: DOT_RADIUS_PX,
+        data: { length: count, attributes: { getPosition, getFillColor: colors } },
+        getRadius: isNear ? NEAR_DOT_RADIUS_PX : DOT_RADIUS_PX,
+        // Without it, a new radius would not go to the GPU.
+        updateTriggers: { getRadius: isNear },
         radiusUnits: "pixels",
+        stroked: isNear,
+        getLineColor: DOT_OUTLINE,
+        getLineWidth: 1,
+        lineWidthUnits: "pixels",
         parameters: FLAT,
       }),
     ];
@@ -111,8 +120,11 @@ export function busLayers(buses: BusFrame, zoom: number): Layer[] {
     new IconLayer({
       ...shape,
       id: "buses",
+      data: {
+        length: count,
+        attributes: { ...shape.data.attributes, getColor: colors },
+      },
       getSize: BUS_LENGTH + 2 * BUS_MARGIN,
-      getColor: AMBER,
     }),
   ];
 }

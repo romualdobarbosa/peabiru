@@ -3,10 +3,15 @@ import { type Segment, segmentAt } from "./timeline";
 /** Above this between two frames, the tab was hidden or the machine stopped. */
 const MAX_FRAME_MS = 250;
 
+/** Seconds of the run that pass in a real second, at the beginning. */
+export function openingSpeed(prefersReducedMotion: boolean): number {
+  return prefersReducedMotion ? 60 : 240;
+}
+
 /** The time of the replay, which goes around the run in a loop. */
 export class ReplayClock {
   /** Seconds of the run that pass in a real second. */
-  speed = 240;
+  speed = openingSpeed(false);
   readonly #segments: Segment[];
   readonly #end: number;
   #time: number;

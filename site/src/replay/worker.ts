@@ -6,14 +6,16 @@ export interface TripsRequest {
   /** Absolute, because here a relative one would start from the file of the worker. */
   url: string;
   bounds: Bounds;
+  /** The speed of the city in that hour. */
+  cityKmh: number | null;
 }
 
 export type TripsReply = { trips: HourTrips } | { error: string };
 
-async function load({ url, bounds }: TripsRequest): Promise<HourTrips> {
+async function load({ url, bounds, cityKmh }: TripsRequest): Promise<HourTrips> {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return decodeTrips(await gunzip(await response.arrayBuffer()), bounds);
+  return decodeTrips(await gunzip(await response.arrayBuffer()), bounds, cityKmh);
 }
 
 self.addEventListener("message", async ({ data }: MessageEvent<TripsRequest>) => {

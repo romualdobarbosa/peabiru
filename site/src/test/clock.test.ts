@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ReplayClock } from "../replay/clock";
+import { openingSpeed, ReplayClock } from "../replay/clock";
 
 const part = (hour: number, start: number, end: number) => ({ hour, file: `${hour}`, start, end });
 const SEGMENTS = [part(13, 0, 1000), part(14, 1000, 4600), part(15, 4600, 5000)];
@@ -10,6 +10,13 @@ function clockAt(time: number, speed = 60): ReplayClock {
   clock.speed = speed;
   return clock;
 }
+
+describe("openingSpeed", () => {
+  it("is the lowest one for who asks for less motion", () => {
+    expect(openingSpeed(true)).toBe(60);
+    expect(openingSpeed(false)).toBe(240);
+  });
+});
 
 describe("ReplayClock", () => {
   it("begins playing at the time it receives", () => {

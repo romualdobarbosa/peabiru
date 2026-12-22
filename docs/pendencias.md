@@ -106,6 +106,9 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [ ] Crédito à SPTrans na tela do mapa: o protótipo tinha, o site ainda não (W7). Decidir no Checkpoint 2
 - [ ] Trocar a constante `RUN_ID` de `site/src/main.ts` quando entrar a coleta de 24 h
 - [ ] Conferir no navegador, com a coleta de 24 h, a hora 17 em duas partes e a volta do loop. Na amostra só há teste com dados inventados pra hora partida
+- [ ] Conferir nas 24 h se a cor muda de forma visível na virada da hora, quando a velocidade da cidade troca de degrau. Na amostra as horas são parecidas e não dá pra ver (W8)
+- [ ] Na W13, medir de novo o tempo por quadro e olhar o quadro da virada da hora, que travou entre 36 e 86 ms na W8
+- [ ] A velocidade da cidade somada no site às 14h dá 13,75 km/h, contra 13,33 do gold. Falta achar a causa dos 3% (W8)
 - [ ] Link pras licenças do estilo do mapa (CC BY 4.0) e da Inter na página "como funciona". Os textos já estão em `site/public/licenses/`
 
 ## Textos e fechamento
