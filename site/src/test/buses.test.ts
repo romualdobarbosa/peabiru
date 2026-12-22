@@ -124,3 +124,31 @@ describe("tripRange", () => {
     expect(tripRange(makeTrips(rows.slice(0, 3)), [FIRST], 0)).toEqual([0, 3]);
   });
 });
+
+describe("keepRoutes", () => {
+  const pick = (rows: Point[][], routes: number[], wanted: number[]) => {
+    const trips = makeTrips(rows);
+    trips.routes.set(routes);
+    const all = new BusFrame();
+    all.update(trips, [0, rows.length], 5, NO_END);
+    all.colors.forEach((_, i) => (all.colors[i] = i));
+    const lit = new BusFrame();
+    lit.keepRoutes(all, trips.routes, wanted);
+    return lit;
+  };
+  const rows = [0, 20, 40].map((from) => [p(0, from), p(10, from + 10)]);
+
+  it("takes the buses of the line as they are in the frame", () => {
+    const lit = pick(rows, [4, 9, 5], [4, 5]);
+    expect(lit.count).toBe(2);
+    expect([...lit.trips.subarray(0, 2)]).toEqual([0, 2]);
+    expect([...lit.colors.subarray(0, 8)]).toEqual([0, 1, 2, 3, 8, 9, 10, 11]);
+    expect(lit.positions[2]).toBeCloseTo(LON + 0.045);
+    expect(lit.headings[1]).toBeCloseTo(90, 1);
+  });
+
+  it("finds the same route in another hour, where its trips have other places", () => {
+    expect([...pick(rows, [9, 9, 4], [4]).trips.subarray(0, 1)]).toEqual([2]);
+    expect(pick(rows, [9, 9, 9], [4]).count).toBe(0);
+  });
+});

@@ -138,6 +138,26 @@ export function nearestBus(
 }
 
 /**
+ * Returns the trip of the bus closest to a place of the screen, or -1 if there is none
+ * within the radius.
+ *
+ * @param frames From the first to be looked at to the last. A bus of one of them wins over
+ * the closer ones of the next.
+ */
+export function tripAt(
+  frames: BusFrame[],
+  map: Projection,
+  place: Point,
+  radius: number,
+): number {
+  for (const frame of frames) {
+    const bus = nearestBus(frame, map, place, radius);
+    if (bus >= 0) return frame.trips[bus]!;
+  }
+  return -1;
+}
+
+/**
  * Finds a bus of another file among those of the frame, and returns its index or -1.
  *
  * Two files in a row have in common the points of a trip around the turn, up to the last
@@ -281,8 +301,11 @@ export function startTooltip(
     box.hidden = true;
   };
 
-  const open = (bus: number): void => {
-    const trip = buses.trips[bus]!;
+  /** The buses that stand out come before the ones in the background. */
+  const tripUnder = (point: Point, radius: number): number =>
+    tripAt(replay.lit ? [replay.lit, buses] : [buses], map, point, radius);
+
+  const open = (trip: number): void => {
     // The mouse moves many times over the same bus.
     if (trip !== followed?.trip) askRoutes();
     followed = { trips: replay.trips!, trip };
@@ -333,11 +356,11 @@ export function startTooltip(
   map.on("mousemove", ({ point, originalEvent }: MapMouseEvent) => {
     // With a button down, the mouse is dragging the map.
     if (originalEvent.buttons !== 0) return;
-    const bus = nearestBus(buses, map, point, MOUSE_RADIUS_PX);
-    map.getCanvas().style.cursor = bus < 0 ? "" : "pointer";
+    const trip = tripUnder(point, MOUSE_RADIUS_PX);
+    map.getCanvas().style.cursor = trip < 0 ? "" : "pointer";
     if (isHeld) return;
-    if (bus < 0) close();
-    else open(bus);
+    if (trip < 0) close();
+    else open(trip);
   });
   map.on("mouseout", () => {
     if (!isHeld) close();
@@ -345,14 +368,14 @@ export function startTooltip(
   // MapLibre does not send it at the end of a drag.
   map.on("click", ({ point, originalEvent }: MapMouseEvent) => {
     const isTouch = (originalEvent as PointerEvent).pointerType === "touch";
-    const bus = nearestBus(buses, map, point, isTouch ? TOUCH_RADIUS_PX : MOUSE_RADIUS_PX);
-    if (bus < 0) {
+    const trip = tripUnder(point, isTouch ? TOUCH_RADIUS_PX : MOUSE_RADIUS_PX);
+    if (trip < 0) {
       close();
       onEmptyClick();
       return;
     }
     isHeld = true;
-    open(bus);
+    open(trip);
   });
   document.addEventListener("keydown", ({ key }) => {
     if (key === "Escape") close();

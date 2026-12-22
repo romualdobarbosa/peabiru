@@ -80,6 +80,24 @@ export class BusFrame {
     this.count = count;
   }
 
+  /** Takes from another frame only the buses of some routes, with their colors. */
+  keepRoutes(from: BusFrame, routes: HourTrips["routes"], wanted: readonly number[]): void {
+    this.#reserve(from.trips.length);
+    let count = 0;
+    for (let bus = 0; bus < from.count; bus++) {
+      const trip = from.trips[bus]!;
+      if (!wanted.includes(routes[trip]!)) continue;
+      this.positions[count * 2] = from.positions[bus * 2]!;
+      this.positions[count * 2 + 1] = from.positions[bus * 2 + 1]!;
+      this.headings[count] = from.headings[bus]!;
+      for (let i = 0; i < 4; i++) this.colors[count * 4 + i] = from.colors[bus * 4 + i]!;
+      this.trips[count] = trip;
+      this.points[count] = from.points[bus]!;
+      count++;
+    }
+    this.count = count;
+  }
+
   #reserve(size: number): void {
     if (this.trips.length >= size) return;
     this.positions = new Float32Array(size * 2);

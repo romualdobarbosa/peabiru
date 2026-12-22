@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { endedTrails, TRAIL_SECONDS, trailOpacity } from "../replay/trails";
+import { endedTrails, TRAIL_SECONDS, trailOpacity, trailsOfRoutes } from "../replay/trails";
 import { type Point, makeTrips } from "./make-trips";
 
 const p = (second: number, lon: number, flags = 0): Point => [second, lon, -23.5, flags];
@@ -35,5 +35,32 @@ describe("endedTrails", () => {
   it("is empty when none is fading", () => {
     const ended = endedTrails(makeTrips([[p(0, 1), p(10, 2)]]), TURN);
     expect([...ended.pathStarts]).toEqual([0]);
+  });
+});
+
+describe("trailsOfRoutes", () => {
+  const row = (lon: number): Point[] => [p(900, lon), p(950, lon + 1, 2), p(980, lon + 2)];
+  const lons = (trails: { positions: Float32Array }) =>
+    [...trails.positions].filter((_, i) => i % 2 === 0);
+
+  it("keeps the whole trails of both directions, with their colors", () => {
+    const trips = makeTrips([row(1), row(11), row(21)]);
+    trips.routes.set([7, 3, 8]);
+    const lit = trailsOfRoutes(trips, [7, 8]);
+    expect([...lit.pathStarts]).toEqual([0, 1, 3, 4, 6]);
+    expect(lons(lit)).toEqual([1, 2, 3, 21, 22, 23]);
+    expect([...lit.trailColors]).toEqual(
+      [0, 1, 2, 6, 7, 8].flatMap((i) => [...trips.trailColors.subarray(i * 4, i * 4 + 4)]),
+    );
+  });
+
+  it("finds them again in what is left of the hour before", () => {
+    const trips = makeTrips([[p(0, 1)], row(11), row(21)]);
+    trips.routes.set([7, 3, 7]);
+    expect(lons(trailsOfRoutes(endedTrails(trips, 1000), [7]))).toEqual([21, 22, 23]);
+  });
+
+  it("is empty when the line does not run in the hour", () => {
+    expect([...trailsOfRoutes(makeTrips([row(1)]), [5]).pathStarts]).toEqual([0]);
   });
 });

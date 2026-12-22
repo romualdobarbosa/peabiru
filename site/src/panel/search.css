@@ -1,0 +1,201 @@
+.search {
+  padding-bottom: 8px;
+}
+
+.search-field {
+  position: relative;
+}
+
+.search-field > svg {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--soft);
+  stroke-linecap: round;
+  stroke-width: 1.8;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+#search-input {
+  display: block;
+  width: 100%;
+  height: 32px;
+  padding: 4px 34px 4px 32px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--control);
+  color: var(--text);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+
+#search-input::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  #search-input:hover {
+    border-color: var(--soft);
+  }
+}
+
+#panel #search-clear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  width: 32px;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  place-items: center;
+}
+
+#panel #search-clear[hidden] {
+  display: none;
+}
+
+#search-clear svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-width: 1.8;
+}
+
+#search-results {
+  margin: 4px 0 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  list-style: none;
+}
+
+#search-results li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 10px;
+  font-size: 12px;
+  line-height: 17px;
+  cursor: pointer;
+}
+
+#search-results li + li {
+  border-top: 1px solid var(--line);
+}
+
+#search-results b {
+  flex: none;
+  width: 56px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+#search-results li span {
+  display: block;
+}
+
+#search-results li[aria-selected="true"] {
+  background: var(--edge);
+  color: #fff;
+}
+
+@media (hover: hover) {
+  #search-results li:not([aria-selected="true"]):hover {
+    background: var(--control);
+  }
+}
+
+#panel :is(#search-note, #line-count) {
+  margin-top: 6px;
+  color: var(--soft);
+  font-size: 12px;
+}
+
+#panel #line-count {
+  color: var(--text);
+}
+
+/* What tells of the chosen line while the panel is closed, in the place of another text. */
+#line-note {
+  display: none;
+}
+
+/* The same screens as in panel.css. */
+@media (max-width: 640px), (orientation: landscape) and (max-height: 500px) {
+  /* With less than 16px iPhones zoom the page in. */
+  #search-input {
+    height: 44px;
+    padding: 4px 46px 4px 34px;
+    font-size: 16px;
+  }
+
+  #panel #search-clear {
+    width: 44px;
+  }
+
+  .filtered.closed #speed-note {
+    display: none;
+  }
+
+  #panel.filtered.closed #line-note {
+    display: block;
+    overflow: hidden;
+    margin: 6px 0 4px;
+    color: var(--now);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* While someone writes, there is only the search, at the top of what the keyboard of the
+     phone leaves in sight. search.ts tells where that is. */
+  #panel.searching {
+    z-index: 3;
+    top: calc(var(--view-top, 0px) + var(--edge-top));
+    bottom: auto;
+    max-height: calc(var(--view-height, 100dvh) - var(--edge-top) - var(--margin));
+  }
+
+  .searching :is(.time-bar, #panel-body > :not(.search)) {
+    display: none;
+  }
+
+  .searching #panel-body {
+    display: flex;
+    padding: 8px;
+    overflow: hidden;
+    border-bottom: 1px solid var(--line);
+    border-radius: 10px;
+    /* It can be over the legend. */
+    background: rgb(14 22 39);
+  }
+
+  .searching .search {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .searching .search > * {
+    flex: none;
+  }
+
+  .searching #search-results {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}

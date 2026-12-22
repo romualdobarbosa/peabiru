@@ -10,10 +10,10 @@ import type { HourTrips } from "./decode";
 import { carryHeadings } from "./headings";
 import { type HourState, HourStore } from "./hours";
 import type { Indicators } from "./indicators";
-import { busLayers, trailData, trailLayer } from "./layers";
+import { busLayers, DIM, LIT, type Look, PLAIN, trailData, trailLayer } from "./layers";
 import { loadTrips } from "./load-trips";
 import { type Manifest, readTimeline, type Segment, startTime } from "./timeline";
-import { endedTrails, TRAIL_SECONDS } from "./trails";
+import { endedTrails, type RouteTrails, TRAIL_SECONDS, trailsOfRoutes } from "./trails";
 
 /** The replay, as the panel, the tooltip and the search see it. */
 export interface Replay {
@@ -23,10 +23,19 @@ export interface Replay {
   readonly end: number;
   /** The buses of the last frame. The same object always, with its arrays reused. */
   readonly buses: BusFrame;
+  /** Those of `buses` that stand out, in the same way, or null when no line is chosen. */
+  readonly lit: BusFrame | null;
   /** The hour that `buses` refers to, or none while it is not there. */
   readonly trips: HourTrips | undefined;
   /** The hour that is playing, or that the clock waits for, and if its data is there. */
   readonly hour: { hour: number; state: HourState };
+  /**
+   * Makes the buses of some routes stand out, and all the others go dim. With null they
+   * are all the same again.
+   *
+   * @param routes Positions in `routes.json`, which are the same in every hour.
+   */
+  highlight(routes: readonly number[] | null): void;
   /** Calls the listener after each frame in which something changed. */
   onFrame(listener: () => void): void;
 }
@@ -60,9 +69,15 @@ export function startReplay(
   map.addControl(overlay);
   const listeners: (() => void)[] = [];
 
-  /** One for each hour in memory, which goes with it. */
-  const trailsOf = new WeakMap<HourTrips, ReturnType<typeof trailData>>();
-  let ended: { turn: number; data: ReturnType<typeof trailData> } | null = null;
+  /** The data of the trails of each hour in memory, which goes with it. */
+  const allTrails = new WeakMap<RouteTrails, ReturnType<typeof trailData>>();
+  let ended: { turn: number; trails: RouteTrails } | null = null;
+  /** What stands out. Its trails are found once for each choice and hour. */
+  let highlighted: {
+    routes: readonly number[];
+    buses: BusFrame;
+    trails: WeakMap<RouteTrails, ReturnType<typeof trailData>>;
+  } | null = null;
   let segment: Segment | null = null;
   let trips: HourTrips | undefined;
   let range: [number, number] = [0, 0];
@@ -70,12 +85,24 @@ export function startReplay(
   let lastFrameMs = performance.now();
   let drawn = "";
 
-  const hourTrails = (file: string, isVisible: boolean): Layer | null => {
+  /** The trails of an hour, and over them those that stand out. */
+  const trailLayers = (id: string, trails: RouteTrails, isVisible: boolean): Layer[] => {
+    const layer = (name: string, data: ReturnType<typeof trailData>, look: Look): Layer =>
+      trailLayer(name, data, clock.time, map.getZoom(), isVisible, TRAILS_BEFORE, look);
+    let data = allTrails.get(trails);
+    if (!data) allTrails.set(trails, (data = trailData(trails)));
+    if (!highlighted) return [layer(id, data, PLAIN)];
+    let lit = highlighted.trails.get(trails);
+    if (!lit) {
+      lit = trailData(trailsOfRoutes(trails, highlighted.routes));
+      highlighted.trails.set(trails, lit);
+    }
+    return [layer(id, data, DIM), layer(`lit-${id}`, lit, LIT)];
+  };
+
+  const hourTrails = (file: string, isVisible: boolean): Layer[] => {
     const loaded = store.get(file);
-    if (!loaded) return null;
-    let data = trailsOf.get(loaded);
-    if (!data) trailsOf.set(loaded, (data = trailData(loaded)));
-    return trailLayer(file, data, clock.time, map.getZoom(), isVisible, TRAILS_BEFORE);
+    return loaded ? trailLayers(file, loaded, isVisible) : [];
   };
 
   /** Takes the trips of the part that is playing, if it or its data changed. */
@@ -85,7 +112,7 @@ export function startReplay(
     if (current !== segment) {
       const turn = current.start;
       const before = segment?.end === turn ? trips : undefined;
-      ended = before ? { turn, data: trailData(endedTrails(before, turn)) } : null;
+      ended = before ? { turn, trails: endedTrails(before, turn) } : null;
       if (before && loaded) carryHeadings(before, loaded, turn);
     }
     segment = current;
@@ -101,15 +128,20 @@ export function startReplay(
     if (trips) {
       buses.update(trips, range, time, end);
       paintBuses(buses, trips, time, cityKmhOf(segment!.hour));
-    } else buses.clear();
+      highlighted?.buses.keepRoutes(buses, trips.routes, highlighted.routes);
+    } else {
+      buses.clear();
+      highlighted?.buses.clear();
+    }
     const isFading = ended && time >= ended.turn && time < ended.turn + TRAIL_SECONDS;
     overlay.setProps({
       layers: [
         hourTrails(segment!.file, true),
         // Hidden, so that its data is already on the GPU at the turn.
         nextSegment.file !== segment!.file && hourTrails(nextSegment.file, false),
-        isFading && trailLayer("ended", ended!.data, time, zoom, true, TRAILS_BEFORE),
-        ...busLayers(buses, zoom),
+        isFading && trailLayers("ended", ended!.trails, true),
+        busLayers("buses", buses, zoom, highlighted ? DIM : PLAIN),
+        highlighted && busLayers("lit-buses", highlighted.buses, zoom, LIT),
       ],
     });
   };
@@ -137,11 +169,19 @@ export function startReplay(
     clock,
     end,
     buses,
+    get lit() {
+      return highlighted?.buses ?? null;
+    },
     get trips() {
       return trips;
     },
     get hour() {
       return hour;
+    },
+    highlight(routes) {
+      highlighted = routes && { routes, buses: new BusFrame(), trails: new WeakMap() };
+      // The next frame draws, with the replay paused too.
+      drawn = "";
     },
     onFrame: (listener) => listeners.push(listener),
   };

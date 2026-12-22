@@ -115,6 +115,7 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [ ] A velocidade da cidade somada no site às 14h dá 13,75 km/h, contra 13,33 do gold. Falta achar a causa dos 3% (W8)
 - [x] (2026-12-22) O centro inicial do mapa não desconta a largura do painel, e parte da zona oeste abre atrás dele (W9). Feito na W11, com `padding` em `map.ts`
 - [ ] Conferir o painel recolhível num celular de verdade, iPhone e Android: áreas seguras, toque no polegar da barra, resposta ao apertar os botões e barra de endereço do navegador. Na W11 só houve emulação no Chrome
+- [ ] No mesmo celular de verdade, conferir a busca com o teclado virtual aberto (campo e resultados à vista, sem zoom no iPhone) e com o VoiceOver e o TalkBack. Na W12 o teclado foi simulado só pela altura da tela
 - [x] Legenda das cores dos ônibus: decidida em 2026-12-22, junto do crédito (W10b)
 - [x] (2026-12-22) Destinos com maiúscula errada, como vêm do GTFS: "Jd. âNgela", "Cid. Kemel Ii", "Cem. Da Saudade". Uns 80 dos 672 da amostra. Arrumar no `export-replay` (W10d)
 - [x] Crédito do GeoSampa pelos corredores: decidido em 2026-12-22, na mesma frase do da SPTrans (W10c)

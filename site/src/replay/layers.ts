@@ -20,6 +20,22 @@ const BUS_SCALE = 6;
 const ICON_WIDTH = (BUS_WIDTH + 2 * BUS_MARGIN) * BUS_SCALE;
 const ICON_HEIGHT = (BUS_LENGTH + 2 * BUS_MARGIN) * BUS_SCALE;
 
+/** How buses and trails are drawn. */
+export interface Look {
+  opacity: number;
+  /** Times the size of the bus in the neighborhood view. */
+  busScale: number;
+  /** Pixels more in the radius of the dots. */
+  dotGrowth: number;
+  trailWidth: number;
+}
+
+export const PLAIN: Look = { opacity: 1, busScale: 1, dotGrowth: 0, trailWidth: 1 };
+/** All the buses, while a line is chosen: only a background. */
+export const DIM: Look = { ...PLAIN, opacity: 0.04 };
+/** The buses of the chosen line, drawn again over the others. */
+export const LIT: Look = { opacity: 1, busScale: 1.35, dotGrowth: 2, trailWidth: 2 };
+
 /** All flat on the map, in the order of the list. */
 const FLAT = { depthCompare: "always", depthWriteEnabled: false } as const;
 
@@ -47,6 +63,7 @@ export function trailLayer(
   zoom: number,
   isVisible: boolean,
   beforeId: string,
+  look = PLAIN,
 ): Layer {
   const opacity = trailOpacity(zoom);
   return new TripsLayer({
@@ -57,10 +74,10 @@ export function trailLayer(
     // Without this, deck.gl would copy each path to see if it is closed.
     _pathType: "open",
     visible: isVisible && opacity > 0,
-    opacity,
+    opacity: opacity * look.opacity,
     currentTime: time,
     trailLength: TRAIL_SECONDS,
-    getWidth: 1,
+    getWidth: look.trailWidth,
     widthUnits: "pixels",
     capRounded: true,
     jointRounded: true,
@@ -68,25 +85,31 @@ export function trailLayer(
   });
 }
 
-/** The buses: dots in the city view, and in the neighborhood view a shape with a front. */
-export function busLayers(buses: BusFrame, zoom: number): Layer[] {
+/**
+ * The buses: dots in the city view, and in the neighborhood view a shape with a front.
+ *
+ * @param id Each frame needs its own, and has always the same size.
+ */
+export function busLayers(id: string, buses: BusFrame, zoom: number, look = PLAIN): Layer[] {
   const { count } = buses;
   const getPosition = { value: buses.positions.subarray(0, count * 2), size: 2 };
   const colors = { value: buses.colors.subarray(0, count * 4), size: 4, normalized: true };
   if (zoom < NEIGHBORHOOD_ZOOM) {
     const isNear = zoom >= FADE_IN_ZOOM;
+    const isOutlined = isNear || look.dotGrowth > 0;
     return [
       new ScatterplotLayer({
-        id: "buses-dots",
+        id: `${id}-dots`,
         data: { length: count, attributes: { getPosition, getFillColor: colors } },
-        getRadius: isNear ? NEAR_DOT_RADIUS_PX : DOT_RADIUS_PX,
+        getRadius: (isNear ? NEAR_DOT_RADIUS_PX : DOT_RADIUS_PX) + look.dotGrowth,
         // Without it, a new radius would not go to the GPU.
         updateTriggers: { getRadius: isNear },
         radiusUnits: "pixels",
-        stroked: isNear,
+        stroked: isOutlined,
         getLineColor: DOT_OUTLINE,
         getLineWidth: 1,
         lineWidthUnits: "pixels",
+        opacity: look.opacity,
         parameters: FLAT,
       }),
     ];
@@ -108,32 +131,38 @@ export function busLayers(buses: BusFrame, zoom: number): Layer[] {
     sizeUnits: "pixels",
     // Lies on the map, so that it turns with it.
     billboard: false,
+    opacity: look.opacity,
     parameters: FLAT,
   } as const;
   return [
     new IconLayer({
       ...shape,
-      id: "buses-halo",
-      getSize: BUS_LENGTH + 2 * BUS_MARGIN + HALO_GROWTH,
+      id: `${id}-halo`,
+      getSize: (BUS_LENGTH + 2 * BUS_MARGIN) * look.busScale + HALO_GROWTH,
       getColor: HALO,
     }),
     new IconLayer({
       ...shape,
-      id: "buses",
+      id,
       data: {
         length: count,
         attributes: { ...shape.data.attributes, getColor: colors },
       },
-      getSize: BUS_LENGTH + 2 * BUS_MARGIN,
+      getSize: (BUS_LENGTH + 2 * BUS_MARGIN) * look.busScale,
     }),
   ];
 }
 
-let angles = new Float32Array(0);
+/** One for each frame, because deck.gl reads them only when it draws. */
+const anglesOfFrame = new WeakMap<BusFrame, Float32Array>();
 
 /** deck.gl turns the icons counterclockwise. */
-function anglesOf({ headings, count }: BusFrame): Float32Array {
-  if (angles.length < count) angles = new Float32Array(headings.length);
+function anglesOf(buses: BusFrame): Float32Array {
+  const { headings, count } = buses;
+  let angles = anglesOfFrame.get(buses);
+  if (!angles || angles.length < count) {
+    anglesOfFrame.set(buses, (angles = new Float32Array(headings.length)));
+  }
   for (let bus = 0; bus < count; bus++) angles[bus] = -headings[bus]!;
   return angles.subarray(0, count);
 }

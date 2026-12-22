@@ -4,7 +4,7 @@ import type { Box } from "./free-space";
 /** A phone lying down. The same as in panel.css and main.css. */
 const SIDE = "(orientation: landscape) and (max-height: 500px)";
 /** Where the panel opens and closes: phones, standing or lying down. */
-const COMPACT = `(max-width: 640px), ${SIDE}`;
+export const COMPACT = `(max-width: 640px), ${SIDE}`;
 
 /** The part of the panel over the time controls, which on phones can be put away. */
 export interface Drawer {

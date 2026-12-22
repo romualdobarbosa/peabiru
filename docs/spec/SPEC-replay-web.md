@@ -181,6 +181,15 @@ O comando `export-replay` fica em Python, em `src/peabiru/replay/`, com os teste
 - Fonte dos nomes do mapa: Inter, por legibilidade (Barlow Condensed testada no protótipo).
 - Ao passar o mouse ou tocar: linha e destino (`headsign` do GTFS), velocidade nos últimos minutos e há quanto tempo está parado, quando estiver.
 - Busca de linha entra na V1, por número ou destino: os ônibus da linha acendem e o resto apaga. Fica pro fim da construção.
+  - Emenda de 2026-12-22, W12. O campo fica no painel, entre os ônibus em circulação e os dois botões, sempre à vista com o painel aberto. A lista só aparece ao digitar e mostra até 6 linhas, com um aviso de quantas faltam.
+  - Acha pelo começo do número, com ou sem o hífen, e pelas palavras do destino, sem ligar pra acento, maiúscula ou ponto. As abreviações do GTFS valem por extenso também ("jardim" acha "Jd."). Número vem antes de destino.
+  - Cada resultado é uma linha com os dois sentidos juntos, e escolher acende os dois.
+  - Os ônibus da linha ficam com a cor de velocidade de sempre, maiores, e a trilha mais grossa. Os outros ficam bem apagados, com a trilha e o contorno. São desenhados duas vezes: todos numa camada quase transparente, e os da linha por cima. Assim a cor de cada ponto não é refeita. As trilhas da linha são copiadas uma vez por escolha e por hora.
+  - A posição da rota no `routes.json` é a mesma em todas as horas, então o destaque atravessa a virada, o pulo e o loop. O mapa não se move sozinho.
+  - Embaixo do campo fica quantos ônibus da linha rodam agora, em número exato, e o contador da cidade não muda. Entre uma viagem e outra o ônibus some da conta por um instante, então o número da tela só troca depois de 0,4 s errado. Linha sem ônibus no momento diz isso, e o destaque continua.
+  - O X limpa. Escape fecha a lista e, com ela fechada, limpa. O texto apagado inteiro também limpa.
+  - A dica prefere os ônibus acesos dentro do raio do toque ou do mouse. Os apagados ainda respondem.
+  - No celular, com o campo em foco, o painel vira só a busca e vai pro topo da parte da tela que o teclado deixa livre (`visualViewport`). Depois da escolha ele volta pro lugar. Recolhido, a faixa mostra a linha em destaque no lugar da frase da velocidade, sem crescer.
 - Leituras com horário antes da janela da coleta são cortadas no replay. Se a silver deve tratá-las se decide depois de medir nas 24 h.
 - Nomes do mapa em português (`name:pt`, com o nome local como reserva).
 - O replay abre na mesma hora do relógio de quem visita, no horário de São Paulo.

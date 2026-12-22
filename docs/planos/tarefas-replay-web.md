@@ -166,9 +166,9 @@ Arquivos: `site/index.html`, `site/src/panel/`, `site/src/main.css`, `docs/spec/
 
 Arquivos: `site/src/panel/`, `site/src/styles/`. Depende de: W9.
 
-### - [ ] W12: Busca de linha (S)
+### - [x] W12: Busca de linha (S)
 
-- [ ] Por número ou destino: os ônibus da linha acendem e o resto apaga. Limpar volta ao normal.
+- [x] Por número ou destino: os ônibus da linha acendem e o resto apaga. Limpar volta ao normal.
 
 Arquivos: `site/src/panel/search.ts`, `site/src/replay/`. Depende de: W8 e W9.
 

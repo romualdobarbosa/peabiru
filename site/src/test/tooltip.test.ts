@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { BusFrame } from "../replay/buses";
 import type { Route } from "../replay/routes";
-import { describeBus, findAgain, nearestBus, placeTip } from "../replay/tooltip";
+import { describeBus, findAgain, nearestBus, placeTip, tripAt } from "../replay/tooltip";
 import { type Point, makeTrips } from "./make-trips";
 
 const LON = -46.65;
@@ -113,6 +113,15 @@ describe("nearestBus", () => {
   it("works with the map turned", () => {
     expect(nearestBus(buses, turned, { x: 50, y: -48 }, 10)).toBe(2);
     expect(nearestBus(buses, turned, { x: 50, y: 50 }, 10)).toBe(-1);
+  });
+
+  it("prefers a bus of the chosen line to a closer one, and takes that one if there is none", () => {
+    const lit = new BusFrame();
+    lit.keepRoutes(buses, Uint16Array.from([4, 9, 4]), [9]);
+    expect(tripAt([lit, buses], map, { x: 0, y: 0 }, 10)).toBe(1);
+    expect(tripAt([lit, buses], map, { x: 50, y: 50 }, 10)).toBe(2);
+    expect(tripAt([buses], map, { x: 0, y: 0 }, 10)).toBe(0);
+    expect(tripAt([lit, buses], map, { x: 25, y: 0 }, 10)).toBe(-1);
   });
 
   it("projects only the buses around the pointer", () => {

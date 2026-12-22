@@ -16,30 +16,47 @@ export function trailOpacity(zoom: number): number {
   return Math.min(Math.max(share, 0), 1) * TRAIL_OPACITY;
 }
 
+/** Trails, and what says of which route each one is. */
+export type RouteTrails = Trails & Pick<HourTrips, "pathTrips" | "routes">;
+
 /**
  * Copies the trails of the trips that ended just before the turn of the hour.
  *
  * The file of the next hour does not have those trips, so their trails, still fading,
  * would vanish at the turn.
  */
-export function endedTrails(trips: HourTrips, turn: number): Trails {
+export function endedTrails(trips: HourTrips, turn: number): RouteTrails {
+  return copyTrails(trips, (trip) => {
+    const ended = trips.seconds[trips.tripStarts[trip + 1]! - 1]!;
+    return ended >= turn - TRAIL_SECONDS && ended < turn;
+  });
+}
+
+/** Copies the trails of some routes, which are drawn again over all the others. */
+export function trailsOfRoutes(trails: RouteTrails, wanted: readonly number[]): RouteTrails {
+  return copyTrails(trails, (trip) => wanted.includes(trails.routes[trip]!));
+}
+
+function copyTrails(trails: RouteTrails, isWanted: (trip: number) => boolean): RouteTrails {
   const pathStarts = [0];
+  const pathTrips: number[] = [];
   const positions: number[] = [];
   const seconds: number[] = [];
   const colors: number[] = [];
-  for (let path = 0; path < trips.pathTrips.length; path++) {
-    const trip = trips.pathTrips[path]!;
-    const ended = trips.seconds[trips.tripStarts[trip + 1]! - 1]!;
-    if (ended < turn - TRAIL_SECONDS || ended >= turn) continue;
-    for (let i = trips.pathStarts[path]!; i < trips.pathStarts[path + 1]!; i++) {
-      positions.push(trips.positions[i * 2]!, trips.positions[i * 2 + 1]!);
-      seconds.push(trips.seconds[i]!);
-      colors.push(...trips.trailColors.subarray(i * 4, i * 4 + 4));
+  trails.pathTrips.forEach((trip, path) => {
+    if (!isWanted(trip)) return;
+    for (let i = trails.pathStarts[path]!; i < trails.pathStarts[path + 1]!; i++) {
+      positions.push(trails.positions[i * 2]!, trails.positions[i * 2 + 1]!);
+      seconds.push(trails.seconds[i]!);
+      for (let j = i * 4; j < i * 4 + 4; j++) colors.push(trails.trailColors[j]!);
     }
     pathStarts.push(seconds.length);
-  }
+    pathTrips.push(trip);
+  });
   return {
     pathStarts: Uint32Array.from(pathStarts),
+    pathTrips: Uint32Array.from(pathTrips),
+    routes: trails.routes,
     positions: Float32Array.from(positions),
     seconds: Float32Array.from(seconds),
     trailColors: Uint8Array.from(colors),

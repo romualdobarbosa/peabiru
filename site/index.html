@@ -22,6 +22,33 @@
             <span>Ônibus em circulação agora</span>
             <span><small id="bus-hedge"></small> <strong id="bus-count"></strong></span>
           </p>
+          <div id="search" class="search" role="search">
+            <div class="search-field">
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M10.7 10.7L14.5 14.5M12 6.75a5.25 5.25 0 1 1-10.5 0a5.25 5.25 0 0 1 10.5 0z" />
+              </svg>
+              <input
+                id="search-input"
+                type="text"
+                role="combobox"
+                aria-label="Buscar linha ou destino"
+                aria-autocomplete="list"
+                aria-expanded="false"
+                aria-controls="search-results"
+                placeholder="Buscar linha ou destino"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                enterkeyhint="search"
+              />
+              <button id="search-clear" type="button" aria-label="Limpar busca" hidden>
+                <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 1.5l9 9m0-9l-9 9" /></svg>
+              </button>
+            </div>
+            <ul id="search-results" role="listbox" aria-label="Linhas encontradas" hidden></ul>
+            <p id="search-note" hidden></p>
+            <p id="line-count" hidden></p>
+          </div>
           <div class="section-buttons">
             <button id="about-button" type="button" aria-expanded="false" aria-controls="about">
               Como funciona
@@ -91,6 +118,7 @@
           </button>
         </div>
         <p id="speed-note"></p>
+        <p id="line-note"></p>
         <div class="seek">
           <div id="seek-data" aria-hidden="true"></div>
           <input id="seek" type="range" min="0" step="1" value="0" aria-label="Hora do replay" />
@@ -98,6 +126,7 @@
         <div id="seek-ticks" class="ticks" aria-hidden="true"></div>
       </div>
       <p id="hour-status" class="visually-hidden" role="status"></p>
+      <p id="search-status" class="visually-hidden" role="status"></p>
     </section>
     <div id="corner">
       <aside id="legend" aria-label="Legenda do mapa e fonte dos dados">
