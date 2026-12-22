@@ -33,20 +33,30 @@ export function paintBuses(
   time: number,
   cityKmh: number | null,
 ): void {
-  const { tripStarts, seconds, flags } = trips;
   for (let bus = 0; bus < buses.count; bus++) {
     const trip = buses.trips[bus]!;
     const point = buses.points[bus]!;
-    const isBetween =
-      point + 1 < tripStarts[trip + 1]! &&
-      !(flags[point + 1]! & TRAIL_BREAK) &&
-      time > seconds[point]!;
-    const isAtTerminal = isBetween
-      ? isTerminalStretch(flags, point)
-      : (flags[point]! & AT_TERMINAL) !== 0;
-    if (isAtTerminal) write(buses.colors, bus, COLORS.terminal);
+    if (isAtTerminal(trips, trip, point, time)) write(buses.colors, bus, COLORS.terminal);
     else writeSpeedColor(buses.colors, bus, windowSpeedKmh(trips, trip, point, time), cityKmh);
   }
+}
+
+/**
+ * Says if a bus is at an end of the line, where it has the color of the terminal.
+ *
+ * @param point The last point that the bus went through, as in `BusFrame.points`.
+ */
+export function isAtTerminal(
+  { tripStarts, seconds, flags }: HourTrips,
+  trip: number,
+  point: number,
+  time: number,
+): boolean {
+  const isBetween =
+    point + 1 < tripStarts[trip + 1]! &&
+    !(flags[point + 1]! & TRAIL_BREAK) &&
+    time > seconds[point]!;
+  return isBetween ? isTerminalStretch(flags, point) : (flags[point]! & AT_TERMINAL) !== 0;
 }
 
 /**

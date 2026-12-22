@@ -6,6 +6,7 @@ import { startPanel } from "./panel/panel";
 import { loadIndicators } from "./replay/indicators";
 import { type Replay, startReplay } from "./replay/replay";
 import type { Manifest } from "./replay/timeline";
+import { startTooltip } from "./replay/tooltip";
 
 /** The folder of the collection run in `public/data/`. */
 const RUN_ID = "amostra-2026-12-18";
@@ -34,6 +35,7 @@ async function main(): Promise<void> {
   await styled;
   const replay = startReplay(map, manifest, DATA_URL, indicators);
   startPanel(replay, manifest, indicators);
+  startTooltip(map, replay, `${DATA_URL}routes.json`);
   replay.onFrame(() => {
     const text = hourNotice(replay.hour);
     if (notice.textContent !== text) notice.textContent = text;

@@ -109,9 +109,9 @@ Arquivos: `site/src/replay/color.ts`, `site/src/layers/`. Depende de: W4 e W7.
 
 Arquivos: `site/src/panel/`, `site/index.html`. Depende de: W4 e W7.
 
-### - [ ] W10: Dica do ônibus (S)
+### - [x] W10: Dica do ônibus (S)
 
-- [ ] Mouse ou toque num ônibus: linha, destino, velocidade nos últimos minutos e há quanto tempo está parado, quando estiver.
+- [x] Mouse ou toque num ônibus: linha, destino, velocidade nos últimos minutos e há quanto tempo está parado, quando estiver.
 
 Arquivos: `site/src/replay/tooltip.ts`. Depende de: W7.
 

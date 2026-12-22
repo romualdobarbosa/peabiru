@@ -1,0 +1,45 @@
+/* Above the panel, so that nothing of it is hidden. It never takes the pointer. */
+#bus-tip {
+  position: fixed;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: min(260px, calc(100vw - 16px));
+  padding: 8px 10px;
+  border: 1px solid #2a3b5a;
+  border-radius: 8px;
+  background: rgba(14, 22, 39, 0.95);
+  color: #e6ebf2;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+#bus-tip[hidden],
+#bus-tip p:empty {
+  display: none;
+}
+
+#bus-tip p {
+  margin: 0;
+}
+
+#bus-tip .line {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+#bus-tip .terminal {
+  margin-top: 4px;
+  color: #f3e7a1;
+}
+
+#bus-tip .speed {
+  margin-top: 4px;
+  color: #cfd6df;
+}
+
+#bus-tip .stopped {
+  color: #ffb37a;
+}
