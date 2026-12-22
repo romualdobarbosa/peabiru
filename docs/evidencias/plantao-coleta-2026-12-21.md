@@ -83,3 +83,12 @@ Nada foi apagado. O destroy é do Romualdo.
 - Acordares: 1 por problema (19:22, gravação lenta) e 1 pelo fim da coleta.
 - Tempo sem snapshot: 5 min 54 s nas 24 h, em dois buracos achados pelos horários de `stored hr` no log do coletor (8.210 linhas, nenhum outro intervalo acima de 60 s): 2 min 2 s no teste de reinício da VM, de 21/12 17:06:04 a 17:08:06, antes do plantão começar; e 3 min 51 s na troca pra e2-medium, de 19:24:18 a 19:28:09. A API só dá a posição atual, então as posições desses intervalos não voltam (cerca de 0,4% das 24 h).
 - O que ficou garantido: 24 h de coleta com um snapshot a cada ~10 s depois da troca, dump conferido por md5 no bucket, VM intacta até o destroy.
+
+## O que a coleta ensinou
+
+- O vigia pegou uma degradação lenta, não uma queda. Os containers ficaram de pé o tempo todo e não houve erro. O ritmo caiu de 15 pra 8 snapshots em 5 min ao longo de duas horas, e nenhuma checagem de "está rodando?" teria notado. O que tornou a degradação visível foi medir a vazão.
+- O diagnóstico veio de números baratos de coletar: `free`, `vmstat` (swap-in e espera de disco), `db.readings.stats()` e o cache do WiredTiger, e o tempo de cada lote no log de slow query do Mongo. Bastaram pra separar falta de memória de outras causas: o index filter estava aplicado, não havia steal de CPU e o disco tinha folga.
+- O diagnóstico mudou o roteiro: o reinício previsto antes da troca foi pulado, porque esvaziaria o cache sem mudar a conta de memória.
+- Os 2 min 2 s do teste de reinício às 17:06 foram um custo aceito: provaram que a coleta volta sozinha com o mesmo `run_id`, e a troca de máquina dependeu disso às 19:24.
+- Dois defeitos achados no caminho, pra corrigir antes da próxima coleta: o cache de 2 GB não está no `compose.vm.yaml`, e o `watch.sh` pode confundir a linha `stop requested` de um desligamento com o fim normal da coleta.
+- Pra próxima coleta de 24 h: começar na e2-medium com o cache de 2 GB no compose, ou reduzir os índices de `readings`.
