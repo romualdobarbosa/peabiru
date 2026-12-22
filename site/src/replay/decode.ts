@@ -3,11 +3,14 @@
  * `src/peabiru/replay/binary.py`, which is the source of truth.
  */
 
+import { headingsOf } from "./headings";
+
 const MAGIC = "PBTR";
 const VERSION = 1;
 const HEADER_BYTES = 20;
 const MAX_STEP = 65_535;
-const TRAIL_BREAK = 2;
+/** Bit of a point that comes after a jump. */
+export const TRAIL_BREAK = 2;
 
 /** The box of the coordinates in degrees, from `manifest.json`. */
 export interface Bounds {
@@ -38,6 +41,8 @@ export interface HourTrips {
   seconds: Float32Array<ArrayBuffer>;
   /** Bits of each point. Bit 0: at an end of the line. Bit 1: the trail breaks before it. */
   flags: Uint8Array<ArrayBuffer>;
+  /** Where the bus points to when it gets to each point, in degrees clockwise from north. */
+  headings: Float32Array<ArrayBuffer>;
 }
 
 /** Opens the gzip, unless the browser already did because of `Content-Encoding`. */
@@ -116,6 +121,7 @@ export function decodeTrips(raw: ArrayBuffer, bounds: Bounds): HourTrips {
   pathStarts.push(pointCount);
 
   return {
+    headings: headingsOf({ tripStarts: starts, positions, flags }),
     // Copies of the small columns, so that they do not keep the whole file in memory.
     tripStarts: starts.slice(),
     routes: routes.slice(),

@@ -80,12 +80,12 @@ Arquivos: `site/` (menos `src/replay/` e `src/panel/`), `.gitignore`. Depende de
 
 Arquivos: `site/src/replay/decode.ts`, `site/src/replay/worker.ts`, `site/src/test/`. Depende de: W2 e W5.
 
-### - [ ] W7: Replay no mapa (M)
+### - [x] W7: Replay no mapa (M)
 
-- [ ] `TripsLayer` com atributos binários. Cidade: pontos de 2 px. Bairro, do zoom 14: trilha curta e o retângulo com a frente em seta. Entre 13 e 14 a trilha aparece aos poucos.
-- [ ] Carrega a hora atual e a seguinte. As outras vêm ao pular na barra. A troca de hora não deixa buraco nem trilha cortada.
-- [ ] A trilha quebra na marca de salto.
-- [ ] Abre na hora do relógio de quem visita, no horário de São Paulo, e roda as 24 h em loop.
+- [x] `TripsLayer` com atributos binários. Cidade: pontos de 2 px. Bairro, do zoom 14: trilha curta e o retângulo com a frente em seta. Entre 13 e 14 a trilha aparece aos poucos.
+- [x] Carrega a hora atual e a seguinte. As outras vêm ao pular na barra. A troca de hora não deixa buraco nem trilha cortada.
+- [x] A trilha quebra na marca de salto.
+- [x] Abre na hora do relógio de quem visita, no horário de São Paulo, e roda as 24 h em loop.
 
 Arquivos: `site/src/replay/`, `site/src/map.ts`. Depende de: W3 e W6.
 

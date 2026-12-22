@@ -48,3 +48,19 @@ body {
     bottom: auto;
   }
 }
+
+#notice {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(11, 18, 32, 0.9);
+  transform: translateX(-50%);
+}
+
+#notice:empty {
+  display: none;
+}

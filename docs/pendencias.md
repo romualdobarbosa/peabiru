@@ -103,6 +103,9 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [ ] Linha cortada que no GTFS só tem o sentido 1: o destino cairia na volta. Na referência de 2026-12-18 só a `502J-21` tem apenas esse sentido, e ela não está na silver da amostra. Conferir na coleta de 24 h
 - [ ] `teste-previsoes-2026-12-18` ficou no contrato antigo da carga e sem a tabela `corridors`. Recarregar antes de rodar o `dbt build` ou o `export-gold` nele. Até lá, a parte dele no teste bigquery da exportação falha
 - [ ] Rodar o teste `test_loading_again_replaces_the_tables` (marca bigquery) com as colunas novas. Ele cria outro dataset e ainda não rodou nesta versão
+- [ ] Crédito à SPTrans na tela do mapa: o protótipo tinha, o site ainda não (W7). Decidir no Checkpoint 2
+- [ ] Trocar a constante `RUN_ID` de `site/src/main.ts` quando entrar a coleta de 24 h
+- [ ] Conferir no navegador, com a coleta de 24 h, a hora 17 em duas partes e a volta do loop. Na amostra só há teste com dados inventados pra hora partida
 - [ ] Link pras licenças do estilo do mapa (CC BY 4.0) e da Inter na página "como funciona". Os textos já estão em `site/public/licenses/`
 
 ## Textos e fechamento

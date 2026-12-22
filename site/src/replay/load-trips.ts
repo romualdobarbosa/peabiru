@@ -4,11 +4,13 @@ import type { TripsReply, TripsRequest } from "./worker";
 /**
  * Downloads and decodes `trips-HH.bin.gz` in a worker of its own, which ends with it.
  *
- * Rejects if the download fails, the file is not right or the worker does not run.
+ * Rejects if the download fails, the file is not right or the worker does not run. Also
+ * if the signal is aborted, which ends the worker and its download.
  */
-export function loadTrips(url: string, bounds: Bounds): Promise<HourTrips> {
+export function loadTrips(url: string, bounds: Bounds, signal?: AbortSignal): Promise<HourTrips> {
   const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
   return new Promise<HourTrips>((resolve, reject) => {
+    signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
     worker.addEventListener("message", ({ data }: MessageEvent<TripsReply>) => {
       if ("trips" in data) resolve(data.trips);
       else reject(new Error(data.error));

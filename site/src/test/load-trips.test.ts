@@ -71,6 +71,15 @@ describe("loadTrips", () => {
     expect(terminate).toHaveBeenCalledOnce();
   });
 
+  it("ends the worker, and the download with it, when it is aborted", async () => {
+    respond(() => new Promise(() => {}));
+    const controller = new AbortController();
+    const loading = loadTrips("/trips-17.bin.gz", expected.bounds, controller.signal);
+    controller.abort();
+    await expect(loading).rejects.toThrow(/abort/i);
+    expect(terminate).toHaveBeenCalledOnce();
+  });
+
   it("rejects when the worker itself does not run", async () => {
     workerIsBroken = true;
     await expect(loadTrips("/trips-17.bin.gz", expected.bounds)).rejects.toThrow(/worker/);
