@@ -452,14 +452,26 @@ def test_the_return_half_takes_the_other_side_of_the_name(prepare):
         # A hyphen without spaces belongs to the name of a place.
         ("Grajaú - Embu-guaçu", "Embu-guaçu", "Grajaú"),
         ("Terminais - Terminais", "Terminais", "Terminais"),
-        ("Vila - Metrô - Masp", "Metrô - Masp", None),
-        ("Vila - Metrô - Masp", "Masp", None),
+        # The outbound headsign may have the separator, and so may the rest.
+        ("Vila - Metrô - Masp ", "Metrô - Masp ", "Vila"),
+        ("Vila - Metrô - Masp", "Vila - Metrô", "Masp"),
+        ("Vila - Metrô - Masp", "Masp", "Vila - Metrô"),
+        ("Vila - Metrô - Masp", "Vila", "Metrô - Masp"),
+        # In the middle it is no end of the name.
+        ("Vila - Metrô - Masp", "Metrô", None),
+        # At both ends, and each one leaves another name.
+        ("Vila - Metrô - Vila", "Vila", None),
+        # An end of the name, but not a whole place.
+        ("Vila Nova - Centro", "Vila", None),
+        ("Grajaú - Embu-guaçu", "guaçu", None),
         ("Vila - Centro", "Luz", None),
         # Only the spaces at the ends are forgiven.
         ("Vila - Centro", "centro", None),
         ("Vila - Jd.  Sul", "Jd. Sul", None),
         ("Circular", "Circular", None),
         (" - Centro", "Centro", None),
+        ("Centro - ", "Centro", None),
+        ("Vila - Centro", "", None),
         (None, "Centro", None),
         ("Vila - Centro", None, None),
     ],
@@ -868,15 +880,16 @@ def test_sample_keys_and_schedule(tmp_path):
         )
         assert away.max() < 1e-6
 
-    # Only return halves whose route name has more than two sides.
-    no_headsign = directions[directions["headsign"].isna()]
-    assert set(
-        zip(no_headsign["route_id"], no_headsign["direction_id"], strict=True)
-    ) == {("271C-10", 1), ("874C-10", 1)}
+    # The return halves too, which the GTFS leaves without one.
+    assert directions["headsign"].notna().all()
     by_key = directions.set_index(["route_id", "direction_id"])["headsign"]
     # "Cptm Perus - Morro Doce" in routes.txt.
     assert by_key["1014-10", 0] == "Morro Doce"
     assert by_key["1014-10", 1] == "Cptm Perus"
+    # "Pq. Vl. Maria - Term. Princ. Isabel - Circular" and
+    # "Pq. Continental - Metrô - Trianon - Masp ".
+    assert by_key["271C-10", 1] == "Pq. Vl. Maria"
+    assert by_key["874C-10", 1] == "Pq. Continental"
 
     # Every feature of the corridors, vertex by vertex.
     layer = corridors.usable_corridors(

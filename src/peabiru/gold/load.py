@@ -20,8 +20,8 @@ collection run has its own dataset, ``peabiru_<run_id>``.
   silver, on the same scale as ``distance_along_m``: it goes from 0 to
   ``length_m``. The halves of a split route each start at 0.
 - ``headsign`` is the one the GTFS gives to the route direction. The return
-  half of a split route has none there, and gets the other side of the name of
-  the route: "Cptm Perus - Morro Doce" goes to "Morro Doce" and comes back to
+  half of a split route has none there, and gets the rest of the name of the
+  route: "Cptm Perus - Morro Doce" goes to "Morro Doce" and comes back to
   "Cptm Perus". Where the name does not settle it (``return_headsign``), it is
   null instead of a guess.
 - ``src_scheduled_headways`` has the hour of the day, from 0 to 23, instead of
@@ -166,7 +166,6 @@ _WGS84 = "EPSG:4326"
 # Between the two ends of a route in its name, as in "Cptm Perus - Morro Doce".
 # A hyphen without spaces belongs to the name of a place.
 _NAME_SEPARATOR = " - "
-_NAME_SIDES = 2
 _RETURN_DIRECTION = 1
 _HOURS_PER_DAY = 24
 
@@ -488,18 +487,29 @@ def return_headsign(
             "Morro Doce".
 
     Returns:
-        The other side of the name, without the spaces around it. None if the
-        name does not have exactly two sides, or neither is the outbound
-        headsign; only the spaces at the ends are ignored.
+        What is left of the name without the outbound headsign, which must be
+        its beginning or its end, apart from the rest by " - ". Either may have
+        a " - " of its own: "Pq. Continental - Metrô - Trianon - Masp" with
+        "Metrô - Trianon - Masp" gives "Pq. Continental". None if the outbound
+        headsign is at neither end, if nothing is left, or if it is at both
+        ends and they leave different names. The spaces around each " - " and
+        at the ends are ignored.
     """
     if pd.isna(route_long_name) or pd.isna(outbound_headsign):
         return None
     sides = [side.strip() for side in route_long_name.split(_NAME_SEPARATOR)]
-    outbound = outbound_headsign.strip()
-    if len(sides) != _NAME_SIDES or outbound not in sides:
+    outbound = [
+        side.strip() for side in outbound_headsign.split(_NAME_SEPARATOR)
+    ]
+    size = len(outbound)
+    rests = set()
+    if sides[:size] == outbound:
+        rests.add(_NAME_SEPARATOR.join(sides[size:]))
+    if sides[-size:] == outbound:
+        rests.add(_NAME_SEPARATOR.join(sides[:-size]))
+    if len(rests) != 1:
         return None
-    sides.remove(outbound)
-    return sides[0] or None
+    return rests.pop() or None
 
 
 def _corridors(layer: gpd.GeoDataFrame) -> pa.Table:
