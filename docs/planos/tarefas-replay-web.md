@@ -41,13 +41,13 @@ Arquivos: `src/peabiru/replay/`, `src/peabiru/cli.py`, `tests/replay/`, `site/sr
 
 Arquivos: `src/peabiru/replay/`, `tests/replay/`, `docs/evidencias/`, `docs/spec/SPEC-replay-web.md`. Depende de: W2.
 
-### - [ ] W4: Indicadores e referência (S)
+### - [x] W4: Indicadores e referência (S)
 
-- [ ] `indicators.json` com as 24 horas da cidade: velocidade, dentro e fora de corredor, espera e planejada, todas por soma sobre soma, e hora sem dado como nula, não zero.
-- [ ] Conferido em pytest contra uma conta separada em DuckDB sobre o gold, e com o exemplo das linhas A e B do spec.
-- [ ] `reference.json` com os corredores simplificados, em WGS 84.
+- [x] `indicators.json` com as 24 horas da cidade: velocidade, dentro e fora de corredor, espera e planejada, todas por soma sobre soma, e hora sem dado como nula, não zero.
+- [x] Conferido em pytest contra uma conta separada em DuckDB sobre o gold, e com o exemplo das linhas A e B do spec.
+- [x] `reference.json` com os corredores simplificados, em WGS 84.
 
-Arquivos: `src/peabiru/replay/indicators.py`, `src/peabiru/replay/reference.py`, `src/peabiru/cli.py`, `tests/replay/`. Depende de: nada.
+Arquivos: `src/peabiru/replay/indicators.py`, `src/peabiru/replay/reference.py`, `tests/replay/` (a W2 liga as funções ao comando). Depende de: nada.
 
 ### Checkpoint 1
 
