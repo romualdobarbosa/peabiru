@@ -124,6 +124,24 @@ Pedida pelo Romualdo em 2026-12-22, antes do Checkpoint 2.
 
 Arquivos: `site/index.html`, `site/src/panel/`, `site/src/main.css`, `docs/spec/SPEC-replay-web.md`. Depende de: W8, W9 e W10.
 
+### - [ ] W10c: Ajustes de interface (M)
+
+Pedida pelo Romualdo em 2026-12-22, no Checkpoint 2, antes da versão mobile.
+
+- [ ] Crédito numa frase só: ônibus da SPTrans e corredores do GeoSampa.
+- [ ] Legenda enxuta: só "Lento" e "Fluindo" no degradê, "Fim de linha/garagem" e "Corredor de ônibus". O cinza deixa de se chamar "Sem dados".
+- [ ] O replay abre em 60x. As velocidades viram um, dois e três triângulos, com uma explicação curta do que cada uma faz.
+- [ ] Painel enxuto: título, ônibus em circulação e dois botões que expandem, "Como funciona" (texto curto pra qualquer pessoa, com link pra página detalhada) e "Estatísticas" (os indicadores de hoje, com link pra página de estatísticas). Os dois começam fechados.
+- [ ] `/estatisticas/` existe, com uma página mínima.
+
+Arquivos: `site/`, `docs/spec/SPEC-replay-web.md`. Depende de: W10b.
+
+### - [ ] W10d: Nomes dos destinos (S)
+
+- [ ] O `routes.json` sai sem os erros de maiúscula e de espaço do GTFS ("Jd. âNgela", "Cid. Kemel Ii", "Cem. Da Saudade"). O gold não muda.
+
+Arquivos: `src/peabiru/replay/`, `tests/replay/`. Depende de: W2.
+
 ### Checkpoint 2
 
 - [ ] Revisão com o Romualdo no navegador, com a amostra.
@@ -160,6 +178,13 @@ Arquivos: `docs/evidencias/`. Depende de: W11 e W12.
 ### - [ ] W14: Página "como funciona" (M)
 
 Escrita junto com o README, em português e inglês, pela `voz-romualdo`. Todo número com origem em `docs/evidencias/`.
+
+### - [ ] W14b: Página de estatísticas (M)
+
+Pedida pelo Romualdo em 2026-12-22. Precisa do gold da coleta de 24 h.
+
+- [ ] Perguntas respondidas com os dados do dia, como um dashboard curto: corredor ajuda mesmo? Periferia e centro, e as outras duplas de linhas do ADR 0007.
+- [ ] As perguntas e os recortes são fechados com o Romualdo antes de construir. Todo número com origem em `docs/evidencias/`.
 
 ### - [ ] W15: Publicação (M)
 

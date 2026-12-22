@@ -111,8 +111,8 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [ ] A velocidade da cidade somada no site às 14h dá 13,75 km/h, contra 13,33 do gold. Falta achar a causa dos 3% (W8)
 - [ ] O centro inicial do mapa não desconta a largura do painel, e parte da zona oeste abre atrás dele (W9). Fazer na W11, com `padding` em `map.ts`
 - [x] Legenda das cores dos ônibus: decidida em 2026-12-22, junto do crédito (W10b)
-- [ ] Destinos com maiúscula errada, como vêm do GTFS: "Jd. âNgela", "Cid. Kemel Ii", "Cem. Da Saudade". Uns 80 dos 672 da amostra. Arrumar antes da W12, que mostra e busca por destino
-- [ ] Crédito do GeoSampa pelos corredores, que o site desenha sem citar a fonte: na tela ou na página "como funciona". Precisa do Romualdo
+- [ ] Destinos com maiúscula errada, como vêm do GTFS: "Jd. âNgela", "Cid. Kemel Ii", "Cem. Da Saudade". Uns 80 dos 672 da amostra. Arrumar no `export-replay` (W10d)
+- [ ] Crédito do GeoSampa pelos corredores: decidido em 2026-12-22, na mesma frase do da SPTrans (W10c)
 - [ ] Sem placa de vídeo (desenho por software), a página para de responder ao aproximar o mapa, quando entram as trilhas. Visto no Chrome headless em 2026-12-22. Medir na W13 e decidir se vale um modo sem trilha
 - [ ] Nos 3 primeiros minutos da coleta quase todos os ônibus ficam na cor "sem dados". Nas 24 h isso cai logo depois das 17:05. Ver se incomoda (W10b)
 - [ ] Link pras licenças do estilo do mapa (CC BY 4.0) e da Inter na página "como funciona". Os textos já estão em `site/public/licenses/`
