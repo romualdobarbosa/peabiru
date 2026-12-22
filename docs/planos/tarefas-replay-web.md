@@ -61,7 +61,7 @@ Arquivos: `src/peabiru/replay/indicators.py`, `src/peabiru/replay/reference.py`,
 
 ### Checkpoint 1
 
-- [ ] Revisão com o Romualdo: tamanho medido na W3 e a versão da trilha escolhida.
+- [x] Revisão com o Romualdo: tamanho medido na W3 e a versão da trilha escolhida. Aprovados em 2026-12-22: só os vértices que se afastam mais de 15 m da reta, uns 75 MB no site inteiro.
 
 ## Fase 2: site
 
