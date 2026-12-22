@@ -30,6 +30,8 @@ Decisão do Romualdo às 19:20: quando o vigia acordar com menos de 10 snapshots
 
 `WAKE:` do vigia às 19:22:40: `only 9 snapshots in 5 min (min 10); | snapshots=9 collector=running mongo=running redis=running otel=running disk=30% errors=0`. A checagem anterior (19:19:12) teve 8.
 
+O alerta do Grafana Cloud (menos de 2 snapshots por minuto durante 10 min) também disparou, e o e-mail chegou ao Romualdo, segundo ele. A primeira camada funcionou de forma independente do vigia. O horário exato do e-mail não foi registrado.
+
 Antes (19:23, e2-small): 2.178.232 leituras em `readings`, swap em 526 MB com swap-in contínuo, 8 a 28% de CPU esperando disco, lotes de upsert de `readings` entre 12 e 26 s (24,2, 25,2, 12,0, 26,3, 19,0 s).
 
 Causa: a mesma da investigação das 19:15, falta de memória. Pela decisão do Romualdo, sem reinício antes.
