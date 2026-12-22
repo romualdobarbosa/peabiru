@@ -103,14 +103,14 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [ ] Linha cortada que no GTFS só tem o sentido 1: o destino cairia na volta. Na referência de 2026-12-18 só a `502J-21` tem apenas esse sentido, e ela não está na silver da amostra. Conferir na coleta de 24 h
 - [ ] `teste-previsoes-2026-12-18` ficou no contrato antigo da carga e sem a tabela `corridors`. Recarregar antes de rodar o `dbt build` ou o `export-gold` nele. Até lá, a parte dele no teste bigquery da exportação falha
 - [ ] Rodar o teste `test_loading_again_replaces_the_tables` (marca bigquery) com as colunas novas. Ele cria outro dataset e ainda não rodou nesta versão
-- [ ] Crédito à SPTrans na tela do mapa: o protótipo tinha, o site ainda não (W7). Decidir no Checkpoint 2
+- [ ] Crédito à SPTrans na tela do mapa: decidido em 2026-12-22, no canto superior direito, em fonte pequena (W10b)
 - [ ] Trocar a constante `RUN_ID` de `site/src/main.ts` quando entrar a coleta de 24 h
 - [ ] Conferir no navegador, com a coleta de 24 h, a hora 17 em duas partes e a volta do loop. Na amostra só há teste com dados inventados pra hora partida
 - [ ] Conferir nas 24 h se a cor muda de forma visível na virada da hora, quando a velocidade da cidade troca de degrau. Na amostra as horas são parecidas e não dá pra ver (W8)
 - [ ] Na W13, medir de novo o tempo por quadro e olhar o quadro da virada da hora, que travou entre 36 e 86 ms na W8
 - [ ] A velocidade da cidade somada no site às 14h dá 13,75 km/h, contra 13,33 do gold. Falta achar a causa dos 3% (W8)
 - [ ] O centro inicial do mapa não desconta a largura do painel, e parte da zona oeste abre atrás dele (W9). Fazer na W11, com `padding` em `map.ts`
-- [ ] O site não explica as cores dos ônibus: falta uma legenda. Decidir no Checkpoint 2
+- [ ] Legenda das cores dos ônibus: decidida em 2026-12-22, junto do crédito (W10b)
 - [ ] Destinos com maiúscula errada, como vêm do GTFS: "Jd. âNgela", "Cid. Kemel Ii", "Cem. Da Saudade". Uns 80 dos 672 da amostra. Arrumar antes da W12, que mostra e busca por destino
 - [ ] Link pras licenças do estilo do mapa (CC BY 4.0) e da Inter na página "como funciona". Os textos já estão em `site/public/licenses/`
 

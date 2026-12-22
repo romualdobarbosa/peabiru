@@ -115,6 +115,15 @@ Arquivos: `site/src/panel/`, `site/index.html`. Depende de: W4 e W7.
 
 Arquivos: `site/src/replay/tooltip.ts`. Depende de: W7.
 
+### - [ ] W10b: Crédito, legenda e dia de 0h a 23h (S)
+
+Pedida pelo Romualdo em 2026-12-22, antes do Checkpoint 2.
+
+- [ ] Crédito dos dados à SPTrans e legenda das cores dos ônibus no canto superior direito, em fonte pequena, no computador e no celular.
+- [ ] Gráficos de 0h a 23h, e não na ordem da coleta: quem entra começa na hora do próprio relógio. A barra de tempo segue o mesmo eixo, pra continuar alinhada com eles.
+
+Arquivos: `site/index.html`, `site/src/panel/`, `site/src/main.css`, `docs/spec/SPEC-replay-web.md`. Depende de: W8, W9 e W10.
+
 ### Checkpoint 2
 
 - [ ] Revisão com o Romualdo no navegador, com a amostra.
