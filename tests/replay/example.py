@@ -41,9 +41,22 @@ ROUTES = [
 ]
 _DAY = 86_400
 
+# Longitude, latitude and distance of each vertex. The first one turns twice
+# at almost the same distance, far from the line between the readings there.
+SHAPES = [
+    [
+        (-46.59, -23.54, 0.0),
+        (-46.60, -23.56, 4500.0),
+        (-46.605, -23.565, 4501.0),
+        (-46.64, -23.59, 10_000.0),
+    ],
+    [(-46.70, -23.60, 0.0), (-46.706, -23.606, 2000.0)],
+]
+
 # Trip key, route and points: seconds since 17:05:00, lon, lat, distance.
 TRIPS = [
-    # Crosses 18:00 (second 3300).
+    # Crosses 18:00 (second 3300). Two vertices come in, at 3210 and at 3210.06,
+    # which is the same second.
     (
         1,
         0,
@@ -73,19 +86,22 @@ TRIPS = [
         3,
         0,
         [
-            (600, -46.85, -24.03, 4000.0),
-            (645, -46.34, -23.33, 5000.0),
-            (690, -46.85, -23.33, 6000.0),
+            (600, -46.85, -24.03, 1000.0),
+            (645, -46.34, -23.33, 2000.0),
+            (690, -46.85, -23.33, 3000.0),
         ],
     ),
-    # In the second part of hour 17, which begins at second 86100.
+    # In the second part of hour 17, which begins at second 86100. The slack
+    # has the points from 85920 on and the one before them.
     (
         4,
         0,
         [
-            (_DAY - 360, -46.50, -23.50, 4000.0),
-            (_DAY - 240, -46.51, -23.51, 5000.0),
-            (_DAY - 60, -46.52, -23.52, 6000.0),
+            (_DAY - 1000, -46.48, -23.48, 1000.0),
+            (_DAY - 600, -46.49, -23.49, 2000.0),
+            (_DAY - 360, -46.50, -23.50, 3000.0),
+            (_DAY - 240, -46.51, -23.51, 3500.0),
+            (_DAY - 60, -46.52, -23.52, 4000.0),
         ],
     ),
     # A pause of 70200 s, which does not fit in 16 bits.
@@ -93,12 +109,22 @@ TRIPS = [
         5,
         0,
         [
-            (1500, -46.55, -23.65, 4000.0),
-            (71_700, -46.56, -23.66, 5000.0),
+            (1500, -46.55, -23.65, 1000.0),
+            (71_700, -46.56, -23.66, 2000.0),
         ],
     ),
     # Only before the window: it goes away.
     (6, 0, [(-90, -46.6, -23.6, 1000.0), (-45, -46.6, -23.6, 1100.0)]),
+    # A jump of 6000 m in 45 s: no vertices, and a break at the point after.
+    (
+        7,
+        0,
+        [
+            (2000, -46.60, -23.55, 1000.0),
+            (2045, -46.64, -23.59, 7000.0),
+            (2090, -46.641, -23.59, 7100.0),
+        ],
+    ),
 ]
 
 EXPECTED = {
@@ -111,10 +137,10 @@ EXPECTED = {
     "trips": [
         {
             "route_index": 0,
-            "seconds": [3180, 3240, 3330],
-            "lons": [-46.60, -46.61, -46.62],
-            "lats": [-23.55, -23.56, -23.57],
-            "flags": [0, 0, 0],
+            "seconds": [3180, 3210, 3210, 3240, 3330],
+            "lons": [-46.60, -46.60, -46.605, -46.61, -46.62],
+            "lats": [-23.55, -23.56, -23.565, -23.56, -23.57],
+            "flags": [0, 0, 0, 0, 0],
         },
         {
             "route_index": 1,
@@ -139,10 +165,17 @@ EXPECTED = {
         },
         {
             "route_index": 0,
-            "seconds": [86_040, 86_160, 86_340],
-            "lons": [-46.50, -46.51, -46.52],
-            "lats": [-23.50, -23.51, -23.52],
-            "flags": [0, 0, 0],
+            "seconds": [2000, 2045, 2090],
+            "lons": [-46.60, -46.64, -46.641],
+            "lats": [-23.55, -23.59, -23.59],
+            "flags": [0, 2, 0],
+        },
+        {
+            "route_index": 0,
+            "seconds": [85_800, 86_040, 86_160, 86_340],
+            "lons": [-46.49, -46.50, -46.51, -46.52],
+            "lats": [-23.49, -23.50, -23.51, -23.52],
+            "flags": [0, 0, 0, 0],
         },
     ],
 }
@@ -170,15 +203,15 @@ def write_gold(gold_dir: pathlib.Path, run_id: str = RUN_ID) -> pathlib.Path:
             "distances_m": [[p[3] for p in points] for _, _, points in TRIPS],
         }
     )
-    routes = pa.table(
-        dict(
-            zip(
-                ["route_id", "direction_id", "length_m", "headsign"],
-                map(list, zip(*ROUTES, strict=True)),
-                strict=True,
-            )
+    names = ["route_id", "direction_id", "length_m", "headsign"]
+    columns = [list(column) for column in zip(*ROUTES, strict=True)]
+    shapes = {
+        name: [[vertex[axis] for vertex in shape] for shape in SHAPES]
+        for axis, name in enumerate(
+            ["shape_lons", "shape_lats", "shape_distances_m"]
         )
-    )
+    }
+    routes = pa.table(dict(zip(names, columns, strict=True)) | shapes)
     hour = {"local_date": [dt.date(2026, 12, 21)], "hour": [18]}
     speed = {"distance_m": [1000.0], "duration_secs": [300.0]}
     wait = {

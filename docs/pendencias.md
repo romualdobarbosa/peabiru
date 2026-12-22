@@ -98,7 +98,8 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [x] Destino da volta nas linhas cortadas: o outro lado do nome da linha (2026-12-22). Preencheu 202 das 204
 - [x] Destino da volta das duas que sobraram: `271C-10` volta pra "Pq. Vl. Maria" e `874C-10` pra "Pq. Continental". `6082-10` e `606C-10` ficam como estão (2026-12-22). O gold da amostra ainda tem as duas nulas, até a próxima carga
 - [ ] Antes da carga da coleta de 24 h, rodar `peabiru reference gtfs` de novo com o GTFS dela: o `load` recusa a referência sem `route_long_name`
-- [ ] Na W3, não inserir vértices entre dois pontos na mesma posição com distância diferente: 123 pares na amostra, de 5 m a 1.914 m, provavelmente onde o traçado passa duas vezes pelo mesmo lugar. Um ônibus parado daria uma volta
+- [x] Não inserir vértices entre dois pontos na mesma posição com distância diferente (2026-12-22, W3: vale pra todo trecho em que o caminho pelo traçado passa de 5 vezes a reta)
+- [ ] Rever na coleta de 24 h o limite de 5 vezes a reta: na amostra, 2.615 trechos ficam em linha reta, e alguns devem ser volta de verdade (`evidencias/replay-2026-12-22.md`)
 - [ ] Linha cortada que no GTFS só tem o sentido 1: o destino cairia na volta. Na referência de 2026-12-18 só a `502J-21` tem apenas esse sentido, e ela não está na silver da amostra. Conferir na coleta de 24 h
 - [ ] `teste-previsoes-2026-12-18` ficou no contrato antigo da carga e sem a tabela `corridors`. Recarregar antes de rodar o `dbt build` ou o `export-gold` nele. Até lá, a parte dele no teste bigquery da exportação falha
 - [ ] Rodar o teste `test_loading_again_replaces_the_tables` (marca bigquery) com as colunas novas. Ele cria outro dataset e ainda não rodou nesta versão

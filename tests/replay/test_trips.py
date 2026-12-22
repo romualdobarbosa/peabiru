@@ -45,23 +45,24 @@ def test_window_drops_points_outside_and_the_trips_left_empty():
     assert found.lons.tolist() == [2, 3, 6, 7]
 
 
-def test_hour_keeps_one_point_of_slack_on_each_side():
-    trip = [70, 80, 90, 110, 120, 199, 200, 210]
-    assert _seconds(trips.cut_part(_trips(trip), 100, 200)) == {
-        0: [90, 110, 120, 199, 200]
+def test_hour_keeps_three_minutes_before_it_and_one_point_after():
+    # The color of a bus at the turn needs its last 180 s, whole.
+    trip = [700, 750, 819.9, 820, 830, 990, 1010, 1100, 1999, 2000, 2010]
+    assert _seconds(trips.cut_part(_trips(trip), 1000, 2000)) == {
+        0: [819.9, 820, 830, 990, 1010, 1100, 1999, 2000]
     }
 
 
 def test_point_on_the_turn_is_of_the_next_hour_and_slack_of_the_first():
-    whole = _trips([90, 100, 110])
-    assert _seconds(trips.cut_part(whole, 0, 100)) == {0: [90, 100]}
-    assert _seconds(trips.cut_part(whole, 100, 200)) == {0: [90, 100, 110]}
+    whole = _trips([700, 1000, 1010])
+    assert _seconds(trips.cut_part(whole, 0, 1000)) == {0: [700, 1000]}
+    assert _seconds(trips.cut_part(whole, 1000, 2000)) == {0: [700, 1000, 1010]}
 
 
 def test_trip_without_a_reading_in_the_hour_but_on_both_sides_stays():
-    crossing, over, later = [50, 250], [50, 60], [200, 250]
-    found = trips.cut_part(_trips(crossing, over, later), 100, 200)
-    assert _seconds(found) == {0: [50, 250]}
+    crossing, over, later = [500, 950, 2050], [950, 960], [2000, 2050]
+    found = trips.cut_part(_trips(crossing, over, later), 1000, 2000)
+    assert _seconds(found) == {0: [500, 950, 2050]}
 
 
 def test_cutting_an_hour_without_trips_gives_none():

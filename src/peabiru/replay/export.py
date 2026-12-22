@@ -44,6 +44,7 @@ from peabiru.gold import load
 from peabiru.replay import binary
 from peabiru.replay import indicators
 from peabiru.replay import reference
+from peabiru.replay import shapes
 from peabiru.replay import trips as trips_lib
 from peabiru.silver import build
 
@@ -238,6 +239,7 @@ def _write_trips(
         raise ExportError(
             f"{_TRIPS_TABLE} has no point from {window_start} to {window_end}"
         )
+    trips = shapes.follow_shapes(trips, shapes.read_shapes(routes))
     trips = trips_lib.mark_terminals(trips, routes["length_m"].to_numpy())
 
     files = []
@@ -265,7 +267,8 @@ def _write_trips(
 def _read_routes(path: pathlib.Path) -> pd.DataFrame:
     """Returns the route directions in the order of ``routes.json``."""
     key = ["route_id", "direction_id"]
-    table = trips_lib.read_columns(path, [*key, "length_m", "headsign"])
+    columns = [*key, "length_m", "headsign", *shapes.COLUMNS]
+    table = trips_lib.read_columns(path, columns)
     return table.to_pandas().sort_values(key, ignore_index=True)
 
 

@@ -4,13 +4,12 @@
 
 1. ``read_trips`` reads ``replay_trips`` of the gold.
 2. ``cut_window`` drops the points outside the window of the run.
-3. ``mark_terminals`` marks the points at the ends of the line.
-4. ``cut_part`` takes the trips of one hour, once per part of the hour.
-5. ``peabiru.replay.binary.encode`` writes them.
-
-A step that adds points, such as the vertices of the shape between two
-readings, goes between 2 and 3: the distance along the route is still there,
-and the points it adds are marked and cut like the others.
+3. ``peabiru.replay.shapes.follow_shapes`` adds the vertices of the shape
+   between two readings, and marks the jumps.
+4. ``mark_terminals`` marks the points at the ends of the line, the added ones
+   too.
+5. ``cut_part`` takes the trips of one hour, once per part of the hour.
+6. ``peabiru.replay.binary.encode`` writes them.
 
 Hours. A file covers an hour of the day in São Paulo. A run from 17:05 to 17:05
 has hour 17 on two dates, so that hour has two parts, both in the same file:
@@ -45,7 +44,13 @@ AT_TERMINAL = 1
 """Bit 0 of the flags: the point is at an end of the line."""
 
 TRAIL_BREAK = 2
-"""Bit 1 of the flags, reserved: the trail breaks here. Always zero now."""
+"""Bit 1 of the flags: no trail from the point before to this one."""
+
+SLACK_BEFORE_SECS = 180
+"""How much of a trip comes before the hour, in seconds.
+
+The color of a bus is its speed over the last 3 minutes.
+"""
 
 _ROUTE_KEY = ["route_id", "direction_id"]
 _ARRAYS = ("instants", "lons", "lats", "distances_m")
@@ -62,7 +67,8 @@ class Trips:
         route_index: The route direction of each trip, as its position in
             ``routes.json``.
         seconds: When each point is, in seconds since the time origin, in
-            increasing order inside a trip.
+            increasing order inside a trip. Only the added points have a
+            fraction.
         lons: Longitude of each point, WGS 84.
         lats: Latitude of each point, WGS 84.
         distances_m: Distance along the route of each point, in meters.
@@ -186,10 +192,12 @@ def mark_terminals(trips: Trips, lengths_m: np.ndarray) -> Trips:
 def cut_part(trips: Trips, begin: float, end: float) -> Trips:
     """Takes the trips that run in a part of an hour.
 
-    Each one comes with the point before the part and the one after it, if it
-    has them, so the bus moves and has a trail up to the turn. A trip that has
-    no point in the part, but has one before and one after, is on its way
-    between the two: it comes with only those.
+    Each one comes with some slack, as far as it has it. Before the part, the
+    points of the last ``SLACK_BEFORE_SECS`` and the one before them, so its
+    speed over that time is right from the turn on. After the part, one point,
+    so the bus moves up to the turn. A trip that has no point in the part, but
+    has one before and one after, is on its way between the two, and comes
+    too.
 
     Args:
         trips: The trips, already cut to the window.
@@ -200,11 +208,12 @@ def cut_part(trips: Trips, begin: float, end: float) -> Trips:
         The trips, in the same order.
     """
     first, last = _span(trips, begin, end)
+    slack, _ = _span(trips, begin - SLACK_BEFORE_SECS, end)
     counts = np.diff(trips.offsets)
     is_there = (last > first) | ((first > 0) & (last < counts))
     return _take(
         trips,
-        np.maximum(first - 1, 0),
+        np.maximum(slack - 1, 0),
         np.minimum(last + 1, counts),
         is_there,
     )

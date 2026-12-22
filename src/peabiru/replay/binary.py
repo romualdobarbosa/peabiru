@@ -41,8 +41,9 @@ every point.
 
 Time. Seconds since ``time_origin`` of the manifest, which is the start of the
 window without the fraction of the second. The readings of SPTrans come in
-whole seconds, so nothing is lost; a point with a fraction goes to the nearest
-second.
+whole seconds, so nothing is lost. The points added along the shape go to the
+nearest second, so two points of a trip can have the same one: the bus is then
+at the last of them. Do not divide by ``d_seconds`` without looking at it.
 
 Position. ``x`` goes from 0 at the west of the box to 65535 at the east, and
 ``y`` from 0 at the south to 65535 at the north, in equal steps of degrees:
@@ -55,8 +56,16 @@ same for ``y``. A gap of 65536 s or more does not fit in ``d_seconds``, which
 then has the remainder; the multiple of 65536 that is missing is in
 ``long_gap_seconds``. ``G`` is almost always zero.
 
-Flags. Bit 0: at an end of the line. Bit 1: reserved for the break of the
-trail, zero for now. The others are zero.
+Points. Most are readings. The others are vertices of the shape between two
+readings (``peabiru.replay.shapes``), with the time in proportion to the
+distance along the route. Nothing tells them apart, because the browser draws
+all of them the same way.
+
+Flags. Bit 0: at an end of the line. Bit 1: the trail breaks, because the bus
+jumped from the point before to this one; the stretch that ends here is not
+drawn, and the bus waits at the point before until the time of this one. In
+the first point of a trip there is no stretch, and the bit says nothing. The
+others are zero.
 """
 
 import dataclasses

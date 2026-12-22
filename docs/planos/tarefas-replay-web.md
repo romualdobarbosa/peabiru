@@ -41,13 +41,13 @@ Arquivos: `src/peabiru/gold/`, `src/peabiru/reference/gtfs.py`, `src/peabiru/cli
 
 Arquivos: `src/peabiru/replay/`, `src/peabiru/cli.py`, `tests/replay/`, `site/src/test/fixtures/`. Depende de: W1.
 
-### - [ ] W3: Trilha pelo traçado (M)
+### - [x] W3: Trilha pelo traçado (M)
 
-- [ ] Entre duas leituras, os vértices do traçado do gold entram pela distância ao longo dele, com o instante interpolado.
-- [ ] Trecho acima de 120 km/h não recebe vértice e leva a marca de quebra.
-- [ ] Medido nas 2 h da amostra, com gzip: só leituras, todos os vértices, e só os que se afastam mais de 15 m da reta. Projeção das três pras 24 h.
-- [ ] A versão escolhida (a menor e mais simples entre as que tiram as cordas) virou o padrão, e as cordas da Rebouças com a Dr. Arnaldo sumiram no protótipo.
-- [ ] Números e comandos em `docs/evidencias/replay-<data>.md`. O spec recebe a emenda do formato.
+- [x] Entre duas leituras, os vértices do traçado do gold entram pela distância ao longo dele, com o instante interpolado.
+- [x] Trecho acima de 120 km/h não recebe vértice e leva a marca de quebra.
+- [x] Medido nas 2 h da amostra, com gzip: só leituras, todos os vértices, e só os que se afastam mais de 15 m da reta. Projeção das três pras 24 h.
+- [x] A versão escolhida (a menor e mais simples entre as que tiram as cordas) virou o padrão, e as cordas da Rebouças com a Dr. Arnaldo sumiram no protótipo.
+- [x] Números e comandos em `docs/evidencias/replay-<data>.md`. O spec recebe a emenda do formato.
 
 Arquivos: `src/peabiru/replay/`, `tests/replay/`, `docs/evidencias/`, `docs/spec/SPEC-replay-web.md`. Depende de: W2.
 

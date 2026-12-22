@@ -52,24 +52,44 @@ Um comando novo, `peabiru export-replay <run_id>`, lê `data/gold/<run_id>/` e g
 
 | Arquivo | Conteúdo |
 |---|---|
-| `manifest.json` | coleta, janela (início e fim em UTC), fuso, caixa de coordenadas, lista de arquivos com tamanho e SHA-256, e a origem (o `manifest.json` do gold) |
-| `trips-HH.bin.gz` | viagens com algum ponto na hora `HH`, em binário (formato abaixo) |
+| `manifest.json` | coleta, janela (início e fim em UTC), o segundo zero (`time_origin`), fuso, caixa de coordenadas, lista de arquivos com tamanho e SHA-256, os `intervals` de cada hora, e a origem (o `manifest.json` do gold) |
+| `trips-HH.bin.gz` | viagens que rodam na hora `HH`, em binário (formato abaixo) |
 | `routes.json` | tabela de `route_id` e sentido pra índice, usada no binário e no destaque |
 | `indicators.json` | os indicadores da hora já somados, 24 entradas |
-| `reference.json` | metrô, CPTM e corredores, simplificados, pra camada de orientação |
+| `reference.json` | os corredores de ônibus da tabela `corridors` do gold, simplificados. Metrô e CPTM vêm dos tiles do mapa |
 
-Formato do `trips-HH.bin.gz`, medido na amostra:
+A janela da coleta vem do `manifest.json` do gold, e os corredores, da tabela `corridors`. O comando não lê mais nada fora de `data/gold/<run_id>/`.
 
-- Coordenadas quantizadas em 16 bits dentro da caixa de São Paulo (cerca de 1,2 m por passo) e tempo em segundos desde o início da coleta.
-- Dentro de cada viagem, diferença pro ponto anterior, em inteiros de 16 bits. O primeiro ponto da viagem vai inteiro.
-- Cabeçalho com o número de viagens e de pontos, e por viagem o índice da linha-sentido e o deslocamento do primeiro ponto.
-- O navegador decodifica pra `Float32Array` e entrega ao `TripsLayer` como atributos binários.
+### Formato do `trips-HH.bin.gz`
 
-Na amostra, os 1.282.858 pontos do `replay_trips` dão 7,7 MB nesse formato e 4,0 MB com gzip (medição de 2026-12-21, script descartável; vai pra `docs/evidencias/` quando o comando existir). As 24 h devem ficar perto de 12 vezes isso, uns 48 MB com gzip, dentro do alvo de 100 MB do ADR 0015 sem reduzir a resolução. Cada hora fica bem abaixo dos 25 MB por arquivo do Cloudflare Pages.
+A descrição completa, coluna por coluna, é a docstring de `src/peabiru/replay/binary.py`. O decodificador do site segue ela. O que importa saber (emenda de 2026-12-22):
+
+- Cabeçalho de 20 bytes com a versão e o número de viagens, de pontos e de pausas longas. Depois as colunas, uma atrás da outra, do tipo mais largo pro mais estreito, pra o navegador abrir cada uma no lugar, sem copiar.
+- Coordenadas em 16 bits dentro de uma caixa fixa, a cidade mais 2 km (0,8 m por passo na longitude e 1,2 m na latitude). A caixa vai no manifesto, e ponto fora dela é erro.
+- O primeiro ponto de cada viagem vai inteiro, e os outros são a diferença pro anterior, em 16 bits. A soma é módulo 65536, então um pulo de mais de meia caixa também volta certo. Pausa de 65536 s ou mais tem uma lista à parte.
+- Tempo em segundos inteiros desde o `time_origin` do manifesto, que é o início da janela sem a fração. Dois pontos da mesma viagem podem cair no mesmo segundo: vale o último.
+- Um byte de marcas por ponto. Bit 0: na ponta da linha. Bit 1: quebra da trilha, no ponto que vem depois do salto. O trecho que termina nele não é desenhado.
+
+### Trilha pelo traçado
+
+Entre duas leituras entram os vértices do traçado do gold, com o instante proporcional à distância na rota. Só entram os que a trilha precisa pra ficar a no máximo 15 m do traçado (Douglas-Peucker entre as duas leituras). Decidido em 2026-12-22 pela medida em `docs/evidencias/replay-2026-12-22.md`:
+
+- Com todos os vértices, a projeção das 24 h passa dos 100 MB. Com os 15 m, fica em 73,7 MB.
+- Trecho acima de 120 km/h na distância na rota, o mesmo limite do gold, não recebe vértice e leva a marca de quebra.
+- Quando o caminho pelo traçado é mais de 5 vezes a linha reta, também não entra vértice, e não há quebra. É o caso do ônibus parado onde o traçado passa duas vezes pelo mesmo lugar: ele daria uma volta que não deu.
+- As leituras nunca mudam de lugar, nem as poucas que ficam fora do traçado.
+
+### Horas
+
+O arquivo é da hora do dia em São Paulo. Uma coleta das 17:05 às 17:05 passa duas vezes pelas 17h, em datas diferentes, e as duas partes ficam no mesmo arquivo. O manifesto traz as partes em `intervals`, com `start_secs` e `end_secs` em segundos desde o `time_origin`, sem incluir o fim. A viagem que está nas duas partes aparece duas vezes, como duas viagens.
+
+Cada viagem leva uma folga em volta da hora. Antes, os pontos dos últimos 180 s mais o anterior a eles, porque a cor do ônibus é a velocidade dos últimos 3 minutos e sairia errada logo depois da virada. Depois da hora, um ponto. A folga de 3 minutos custa 4,3% a mais que a de um ponto.
+
+### Tamanho
+
+Na amostra de 2 h, as três horas somam 1.782.849 pontos e 6,14 MB com gzip. Vezes 12, as 24 h dão 73,7 MB. Os JSON somam menos de 0,2 MB, e o JavaScript com as fontes, uns 0,8 MB, então o site inteiro fica perto de 75 MB, dentro do alvo de 100 MB do ADR 0015. A conta por 12 é simples, e a evidência diz o que pode fugir dela. Cada hora fica bem abaixo dos 25 MB por arquivo do Cloudflare Pages.
 
 A documentação do Cloudflare Pages não diz se ele comprime binário. Por isso o arquivo já sai em gzip do `export-replay`, e o navegador abre com `DecompressionStream('gzip')` num Web Worker (`docs/pesquisas/replay-web-ui-mapas.md`).
-
-Viagem que atravessa a virada da hora entra nos dois arquivos, com um ponto de folga de cada lado, pra a trilha não quebrar na troca.
 
 O site carrega a hora atual e a seguinte. As outras entram sob demanda, quando a barra de tempo pula pra elas.
 
@@ -79,8 +99,8 @@ O replay corta tudo fora da janela da coleta. Na amostra (13:14 às 15:14), 181 
 
 - `TripsLayer` do deck.gl pros ônibus, sobre MapLibre GL JS.
 - Mapa base: OpenFreeMap, que serve tiles no padrão OpenMapTiles, gratuito e sem chave, com a atribuição OpenMapTiles e OpenStreetMap visível (decidido em 2026-12-22). Os tiles vêm do servidor deles e não contam no limite de 25 MB por arquivo do Cloudflare Pages. Visual decidido em 2026-12-22: proposta A, "noturno azulado", de `docs/pesquisas/replay-web-mapa-base-e-fontes.md` (estilo `dark` editado, fundo `#0B1220`, trilha âmbar `#F5A524`). Fonte da interface: Inter.
-- Metrô e CPTM desenhados como orientação, discretos (decidido em 2026-12-17). A fonte ainda não está no `referencia-gis` (pergunta em aberto).
-- Corredores de ônibus do `referencia-gis` como camada fina, ligada ao indicador de corredor.
+- Metrô e CPTM desenhados como orientação, discretos (decidido em 2026-12-17). Vêm dos próprios tiles.
+- Corredores de ônibus do `reference.json` como camada fina, ligada ao indicador de corredor.
 
 ## Stack e estrutura
 
@@ -120,14 +140,14 @@ O comando `export-replay` fica em Python, em `src/peabiru/replay/`, com os teste
 
 ## Testes
 
-- `export-replay` em pytest, com viagens pequenas de resposta conhecida: ida e volta da quantização (erro de no máximo meio passo), viagem que atravessa a hora, corte fora da janela, manifesto com os tamanhos e hashes certos.
+- `export-replay` em pytest, com viagens pequenas de resposta conhecida: ida e volta da quantização (erro de no máximo meio passo), viagem que atravessa a hora, vértices do traçado entre as leituras, salto, corte fora da janela, manifesto com os tamanhos e hashes certos.
 - Decodificador em vitest, com um arquivo pequeno gerado pelo Python, conferindo os mesmos pontos dos dois lados.
 - Contas do painel em vitest: soma sobre soma, nunca média de médias.
 - Conferência no navegador com o Chrome DevTools: sem erro no console, quadros por segundo no pico, tamanho baixado.
 
 ## Critérios de sucesso
 
-- [ ] `export-replay` sobre a amostra gera os arquivos e o manifesto, e os pontos decodificados batem com o `replay_trips` dentro do meio passo da quantização.
+- [ ] `export-replay` sobre a amostra gera os arquivos e o manifesto, e as leituras decodificadas batem com o `replay_trips` dentro do meio passo da quantização.
 - [ ] O replay roda as 24 h em loop sem erro no console, e a troca de hora não deixa buraco nem trilha cortada.
 - [ ] Os números do painel batem com a mesma conta feita em DuckDB sobre o gold.
 - [ ] O site inteiro baixa no máximo 100 MB nas 24 h, e a primeira tela aparece antes de baixar as horas seguintes.
@@ -144,7 +164,7 @@ O comando `export-replay` fica em Python, em `src/peabiru/replay/`, com os teste
 ## Perguntas em aberto
 
 - Parte visual que falta: fonte dos nomes do mapa, forma e tamanho do ônibus, degradê de velocidade, movimento reduzido. Decidir num protótipo com dados da amostra.
-- Trilha ao longo do traçado: ligando as leituras em reta (uma a cada ~45 s), sobram cordas de 300 a 600 m cortando quarteirão em curva e trevo, como no da Rebouças com a Dr. Arnaldo, mesmo sem salto (9,6% dos trechos passam de 300 m no protótipo). As leituras já caem sobre o traçado (ADR 0012), então o `export-replay` pode inserir os vértices do traçado entre duas leituras pela `distance_along_m` da silver. Medir quanto isso aumenta os arquivos antes de decidir; dá pra inserir só onde o traçado se afasta da reta.
+- Trilha ao longo do traçado: resolvida em 2026-12-22, com os vértices que se afastam mais de 15 m. Ver "Trilha pelo traçado".
 - Domínio do site: decidido o grátis (`*.pages.dev`).
 
 ## Decisões de 2026-12-22

@@ -10,10 +10,10 @@ import datetime as dt
 import hashlib
 import itertools
 import json
+import math
 import pathlib
 
 import duckdb
-import numpy as np
 import pyarrow.parquet as pq
 import pytest
 import typer.testing
@@ -73,10 +73,11 @@ def test_hour_in_two_parts_has_the_expected_points(tmp_path):
 
 def test_trip_across_the_turn_is_in_both_hours_with_slack(tmp_path):
     directory = example.export_example(tmp_path)
-    assert _decode(directory, 17)[0].seconds == [3180, 3240, 3330]
+    assert _decode(directory, 17)[0].seconds == [3180, 3210, 3210, 3240, 3330]
     # The one that pauses for 19 h is also there, on its way.
     assert [t.seconds for t in _decode(directory, 18)] == [
-        [3240, 3330, 3390],
+        # All of it: the slack goes back to 3120.
+        [3180, 3210, 3210, 3240, 3330, 3390],
         [1500, 71_700],
     ]
 
@@ -109,8 +110,8 @@ def test_manifest_describes_the_run(tmp_path):
     hour = manifest["files"][17]
     assert hour["hour"] == 17
     assert hour["intervals"] == example.EXPECTED["intervals"]
-    assert hour["trips"] == 5
-    assert hour["points"] == 17
+    assert hour["trips"] == 6
+    assert hour["points"] == 23
 
 
 def test_manifest_has_the_gold_as_the_source(tmp_path):
@@ -180,12 +181,19 @@ def test_gold_of_another_run_is_an_error(tmp_path):
         example.export_example(tmp_path)
 
 
-def test_gold_without_the_new_columns_is_an_error(tmp_path):
+@pytest.mark.parametrize(
+    ("table", "column"),
+    [
+        ("replay_trips", "distances_m"),
+        ("route_directions", "shape_distances_m"),
+    ],
+)
+def test_gold_without_the_new_columns_is_an_error(tmp_path, table, column):
     directory = example.write_gold(tmp_path / "gold")
-    path = directory / "replay_trips.parquet"
-    pq.write_table(pq.read_table(path).drop_columns(["distances_m"]), path)
+    path = directory / f"{table}.parquet"
+    pq.write_table(pq.read_table(path).drop_columns([column]), path)
     example.write_gold_manifest(directory)
-    with pytest.raises(ValueError, match=r"replay_trips.*distances_m"):
+    with pytest.raises(ValueError, match=rf"{table}.*{column}"):
         example.export_example(tmp_path)
 
 
@@ -287,8 +295,9 @@ def test_the_command_without_the_gold_is_a_clear_error(tmp_path):
     assert not (tmp_path / "site").exists()
 
 
-# Every point in the window, with the end of the line as the speed model of
-# the gold has it: least(500, 0.10 * length_m), and out below or above.
+# Every reading in the window, with the flags as the speed model of the gold
+# has them: out of the ends below least(500, 0.10 * length_m) or above the
+# same at the other side, and too fast above 120 km/h along the route.
 _POINTS = """
 with points as (
     select
@@ -306,22 +315,59 @@ routes as (
         row_number() over (order by route_id, direction_id) - 1 as route_index,
         least(500, 0.10::double * length_m) as cut_m
     from read_parquet('{gold}/route_directions.parquet')
+),
+in_window as (
+    select
+        trip_key,
+        route_index,
+        i,
+        epoch_us(instant) / 1e6
+            - epoch('2026-12-18 16:14:09'::timestamp) as secs,
+        lon,
+        lat,
+        d,
+        not (d >= cut_m and d <= length_m - cut_m) as is_terminal
+    from points join routes using (route_id, direction_id)
+    where instant between '{start}'::timestamptz and '{end}'::timestamptz
 )
 select
     trip_key,
     route_index,
-    epoch_us(instant) / 1e6 - epoch('2026-12-18 16:14:09'::timestamp) as secs,
+    secs,
     lon,
     lat,
-    not (d >= cut_m and d <= length_m - cut_m) as is_terminal
-from points join routes using (route_id, direction_id)
-where instant between '{start}'::timestamptz and '{end}'::timestamptz
+    is_terminal::int + 2 * coalesce(
+        abs(d - lag(d) over trip) * 3.6 > 120 * (secs - lag(secs) over trip),
+        false
+    )::int as flags
+from in_window
+window trip as (partition by trip_key order by i)
 order by trip_key, i
 """
 
 
+def _find_readings(
+    trip: decoder.DecodedTrip, readings: list[tuple], half: tuple[float, float]
+) -> list[int]:
+    """Finds where the readings are in the trip, in the same order."""
+    places = []
+    points = zip(trip.seconds, trip.lons, trip.lats, trip.flags, strict=True)
+    for place, (secs, lon, lat, flags) in enumerate(points):
+        if len(places) == len(readings):
+            break
+        _, _, *reading = readings[len(places)]
+        if (
+            secs == reading[0]
+            and abs(lon - reading[1]) <= half[0]
+            and abs(lat - reading[2]) <= half[1]
+            and flags == reading[3]
+        ):
+            places.append(place)
+    return places
+
+
 @needs_sample
-def test_sample_decodes_to_the_points_of_the_gold(tmp_path):
+def test_sample_decodes_to_the_readings_of_the_gold_and_the_shape(tmp_path):
     start, end = SAMPLE_WINDOW
     directory = export.export_replay(
         SAMPLE.name,
@@ -331,6 +377,11 @@ def test_sample_decodes_to_the_points_of_the_gold(tmp_path):
     query = _POINTS.format(gold=SAMPLE, start=start, end=end)
     rows = duckdb.sql(query).fetchall()
     trips = [list(g) for _, g in itertools.groupby(rows, key=lambda r: r[0])]
+    shapes = duckdb.sql(
+        "select shape_lons, shape_lats from "
+        f"read_parquet('{SAMPLE}/route_directions.parquet') "
+        "order by route_id, direction_id"
+    ).fetchall()
 
     manifest = _manifest(directory)
     assert manifest["source"]["manifest"]["window"] == {
@@ -338,6 +389,21 @@ def test_sample_decodes_to_the_points_of_the_gold(tmp_path):
         "end": end,
     }
     box = manifest["bounds"]
+    half = (
+        (box["east"] - box["west"]) / 131_070 + 1e-11,
+        (box["north"] - box["south"]) / 131_070 + 1e-11,
+    )
+
+    def step(lon: float, lat: float) -> tuple[int, int]:
+        return (
+            math.floor((lon - box["west"]) / (2 * half[0] - 2e-11) + 0.5),
+            math.floor((lat - box["south"]) / (2 * half[1] - 2e-11) + 0.5),
+        )
+
+    vertices = [
+        {step(*vertex) for vertex in zip(lons, lats, strict=True)}
+        for lons, lats in shapes
+    ]
     # Since 13:14:09, in São Paulo.
     hours = {13: (0, 2751), 14: (2751, 6351), 15: (6351, 7191)}
     assert {
@@ -346,6 +412,7 @@ def test_sample_decodes_to_the_points_of_the_gold(tmp_path):
         if "hour" in f
     } == hours
     inside = 0
+    added = 0
     for hour, (begin, stop) in hours.items():
         expected = []
         for trip in trips:
@@ -355,18 +422,25 @@ def test_sample_decodes_to_the_points_of_the_gold(tmp_path):
             if first == last and (first == 0 or last == len(trip)):
                 continue
             inside += last - first
-            expected.append(trip[max(first - 1, 0) : last + 1])
+            slack = bisect.bisect_left(seconds, begin - 180)
+            expected.append((trip, slack, last))
         found = _decode(directory, hour)
-        assert [t.route_index for t in found] == [t[0][1] for t in expected]
-        assert [len(t.seconds) for t in found] == [len(t) for t in expected]
-        points = np.array([row[2:] for trip in expected for row in trip])
-        for column, name in enumerate(("seconds", "lons", "lats", "flags")):
-            values = np.concatenate([getattr(t, name) for t in found])
-            error = np.abs(values - points[:, column]).max()
-            limit = {
-                "lons": (box["east"] - box["west"]) / 131_070 + 1e-11,
-                "lats": (box["north"] - box["south"]) / 131_070 + 1e-11,
-            }.get(name, 0)
-            assert error <= limit, name
-    # Each point of the window is inside one hour, and only one.
+        assert len(found) == len(expected)
+        for trip, (whole, slack, last) in zip(found, expected, strict=True):
+            assert trip.route_index == whole[0][1]
+            # The point before the slack and the one after the hour can be
+            # vertices, so the reading there may not have come.
+            assert slack == 0 or trip.seconds[0] <= begin - 180
+            assert last == len(whole) or trip.seconds[-1] >= stop
+            readings = whole[slack:last]
+            places = _find_readings(trip, readings, half)
+            assert len(places) == len(readings)
+            others = set(range(len(trip.seconds))) - set(places)
+            others -= {0, len(trip.seconds) - 1}
+            added += len(others)
+            assert {
+                step(trip.lons[i], trip.lats[i]) for i in others
+            } <= vertices[trip.route_index]
+    # Each reading of the window is inside one hour, and only one.
     assert inside == len(rows)
+    assert added > 300_000
