@@ -9,7 +9,7 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 1. [x] Sentido errado na API e espera da `3459-10` sentido 1: investigar, o Romualdo aprova a regra, e só então a silver muda
 2. [x] Terminar o gold, G6 a G9 (2026-12-20). O G9 roda já com a regra do sentido
 3. [x] Preparar a coleta (2026-12-21, `evidencias/ensaio-vm-2026-12-21.md`): VM sem gasto, reinício, imagem do coletor, monitoramento, termos de uso da API e escolha do dia, com um ensaio curto
-4. [ ] Primeira coleta em 2026-12-21, de 12 a 24 h (`coleta-2026-12-21`, de 17:05 de 21/12 a 17:05:37 de 22/12, duração atingida, 16.546.212 leituras; `finish.sh` ok, VM destruída e restore conferido em 22/12 (`data/dump/` e `data/export/`). Falta: esvaziar o bucket, destroy do resto e o custo real em `evidencias/`), pra provar o pipeline de ponta a ponta. Semana de Natal: o README diz isso, e os números valem só pra esse dia
+4. [ ] Primeira coleta em 2026-12-21, de 12 a 24 h (`coleta-2026-12-21`, de 17:05 de 21/12 a 17:05:37 de 22/12, duração atingida, 16.546.212 leituras; `finish.sh` ok, VM destruída e restore conferido em 22/12 (`data/dump/` e `data/export/`). bucket esvaziado e infra destruída no mesmo dia. Falta: o custo real em `evidencias/` em 23/12, e o pipeline das 24 h até o site), pra provar o pipeline de ponta a ponta. Semana de Natal: o README diz isso, e os números valem só pra esse dia
    Enquanto a coleta roda: spec e construção do `replay-web` (site inteiro) e o README, prontos pra um recrutador ver
 5. [ ] Coleta de 24 h num dia útil comum de janeiro, que substitui os números do README
    Antes dela, do plantão de 2026-12-21 (`evidencias/plantao-coleta-2026-12-21.md`, "O que a coleta ensinou"):
