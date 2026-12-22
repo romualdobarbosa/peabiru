@@ -81,5 +81,5 @@ Nada foi apagado. O destroy é do Romualdo.
 
 - Checagens do vigia: 433 `ok`, 4 `problem` e 1 `ended`. Das 4, uma é do vigia anterior ao plantão (17:36, com mínimo de 15), duas levaram ao acordar das 19:22 e uma (19:27:45, 3 snapshots) caiu na janela da troca de máquina.
 - Acordares: 1 por problema (19:22, gravação lenta) e 1 pelo fim da coleta.
-- Tempo sem snapshot: 3 min 51 s, todo na troca pra e2-medium.
+- Tempo sem snapshot: 5 min 54 s nas 24 h, em dois buracos achados pelos horários de `stored hr` no log do coletor (8.210 linhas, nenhum outro intervalo acima de 60 s): 2 min 2 s no teste de reinício da VM, de 21/12 17:06:04 a 17:08:06, antes do plantão começar; e 3 min 51 s na troca pra e2-medium, de 19:24:18 a 19:28:09. A API só dá a posição atual, então as posições desses intervalos não voltam (cerca de 0,4% das 24 h).
 - O que ficou garantido: 24 h de coleta com um snapshot a cada ~10 s depois da troca, dump conferido por md5 no bucket, VM intacta até o destroy.
