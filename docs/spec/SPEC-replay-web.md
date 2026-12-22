@@ -1,0 +1,166 @@
+# Spec: replay-web, V1
+
+Status: aprovado em 2026-12-22, com as perguntas em aberto no fim. Pesquisas em `docs/pesquisas/replay-web-ui-mapas.md` e `docs/pesquisas/replay-web-mapa-base-e-fontes.md`. Herda de `SPEC-projeto.md`.
+
+## Objetivo
+
+Um site estático que mostra o dia da coleta inteiro em loop: os ônibus de São Paulo andando no mapa, com os indicadores do gold da hora que está passando. Quem abre é o recrutador ou o revisor técnico, sem instalar nada. Em poucos segundos ele precisa ver a cidade se mexendo e, se quiser, chegar em como aquilo foi feito.
+
+O site nunca consulta o BigQuery nem a API. Tudo sai dos arquivos do `export-gold` (ADR 0015).
+
+## Páginas
+
+| Página | Idioma | O que tem |
+|---|---|---|
+| `/` | português | Mapa em tela cheia com o replay, painel flutuante e controles de tempo |
+| `/como-funciona/` | português e inglês, com botão de troca | O pipeline da coleta ao site, os números com origem, os limites dos dados e o link pro repositório |
+
+A página de explicação nos dois idiomas é exceção ao ADR 0016 ("nenhum documento em dois idiomas"), aprovada em 2026-12-22 e registrada como emenda nele. Vale só pra ela, porque é a porta de entrada do recrutador estrangeiro. O texto em inglês reaproveita o README onde der, pra não divergir.
+
+Todo texto das duas páginas passa pela `voz-romualdo`.
+
+## Layout do replay
+
+- Mapa ocupa a tela toda.
+- Painel flutuante no canto superior esquerdo, com margem das bordas. A altura acompanha o conteúdo e nunca encosta na borda de baixo: se faltar espaço, o painel rola por dentro.
+- No fim do painel, um botão leva a `/como-funciona/`.
+- Controles de tempo (relógio, play e pausa, velocidade, barra das 24 h) ficam fora do painel. Posição e estilo saem da parte visual.
+- No celular, o painel recolhe e abre por toque. Detalhe na parte visual.
+
+## O que o painel mostra
+
+Os números saem das tabelas por hora do gold, que guardam um valor por linha-sentido e hora. O painel mostra a cidade inteira, então junta as linhas somando as partes e dividindo no fim, nunca tirando a média da coluna já calculada (`SPEC-gold`).
+
+Exemplo, às 14h: a linha A rodou 10 km em 60 min (10 km/h) e a linha B, 1 km em 3 min (20 km/h). A média das duas velocidades daria 15 km/h, com a linha B pesando igual mesmo tendo rodado só 3 minutos. Somando distância e tempo antes de dividir, dá 11 km em 63 min, 10,5 km/h: cada linha pesa pelo quanto rodou. A espera segue a mesma ideia: soma de `headway_sq_sum` dividida por duas vezes a soma de `headway_sum_secs`, juntando todas as linhas antes da divisão.
+
+| Indicador | Origem | Muda com |
+|---|---|---|
+| Relógio e data do replay, em horário de São Paulo | `instants` do `replay_trips` | cada quadro |
+| Ônibus em circulação agora | viagens ativas no instante | cada quadro |
+| Velocidade média na cidade | `route_speed_hourly`: soma de `distance_m` sobre soma de `duration_secs` | a hora |
+| Velocidade dentro e fora de corredor | `corridor_speed_hourly` | a hora |
+| Espera média no ponto, com a planejada ao lado | `route_wait_hourly`, pelas somas | a hora |
+| Gráfico pequeno das 24 h de cada indicador da hora, com a hora atual marcada | as mesmas tabelas | a hora |
+
+Ao passar o mouse ou tocar num ônibus: linha e destino, velocidade nos últimos minutos e há quanto tempo está parado. Busca de linha com destaque (ver decisões de 2026-12-22).
+
+A previsão × chegada só cobre 10 linhas. Fica na página de explicação, não no painel.
+
+## Dados
+
+Um comando novo, `peabiru export-replay <run_id>`, lê `data/gold/<run_id>/` e grava em `site/public/data/<run_id>/`:
+
+| Arquivo | Conteúdo |
+|---|---|
+| `manifest.json` | coleta, janela (início e fim em UTC), fuso, caixa de coordenadas, lista de arquivos com tamanho e SHA-256, e a origem (o `manifest.json` do gold) |
+| `trips-HH.bin.gz` | viagens com algum ponto na hora `HH`, em binário (formato abaixo) |
+| `routes.json` | tabela de `route_id` e sentido pra índice, usada no binário e no destaque |
+| `indicators.json` | os indicadores da hora já somados, 24 entradas |
+| `reference.json` | metrô, CPTM e corredores, simplificados, pra camada de orientação |
+
+Formato do `trips-HH.bin.gz`, medido na amostra:
+
+- Coordenadas quantizadas em 16 bits dentro da caixa de São Paulo (cerca de 1,2 m por passo) e tempo em segundos desde o início da coleta.
+- Dentro de cada viagem, diferença pro ponto anterior, em inteiros de 16 bits. O primeiro ponto da viagem vai inteiro.
+- Cabeçalho com o número de viagens e de pontos, e por viagem o índice da linha-sentido e o deslocamento do primeiro ponto.
+- O navegador decodifica pra `Float32Array` e entrega ao `TripsLayer` como atributos binários.
+
+Na amostra, os 1.282.858 pontos do `replay_trips` dão 7,7 MB nesse formato e 4,0 MB com gzip (medição de 2026-12-21, script descartável; vai pra `docs/evidencias/` quando o comando existir). As 24 h devem ficar perto de 12 vezes isso, uns 48 MB com gzip, dentro do alvo de 100 MB do ADR 0015 sem reduzir a resolução. Cada hora fica bem abaixo dos 25 MB por arquivo do Cloudflare Pages.
+
+A documentação do Cloudflare Pages não diz se ele comprime binário. Por isso o arquivo já sai em gzip do `export-replay`, e o navegador abre com `DecompressionStream('gzip')` num Web Worker (`docs/pesquisas/replay-web-ui-mapas.md`).
+
+Viagem que atravessa a virada da hora entra nos dois arquivos, com um ponto de folga de cada lado, pra a trilha não quebrar na troca.
+
+O site carrega a hora atual e a seguinte. As outras entram sob demanda, quando a barra de tempo pula pra elas.
+
+O replay corta tudo fora da janela da coleta. Na amostra (13:14 às 15:14), 181 leituras de 31 ônibus chegaram com `ta` entre 9h e 13h: às 13:14:09 o `63561` (`6000-10`) veio com 09:13:45, dez segundos depois com 09:21, e assim por diante, como um rastreador que guardou as posições sem sinal e despejou tudo ao voltar. Se a silver deve tratar isso se decide depois de medir nas 24 h (`docs/pendencias.md`).
+
+## Mapa
+
+- `TripsLayer` do deck.gl pros ônibus, sobre MapLibre GL JS.
+- Mapa base: OpenFreeMap, que serve tiles no padrão OpenMapTiles, gratuito e sem chave, com a atribuição OpenMapTiles e OpenStreetMap visível (decidido em 2026-12-22). Os tiles vêm do servidor deles e não contam no limite de 25 MB por arquivo do Cloudflare Pages. Visual decidido em 2026-12-22: proposta A, "noturno azulado", de `docs/pesquisas/replay-web-mapa-base-e-fontes.md` (estilo `dark` editado, fundo `#0B1220`, trilha âmbar `#F5A524`). Fonte da interface: Inter.
+- Metrô e CPTM desenhados como orientação, discretos (decidido em 2026-12-17). A fonte ainda não está no `referencia-gis` (pergunta em aberto).
+- Corredores de ônibus do `referencia-gis` como camada fina, ligada ao indicador de corredor.
+
+## Stack e estrutura
+
+Vite + TypeScript, sem framework (aprovado em 2026-12-21). Dependências aprovadas em 2026-12-22, com os `overrides` abaixo:
+
+| Pacote | Pra quê |
+|---|---|
+| `vite`, `typescript` | build e tipos |
+| `@deck.gl/core`, `@deck.gl/layers`, `@deck.gl/geo-layers`, `@deck.gl/maplibre` | `TripsLayer` e integração com o MapLibre (`MapLibreOverlay`) |
+| `maplibre-gl` | mapa base |
+| `vitest` | testes do decodificador e das contas do painel |
+
+Conferidas em 2026-12-22 (versões do npm nesse dia): vite 8.4.5 (MIT), typescript 7.1.2 (Apache-2.0), deck.gl 9.4.2 (MIT), maplibre-gl 6.23.1 (BSD-3-Clause), vitest 5.1.2 (MIT). Os quatro pacotes do deck.gl pedem a mesma versão menor entre si, e o vitest aceita o vite 8.
+
+O `npm audit` acusou 11 alertas, todos vindos do `@deck.gl/geo-layers` por dependências de 3D Tiles e glTF que o replay não usa: `fflate` 0.7.4 (laço infinito ao abrir ZIP64 malformado, GHSA-px8p-9vwx-vf98) e `image-size` 0.7.4 (laço infinito ao ler ICNS, GHSA-w3rx-r6r6-pgpr). A correção sugerida pelo npm rebaixaria o deck.gl pra 9.0. Em vez disso, `overrides` no `package.json` sobem `fflate` pra ^0.8 e `image-size` pra ^2.0.3, e o audit fica zerado. Num build de teste só com `TripsLayer` e `MapboxOverlay`, nenhum dos dois entrou no JavaScript final, que deu 0,49 MB com gzip.
+
+O `@deck.gl/mapbox` lê `map.transform`, que o MapLibre 6 removeu, e quebra no modo interleaved. O `@deck.gl/maplibre` 9.4.2 (peer `maplibre-gl` até ^6) funciona: testado em 2026-12-22 com o MapLibre 6.23.1, build de produção do Vite, sem erro no console e com os rótulos intactos (o bug de rótulos do deck.gl #10700 foi corrigido no MapLibre 6.9.1). O worker do MapLibre 6 precisa de `setWorkerUrl` com a URL vinda de `maplibre-gl/dist/maplibre-gl-worker.mjs?url`, senão o Vite quebra o caminho.
+
+Node 22 LTS (o da máquina é o 22.23.1), fixado em `site/.nvmrc`, `package-lock.json` versionado e `npm ci --ignore-scripts` no CI.
+
+```
+site/
+  index.html              replay
+  como-funciona/index.html
+  src/                    TypeScript
+  public/data/<run_id>/   gerado pelo export-replay, fora do git
+  package.json
+```
+
+O comando `export-replay` fica em Python, em `src/peabiru/replay/`, com os testes em `tests/replay/`.
+
+## Publicação
+
+- Os arquivos de `site/public/data/<run_id>/` vão como anexo de uma GitHub Release datada (ADR 0015).
+- Um workflow do GitHub Actions baixa a release, roda o build e publica no Cloudflare Pages. Mudança de CI: precisa do Romualdo, assim como a conta no Cloudflare e o domínio (pendências).
+- Até a coleta de 24 h estar no gold, o site é desenvolvido com a amostra `amostra-2026-12-18`.
+
+## Testes
+
+- `export-replay` em pytest, com viagens pequenas de resposta conhecida: ida e volta da quantização (erro de no máximo meio passo), viagem que atravessa a hora, corte fora da janela, manifesto com os tamanhos e hashes certos.
+- Decodificador em vitest, com um arquivo pequeno gerado pelo Python, conferindo os mesmos pontos dos dois lados.
+- Contas do painel em vitest: soma sobre soma, nunca média de médias.
+- Conferência no navegador com o Chrome DevTools: sem erro no console, quadros por segundo no pico, tamanho baixado.
+
+## Critérios de sucesso
+
+- [ ] `export-replay` sobre a amostra gera os arquivos e o manifesto, e os pontos decodificados batem com o `replay_trips` dentro do meio passo da quantização.
+- [ ] O replay roda as 24 h em loop sem erro no console, e a troca de hora não deixa buraco nem trilha cortada.
+- [ ] Os números do painel batem com a mesma conta feita em DuckDB sobre o gold.
+- [ ] O site inteiro baixa no máximo 100 MB nas 24 h, e a primeira tela aparece antes de baixar as horas seguintes.
+- [ ] Funciona no celular, com o painel recolhível.
+- [ ] Nenhum texto afirma o que não rodou, e todo número da página de explicação tem origem em `docs/evidencias/`.
+- [ ] Publicado no Cloudflare Pages a partir de uma GitHub Release.
+
+## Fora do escopo
+
+- Mapa ao vivo ou consulta a qualquer serviço em tempo de execução (ADR 0015).
+- Indicador por distrito ou subprefeitura.
+- Comparar dias diferentes no mesmo site. A coleta de janeiro substitui os dados.
+
+## Perguntas em aberto
+
+- Parte visual que falta: fonte dos nomes do mapa, forma e tamanho do ônibus, degradê de velocidade, movimento reduzido. Decidir num protótipo com dados da amostra.
+- Trilha ao longo do traçado: ligando as leituras em reta (uma a cada ~45 s), sobram cordas de 300 a 600 m cortando quarteirão em curva e trevo, como no da Rebouças com a Dr. Arnaldo, mesmo sem salto (9,6% dos trechos passam de 300 m no protótipo). As leituras já caem sobre o traçado (ADR 0012), então o `export-replay` pode inserir os vértices do traçado entre duas leituras pela `distance_along_m` da silver. Medir quanto isso aumenta os arquivos antes de decidir; dá pra inserir só onde o traçado se afasta da reta.
+- Domínio do site: decidido o grátis (`*.pages.dev`).
+
+## Decisões de 2026-12-22
+
+- Duas visões. Cidade: só pontos de 2 px, sem trilha. Bairro (zoom 14 pra cima): trilha curta e fina, e o ônibus vira um retângulo com a frente em seta apontando o rumo, em pixels. A trilha aparece aos poucos entre os zooms 13 e 14.
+- Trilha mais curta que os 3 min do protótipo, e quebrada onde há salto (trecho acima de 120 km/h, o mesmo limite do gold), pra não riscar retas atravessando quarteirões.
+- Cor pela velocidade média dos últimos 3 minutos de cada ônibus, **relativa à velocidade da cidade naquela hora** (do `route_speed_hourly`, soma sobre soma). Na média da hora ou acima: âmbar, fluindo. Abaixo da metade dela: vermelho-alaranjado, lento. Entre os dois, degradê, com diferença de brilho além do tom pra quem é daltônico. Na amostra, às 14h, a cidade andava a 13,3 km/h, então o lento ficava abaixo de uns 6,5 km/h, cerca de 15% das medidas de 3 minutos. Por que relativa: um limite fixo pintaria a madrugada inteira de âmbar e o pico inteiro de vermelho. Relativa à hora, a cor mostra os trechos piores que o resto da cidade naquele momento, que é o engarrafamento que importa. Atraso não existe nos dados (o GTFS da SPTrans traz frequência, não horário por viagem).
+- Ônibus na ponta da linha (a 500 m de uma das pontas do traçado, ou a 10% nos menores que 5 km, a mesma regra que tira as pontas da velocidade do gold) ganham uma cor própria, um amarelo diferente do âmbar, e saem da conta do lento. Continuam desenhados: parado no terminal esperando a hora de sair é outra informação, não trânsito.
+- Fonte dos nomes do mapa: Inter, por legibilidade (Barlow Condensed testada no protótipo).
+- Ao passar o mouse ou tocar: linha e destino (`headsign` do GTFS), velocidade nos últimos minutos e há quanto tempo está parado, quando estiver.
+- Busca de linha entra na V1, por número ou destino: os ônibus da linha acendem e o resto apaga. Fica pro fim da construção.
+- Leituras com horário antes da janela da coleta são cortadas no replay. Se a silver deve tratá-las se decide depois de medir nas 24 h.
+- Nomes do mapa em português (`name:pt`, com o nome local como reserva).
+- O replay abre na mesma hora do relógio de quem visita, no horário de São Paulo.
+- Velocidades iniciais de 60x, 240x e 600x, ajustáveis depois do teste.
+- Barra de tempo presa embaixo do painel, igual no computador e no celular. No celular, o painel abre embaixo e some ao toque, deixando só o mapa.
+- Metrô e CPTM só como orientação, dos próprios tiles, sem número nem cor oficial.
+- Domínio grátis do Cloudflare Pages (`*.pages.dev`).
+- A página "como funciona" é escrita junto com o README, depois do replay pronto.

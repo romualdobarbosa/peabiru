@@ -21,7 +21,7 @@ Sucesso da V1: uma coleta de 24 h feita, indicadores do gold calculados sobre el
 | Transformação | dbt-bigquery, Airflow em Docker |
 | Infra | Docker Compose, Terraform (provider google), GitHub Actions com Workload Identity Federation |
 | Observabilidade | OpenTelemetry Collector, Grafana Cloud |
-| Site | deck.gl, Cloudflare Pages |
+| Site | Node 22, Vite, TypeScript, deck.gl, MapLibre GL JS, vitest, Cloudflare Pages |
 
 Versões exatas ficam no `uv.lock`. Dependência fora desta tabela precisa de aprovação.
 

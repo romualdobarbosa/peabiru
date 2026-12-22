@@ -23,7 +23,7 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [x] Criar o projeto no GCP pro BigQuery sandbox, sem cartão (2026-12-20: `peabiru-sampa`, sem conta de cobrança)
 - [x] Pra VM da coleta: conferir custo e região antes de ligar qualquer cobrança (2026-12-21: projeto `peabiru-coleta` com conta de cobrança e orçamento de R$ 2; `peabiru-sampa` segue sem cobrança)
 - [x] Criar a conta no Grafana Cloud (plano grátis) (2026-12-21)
-- [ ] Criar a conta no Cloudflare Pages e decidir o domínio
+- [ ] Criar a conta no Cloudflare Pages (domínio decidido em 2026-12-22: o grátis, `*.pages.dev`)
 
 ## Decisões
 
@@ -67,6 +67,7 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [ ] Conferir na coleta de 24 h os limites de quarentena propostos no `SPEC-silver` (ADR 0013)
 - [ ] Medir de novo na coleta de 24 h, antes de confiar nos indicadores, os casos que abrem viagens falsas. Na amostra de 2 h: 593 recuos que voltam logo (como o veículo `16993`), 208 veículos contra o sentido informado, com 2.802 viagens, e 2 veículos que alternam entre duas linhas, dos quais só o `3117` abre viagens falsas. O `32244`, que faz ida e volta informando só um sentido, escapa da conta dos 208. Consultas em `evidencias/silver-2026-12-19.md`. Decidido em 2026-12-19 não criar regra antes disso
 - [x] Sentido errado na API: a silver corrige trechos com avanço de 1,5 km no outro traçado (2026-12-20, ADR 0018). Rever o mínimo na coleta de 24 h
+- [ ] Leituras que chegam horas depois do próprio `ta`: na amostra, 181 leituras de 31 ônibus com `ta` entre 9h e 13h chegaram a partir das 13:14, como rastreador despejando posições guardadas (`spec/SPEC-replay-web.md`). O replay corta; medir na coleta de 24 h antes de decidir se a silver trata
 - [ ] Posição congelada: o ônibus fica parado 20 min ou mais e reaparece quilômetros adiante (174 saltos na amostra, 121 compatíveis com ter rodado). Medir na coleta de 24 h antes de criar regra
 - [x] Rever se o sentido errado na API pode esperar a coleta de 24 h (2026-12-20: não espera, entra antes do G9). Na `3459-10`, pôr os ônibus no sentido certo leva a velocidade do sentido 1 de 5,6 pra 12,7 km/h e a espera do sentido 0 de 18,1 pra 8,9 min (`evidencias/gold-espera-2026-12-20.md`)
 - [x] Espera de 22,6 min na `3459-10` sentido 1: serviço ralo de verdade na janela, com 15 de 41 ônibus parados no terminal (2026-12-20, `evidencias/sentido-errado-2026-12-20.md`). Conferir de novo nas 24 h
@@ -86,7 +87,8 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [x] Spec do `gold` (2026-12-20)
 - [x] Plano e tarefas do `gold` (2026-12-20)
 - [ ] Spec da `orquestracao`
-- [ ] Spec do `replay-web` (com as referências visuais em `referencias/`). Decidido em 2026-12-17: o foco continua nos ônibus, e as linhas de metrô e trem entram desenhadas como referência de orientação no mapa
+- [x] Spec do `replay-web` (2026-12-22, `spec/SPEC-replay-web.md`, protótipo local em `referencias/prototipo/`). Decidido em 2026-12-17: o foco continua nos ônibus, e as linhas de metrô e trem entram desenhadas como referência de orientação no mapa
+- [ ] Plano e tarefas do `replay-web`. Primeira tarefa: `export-replay`, medindo o tamanho da trilha pelo traçado
 - [ ] Spec do `registro`
 
 ## Textos e fechamento
