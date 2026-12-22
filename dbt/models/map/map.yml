@@ -7,12 +7,25 @@ models:
       When it loads a shape, BigQuery may add a vertex where the line crosses
       itself, drop some where it goes back over itself, or store it as a
       MULTILINESTRING (docs/evidencias/gold-carga-2026-12-20.md). Measure with
-      `length_m`, never with the geography.
+      `length_m`, never with the geography, and draw or cut the exact shape
+      with the `shape_` arrays.
     data_tests:
       - unique:
           name: route_directions_one_per_route_direction
           arguments:
             column_name: "format('%T', (route_id, direction_id))"
+      - accepted_values:
+          name: route_directions_shape_arrays_are_aligned
+          arguments:
+            column_name: >-
+              array_length(shape_distances_m) > 1
+              and array_length(shape_lons) = array_length(shape_distances_m)
+              and array_length(shape_lats) = array_length(shape_distances_m)
+              and shape_distances_m[offset(0)] = 0
+              and shape_distances_m[ordinal(array_length(shape_distances_m))]
+              = length_m
+            values: [true]
+            quote: false
     columns:
       - name: route_id
         description: Route, such as 6450-10.
@@ -26,6 +39,21 @@ models:
       - name: is_split
         description: Whether the route was cut in two halves (ADR 0017).
         data_tests: [not_null]
+      - name: headsign
+        description: >
+          Destination shown on the bus, from the GTFS. Null in the return half of
+          a split route, because the GTFS gives only the one of the round trip.
+      - name: shape_lons
+        description: >
+          Longitude of each vertex of the shape, WGS 84, in order, exactly as in
+          the silver.
+      - name: shape_lats
+        description: Latitude of each vertex, aligned with `shape_lons`.
+      - name: shape_distances_m
+        description: >
+          Distance along the route of each vertex, in metres, aligned with
+          `shape_lons`. From 0 to `length_m`, on the same scale as the distance
+          along the route of the readings.
       - name: geography
         description: The shape, in WGS 84.
         data_tests:

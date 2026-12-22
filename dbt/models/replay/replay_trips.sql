@@ -4,6 +4,7 @@ with readings as (
         captured_at,
         lon,
         lat,
+        distance_along_m,
         -- The first reading of a trip has none before it, and the last none
         -- after it, so both always stay.
         ifnull(
@@ -30,10 +31,13 @@ select
     trips.direction_id,
     trips.started_at,
     trips.ended_at,
-    -- The same rows in the same order, so the three arrays line up.
+    -- The same rows in the same order, so the four arrays line up.
     array_agg(kept.captured_at order by kept.captured_at) as instants,
     array_agg(kept.lon order by kept.captured_at) as lons,
-    array_agg(kept.lat order by kept.captured_at) as lats
+    array_agg(kept.lat order by kept.captured_at) as lats,
+    array_agg(
+        kept.distance_along_m order by kept.captured_at
+    ) as distances_m
 from kept
 inner join {{ source("silver", "src_trips") }} as trips using (trip_key)
 group by

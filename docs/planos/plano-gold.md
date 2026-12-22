@@ -28,10 +28,12 @@ Um dataset por coleta, `peabiru_<run_id>`, com `_` no lugar de `-`. Mudar uma co
 | `src_readings` | `trip_key`, `captured_at`, `distance_along_m`, `corridor_id`, `lon`, `lat` (só leituras com viagem) |
 | `src_trips` | `trip_key`, `vehicle_id`, `route_id`, `direction_id`, `started_at`, `ended_at`, `is_complete`, `start_reason` |
 | `src_stops` | `route_id`, `direction_id`, `stop_sequence`, `stop_id`, `stop_name`, `distance_along_m`, `geography` |
-| `src_route_directions` | `route_id`, `direction_id`, `length_m`, `is_split`, `geography` |
+| `src_route_directions` | `route_id`, `direction_id`, `length_m`, `is_split`, `headsign`, `shape_lons`, `shape_lats`, `shape_distances_m`, `geography` |
 | `src_scheduled_headways` | `route_id`, `direction_id`, `hour`, `headway_secs` |
 | `src_corridors` | `corridor_id`, `name` |
 | `src_predictions` | `vehicle_id`, `route_id`, `direction_id`, `stop_id`, `queried_at`, `arrival_at` |
+
+Em `src_route_directions`, `shape_lons`, `shape_lats` e `shape_distances_m` são arrays de `FLOAT64` (modo `REPEATED`), do mesmo tamanho e na ordem dos vértices da silver. A distância é medida no CRS da silver, em metros, na mesma escala da `distance_along_m` das leituras: começa em 0 e termina em `length_m`, também em cada metade de linha cortada. O `headsign` vem de `route_directions.parquet`, da referência, e fica nulo onde o GTFS não tem aquele sentido. Colunas acrescentadas em 2026-12-22 pro `replay-web`.
 
 ## Decisões deste plano
 

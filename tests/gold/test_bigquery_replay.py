@@ -20,7 +20,14 @@ def readings(sample_dir, sample_run) -> pd.DataFrame:
     routes = list(sample_run.route_directions["route_id"].unique())
     rows = pd.read_parquet(
         sample_dir / build.READINGS_FILE,
-        columns=["trip_id", "route_id", "captured_at", "lon", "lat"],
+        columns=[
+            "trip_id",
+            "route_id",
+            "captured_at",
+            "lon",
+            "lat",
+            "distance_along_m",
+        ],
         filters=[("route_id", "in", routes)],
     )
     rows = rows[rows["trip_id"].notna()]
@@ -52,13 +59,17 @@ def trip_keys(sample_dir) -> pd.Series:
 @pytest.fixture(scope="module")
 def replay(client, dataset, trip_keys) -> dict[str, dict[str, np.ndarray]]:
     """Each trajectory of dbt, by ``trip_id``."""
-    query = f"SELECT trip_key, instants, lons, lats FROM {dataset}.replay_trips"
+    query = f"""
+        SELECT trip_key, instants, lons, lats, distances_m
+        FROM {dataset}.replay_trips
+    """
     trip_ids = pd.Series(trip_keys.index, index=trip_keys.to_numpy())
     return {
         trip_ids[row.trip_key]: {
             "instants": _naive_us(pd.Series(list(row.instants))),
             "lons": np.array(row.lons),
             "lats": np.array(row.lats),
+            "distances_m": np.array(row.distances_m),
         }
         for row in client.query_and_wait(query)
     }
@@ -84,6 +95,9 @@ def test_same_readings_kept(replay, kept):
         )
         np.testing.assert_array_equal(trajectory["lons"], rows["lon"])
         np.testing.assert_array_equal(trajectory["lats"], rows["lat"])
+        np.testing.assert_array_equal(
+            trajectory["distances_m"], rows["distance_along_m"]
+        )
 
 
 def test_some_readings_left_out(readings, kept):

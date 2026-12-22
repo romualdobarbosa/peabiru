@@ -28,7 +28,7 @@ O BigQuery só entra quando precisar dele. As regras são conferidas antes em Du
 ## Entradas
 
 - `data/silver/<run_id>/`: `readings`, `trips`, `stops`, `route_directions`, `split_points` e `predictions`. Uma pasta `.rejected` é recusada.
-- `data/reference/`: `scheduled_headways` e `corridors` (pro nome do corredor).
+- `data/reference/`: `scheduled_headways`, `corridors` (pro nome do corredor) e `route_directions` (pro destino, `headsign`).
 
 ## O que faz
 
@@ -50,7 +50,7 @@ O BigQuery só entra quando precisar dele. As regras são conferidas antes em Du
 8. **Previsão × chegada**: cada previsão com a primeira passagem do veículo naquele ponto depois da consulta. O erro é a chegada menos a previsão: positivo quer dizer que o ônibus atrasou. Os resultados saem por linha e por antecedência (até 5 min, 5 a 10, 10 a 20, 20 a 40 e mais de 40).
    - Ponto que a linha-sentido visita duas vezes fica de fora, porque não dá pra saber a qual visita a previsão se refere.
    - Previsão sem passagem é contada, com o motivo: ponto não encontrado na linha (`stop_id` nulo), ponto visitado duas vezes, depois do fim da coleta ou veículo que não passou.
-9. **Replay**: `replay_trips`, uma linha por viagem, com os instantes e as posições, sem as leituras repetidas no mesmo lugar. Dividir em arquivos por hora e reduzir a resolução fica no `replay-web`.
+9. **Replay**: `replay_trips`, uma linha por viagem, com os instantes, as posições e as distâncias na rota, sem as leituras repetidas no mesmo lugar. Dividir em arquivos por hora e reduzir a resolução fica no `replay-web`.
 10. **Exportação** (`peabiru export-gold`): grava as tabelas finais em Parquet, em `data/gold/<run_id>/`. O resultado não depende das tabelas que somem em 60 dias.
 
 ## Tabelas
@@ -64,8 +64,13 @@ O BigQuery só entra quando precisar dele. As regras são conferidas antes em Du
 | `route_wait_hourly` | linha-sentido e hora, com espera média, planejada e os apoios |
 | `prediction_errors` | previsão, com a passagem ou o motivo de não ter |
 | `prediction_accuracy` | linha e faixa de antecedência |
-| `replay_trips` | viagem |
-| `route_directions` e `stops` | linha-sentido e ponto, com `GEOGRAPHY` |
+| `replay_trips` | viagem, com quatro arrays alinhados: `instants`, `lons`, `lats` e `distances_m` |
+| `route_directions` | linha-sentido, com o destino (`headsign`), o traçado em `GEOGRAPHY` e o traçado exato em arrays |
+| `stops` | ponto da linha-sentido, com `GEOGRAPHY` |
+
+O BigQuery altera alguns traçados ao carregar a `GEOGRAPHY` (`docs/evidencias/gold-carga-2026-12-20.md`). Por isso `route_directions` leva também os vértices da silver em três arrays alinhados: `shape_lons` e `shape_lats`, em WGS 84, e `shape_distances_m`, a distância na rota de cada vértice, em metros, de 0 a `length_m`. Ela está na mesma escala do `distances_m` do `replay_trips`, então dá pra achar os vértices entre duas leituras. Quem precisa do traçado exato usa os arrays, não a `GEOGRAPHY`.
+
+O `headsign` é nulo na volta (sentido 1) das linhas cortadas, porque o GTFS só traz o destino da volta completa. São 204 linhas-sentido na amostra. O gold não copia o destino da ida nem inventa outro. O que o site mostra nelas ainda vai ser decidido.
 
 Nas tabelas por hora, a chave é a data e a hora locais (`local_date` e `hour`, de 0 a 23). Sem a data, uma coleta que começa às 10:20 e termina às 10:20 do dia seguinte misturaria as 10h dos dois dias. O intervalo planejado não tem data e casa só pela hora.
 

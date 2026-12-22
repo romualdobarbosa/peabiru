@@ -8,13 +8,13 @@ Tudo é desenvolvido com a amostra `amostra-2026-12-18`. Nenhuma tarefa consulta
 
 ## Fase 1: dados
 
-### - [ ] W1: O que o site precisa no gold (M)
+### - [x] W1: O que o site precisa no gold (M)
 
-- [ ] `replay_trips` ganha `distances_m`, alinhado com `instants`, e o teste de alinhamento cobre os quatro arrays.
-- [ ] `route_directions` ganha `headsign` e o traçado exato da silver como arrays de números (`shape_lons`, `shape_lats`, `shape_distances_m`), em WGS 84. Um vértice conhecido cai no lugar certo, inclusive nos cinco traçados que o BigQuery altera.
-- [ ] Contrato da carga atualizado no `plano-gold.md`, com teste no `peabiru load`.
-- [ ] A amostra foi recarregada e o `export-gold` rodado de novo. O consumo dos 10 GiB está anotado.
-- [ ] `SPEC-gold` atualizado com as colunas novas.
+- [x] `replay_trips` ganha `distances_m`, alinhado com `instants`, e o teste de alinhamento cobre os quatro arrays.
+- [x] `route_directions` ganha `headsign` e o traçado exato da silver como arrays de números (`shape_lons`, `shape_lats`, `shape_distances_m`), em WGS 84. Um vértice conhecido cai no lugar certo, inclusive nos cinco traçados que o BigQuery altera.
+- [x] Contrato da carga atualizado no `plano-gold.md`, com teste no `peabiru load`.
+- [x] A amostra foi recarregada e o `export-gold` rodado de novo. O consumo dos 10 GiB está anotado.
+- [x] `SPEC-gold` atualizado com as colunas novas.
 
 Arquivos: `src/peabiru/gold/load.py`, `tests/gold/test_load.py`, `dbt/models/replay/`, `dbt/models/map/`, `dbt/models/sources.yml`, `docs/spec/SPEC-gold.md`, `docs/planos/plano-gold.md`, `docs/evidencias/gold-2026-12-20.md` (consumo). Depende de: nada.
 

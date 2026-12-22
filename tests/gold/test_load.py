@@ -13,6 +13,7 @@ import uuid
 import geopandas as gpd
 from google.auth import exceptions as auth_exceptions
 from google.cloud import bigquery
+import numpy as np
 import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -31,8 +32,9 @@ GTFS_DATE = "2026-12-18"
 START = pd.Timestamp("2026-12-18T16:00:00Z")
 END = pd.Timestamp("2026-12-18T16:10:00Z")
 
-# Longitude and latitude of the stops.
+# Longitude and latitude of the stops and of the vertices of the shapes.
 PRACA = (-46.6333, -23.5505)
+LAPA = (-46.7017, -23.5229)
 TERMINAL = (-46.787131, -23.431924)
 
 DATA = pathlib.Path(__file__).parents[2] / "data"
@@ -122,14 +124,15 @@ def make_silver(root: pathlib.Path, run_id: str = RUN_ID) -> pathlib.Path:
     ]
     _write(out / "readings.parquet", readings, build.READINGS_SCHEMA)
     directions = [("A", 0), ("A", 1), ("B", 0), ("split", 0), ("split", 1)]
+    line = _line(PRACA, LAPA, TERMINAL)
     _write(
         out / "route_directions.parquet",
         [
             {
                 "route_id": route_id,
                 "direction_id": direction_id,
-                "length_m": 100.0,
-                "geometry": _line(PRACA, TERMINAL),
+                "length_m": shapely.from_wkb(line).length,
+                "geometry": line,
             }
             for route_id, direction_id in directions
         ],
@@ -187,7 +190,7 @@ def make_silver(root: pathlib.Path, run_id: str = RUN_ID) -> pathlib.Path:
 
 
 def make_reference(root: pathlib.Path) -> pathlib.Path:
-    """Writes the two layers that the load reads."""
+    """Writes the three layers that the load reads."""
     root.mkdir(parents=True)
     # The GTFS has only one direction of "split", and it can be any of them.
     bands = [("A", 0), ("A", 1), ("B", 0), ("split", 1), ("metro", 0)]
@@ -226,7 +229,22 @@ def make_reference(root: pathlib.Path) -> pathlib.Path:
         geometry=[shapely.LineString([(0, 0), (1, 1)])] * len(corridors),
         crs="EPSG:31983",
     ).to_parquet(root / "corridors.parquet")
-    names = ("scheduled_headways.parquet", "corridors.parquet")
+    # The return half of "split" has no headsign of its own.
+    headsigns = [
+        ("A", 0, "Terminal"),
+        ("A", 1, "Praça"),
+        ("B", 0, "Lapa"),
+        ("split", 0, "Centro"),
+        ("metro", 0, "Luz"),
+    ]
+    pd.DataFrame(
+        headsigns, columns=["route_id", "direction_id", "headsign"]
+    ).to_parquet(root / "route_directions.parquet")
+    names = (
+        "scheduled_headways.parquet",
+        "corridors.parquet",
+        "route_directions.parquet",
+    )
     files = {name: {"file": name, "date": GTFS_DATE} for name in names}
     (root / "manifest.json").write_text(json.dumps({"files": files}))
     return root
@@ -300,6 +318,10 @@ def test_tables_have_the_columns_of_the_contract(prepare):
             "direction_id",
             "length_m",
             "is_split",
+            "headsign",
+            "shape_lons",
+            "shape_lats",
+            "shape_distances_m",
             "geography",
         ],
         "src_scheduled_headways": [
@@ -365,6 +387,46 @@ def test_geographies_are_longitude_and_latitude(prepare):
         tables["src_route_directions"]["geography"][0].as_py()
     )
     assert line.coords[0] == pytest.approx(PRACA, abs=1e-6)
+
+
+def test_shape_arrays_have_the_vertices_of_the_silver_in_order(prepare):
+    _, tables = prepare()
+
+    row = tables["src_route_directions"].to_pylist()[0]
+    vertices = list(zip(row["shape_lons"], row["shape_lats"], strict=True))
+    assert vertices == [
+        pytest.approx(place, abs=1e-6) for place in (PRACA, LAPA, TERMINAL)
+    ]
+    assert vertices == list(shapely.from_wkb(row["geography"]).coords)
+
+
+def test_shape_distances_are_metres_of_the_silver(prepare):
+    _, tables = prepare()
+
+    row = tables["src_route_directions"].to_pylist()[0]
+    start, middle, end = row["shape_distances_m"]
+    assert start == 0
+    # Measured in the metric CRS of the silver, where distance_along_m is too.
+    assert middle == pytest.approx(
+        shapely.Point(_TO_UTM(*PRACA)).distance(shapely.Point(_TO_UTM(*LAPA)))
+    )
+    assert end == row["length_m"]
+
+
+def test_headsign_is_null_where_the_gtfs_has_none(prepare):
+    _, tables = prepare()
+
+    directions = tables["src_route_directions"].to_pylist()
+    assert {
+        (row["route_id"], row["direction_id"]): row["headsign"]
+        for row in directions
+    } == {
+        ("A", 0): "Terminal",
+        ("A", 1): "Praça",
+        ("B", 0): "Lapa",
+        ("split", 0): "Centro",
+        ("split", 1): None,
+    }
 
 
 def test_both_halves_of_a_split_route_have_the_schedule(prepare):
@@ -441,8 +503,11 @@ def test_estimate_follows_the_sizes_of_bigquery(prepare):
     assert sizes["src_readings"] == 2 * 5 * 8
     # Three integers or floats, "A", "301790", "Praça" and a point.
     assert sizes["src_stops"] == 3 * 8 + 3 + 8 + (2 + 6) + (16 + 24)
-    # Two numbers, "A", a boolean and a line of two vertices, twice.
-    assert sizes["src_route_directions"] == 2 * (2 * 8 + 3 + 1 + 16 + 2 * 24)
+    # Two numbers, "A", a boolean, a line of three vertices and three arrays
+    # of three numbers, twice. Then "Terminal" and "Praça".
+    assert sizes["src_route_directions"] == (
+        2 * (2 * 8 + 3 + 1 + (16 + 3 * 24) + 3 * 3 * 8) + (2 + 8) + (2 + 6)
+    )
     assert prepared.estimated_bytes == sum(sizes.values())
 
 
@@ -575,15 +640,38 @@ def test_above_the_limit_shows_the_estimate_and_stops(
     assert "above LOAD_MAX_GB (1e-06); nothing was sent" in result.output
 
 
+@pytest.mark.parametrize(
+    ("layer", "command"),
+    [
+        ("corridors.parquet", "geosampa"),
+        ("scheduled_headways.parquet", "gtfs"),
+        ("route_directions.parquet", "gtfs"),
+    ],
+)
 def test_a_missing_layer_stops_before_sending(
-    no_cloud, silver_dir, reference_dir
+    no_cloud, silver_dir, reference_dir, layer, command
 ):
-    (reference_dir / "corridors.parquet").unlink()
+    (reference_dir / layer).unlink()
 
     result = _run(silver_dir, "--reference-dir", reference_dir)
 
     assert result.exit_code == 1
-    assert "run `peabiru reference geosampa`" in result.output
+    assert f"no {layer}; run `peabiru reference {command}`" in result.output
+
+
+def test_headsigns_of_another_gtfs_stop_before_sending(
+    no_cloud, silver_dir, reference_dir
+):
+    path = reference_dir / "manifest.json"
+    known = json.loads(path.read_text())
+    known["files"]["route_directions.parquet"]["date"] = "2026-12-19"
+    path.write_text(json.dumps(known))
+
+    result = _run(silver_dir, "--reference-dir", reference_dir)
+
+    assert result.exit_code == 1
+    assert "route_directions.parquet" in result.output
+    assert "of 2026-12-19" in result.output
 
 
 def test_settings_errors_do_not_show_the_env_file(
@@ -660,6 +748,35 @@ def test_sample_keys_and_schedule(tmp_path):
         zip(halves["route_id"], halves["direction_id"], strict=True)
     )
 
+    # The arrays of every shape, the ones BigQuery changes included, against
+    # the silver, vertex by vertex.
+    shapes = gpd.read_parquet(SAMPLE / "route_directions.parquet")
+    assert list(directions["route_id"]) == list(shapes["route_id"])
+    in_degrees = shapes.geometry.to_crs("EPSG:4326")
+    for row, line, line_m in zip(
+        directions.itertuples(), in_degrees, shapes.geometry, strict=True
+    ):
+        vertices = np.column_stack([row.shape_lons, row.shape_lats])
+        np.testing.assert_array_equal(vertices, shapely.get_coordinates(line))
+        distances = row.shape_distances_m
+        assert len(distances) == len(vertices)
+        assert distances[0] == 0
+        assert distances[-1] == row.length_m
+        assert (np.diff(distances) > 0).all()
+        # Where the silver puts each vertex along the shape. A shape that goes
+        # over the same place twice has two answers, so compare the places.
+        on_line = shapely.line_interpolate_point(line_m, distances)
+        away = shapely.distance(
+            on_line, shapely.points(shapely.get_coordinates(line_m))
+        )
+        assert away.max() < 1e-6
+
+    # Only return halves of split routes lack a headsign.
+    no_headsign = directions[directions["headsign"].isna()]
+    assert len(no_headsign) == 204
+    assert no_headsign["is_split"].all()
+    assert (no_headsign["direction_id"] == 1).all()
+
     # Terminal Jardim Britânia, as in stops.txt of the GTFS.
     stops = tables["all"]["src_stops"].to_pandas()
     wkb = stops.loc[stops["stop_id"] == "301790", "geography"].iloc[0]
@@ -693,13 +810,27 @@ def test_loading_again_replaces_the_tables(tmp_path, reference_dir):
             ]
             for name, types in load.SCHEMAS.items():
                 stored = client.get_table(f"{dataset}.{name}").schema
-                assert {f.name: f.field_type for f in stored} == types
+                assert {
+                    f.name: f"{f.mode} {f.field_type}".removeprefix("NULLABLE ")
+                    for f in stored
+                } == types
             query = f"""
                 SELECT ST_X(geography) AS lon, ST_Y(geography) AS lat
                 FROM {dataset}.src_stops WHERE route_id = 'A'
             """
             (stop,) = client.query_and_wait(query)
             assert (stop.lon, stop.lat) == pytest.approx(TERMINAL, abs=1e-6)
+
+            query = f"""
+                SELECT shape_lons, shape_lats, shape_distances_m, length_m
+                FROM {dataset}.src_route_directions
+                WHERE route_id = 'A' AND direction_id = 0
+            """
+            (shape,) = client.query_and_wait(query)
+            assert (shape.shape_lons[1], shape.shape_lats[1]) == pytest.approx(
+                LAPA, abs=1e-6
+            )
+            assert shape.shape_distances_m[-1] == shape.length_m
 
             # Fewer rows, and a table left with none.
             rows = {table.name: table.rows for table in run("less", ["B"])[1]}

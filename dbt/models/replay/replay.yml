@@ -3,15 +3,16 @@ version: 2
 models:
   - name: replay_trips
     description: >
-      One row per trip, with the trajectory that the replay animates: three
-      arrays of the same length, aligned by position, with the instants and the
-      positions of the readings in time order. A reading at the same position as
-      the one before it and the one after it, in the same trip, is left out: it
-      adds nothing to a line drawn between its neighbours. The first and the
-      last reading of each stand stay, so the bus waits where it stood instead
-      of creeping from one stand to the next. "Same position" is exact equality
-      of longitude and latitude. Splitting into hourly files and lowering the
-      resolution belong to replay-web (ADR 0015).
+      One row per trip, with the trajectory that the replay animates: four
+      arrays of the same length, aligned by position, with the instants, the
+      positions and the distances along the route of the readings in time
+      order. A reading at the same position as the one before it and the one
+      after it, in the same trip, is left out: it adds nothing to a line drawn
+      between its neighbours. The first and the last reading of each stand
+      stay, so the bus waits where it stood instead of creeping from one stand
+      to the next. "Same position" is exact equality of longitude and latitude.
+      Splitting into hourly files and lowering the resolution belong to
+      replay-web (ADR 0015).
     data_tests:
       - accepted_values:
           name: replay_trips_arrays_are_aligned
@@ -20,6 +21,7 @@ models:
               array_length(instants) > 0
               and array_length(lons) = array_length(instants)
               and array_length(lats) = array_length(instants)
+              and array_length(distances_m) = array_length(instants)
               and instants[offset(0)] = started_at
               and instants[ordinal(array_length(instants))] = ended_at
             values: [true]
@@ -56,6 +58,12 @@ models:
         description: Longitude of each position, WGS 84, aligned with `instants`.
       - name: lats
         description: Latitude of each position, WGS 84, aligned with `instants`.
+      - name: distances_m
+        description: >
+          Distance along the route of each position, in metres, measured in the
+          silver, aligned with `instants`. Same scale as `shape_distances_m` of
+          `route_directions`. It can go back, and where the shape passes
+          twice by the same place it can change without the position changing.
 
 unit_tests:
   - name: bus_standing_keeps_the_first_and_the_last_reading
@@ -69,12 +77,12 @@ unit_tests:
           - {trip_key: 1, vehicle_id: v1, route_id: A, direction_id: 0, started_at: "2026-12-18 16:00:00+00", ended_at: "2026-12-18 16:01:15+00"}
       - input: source('silver', 'src_readings')
         rows:
-          - {trip_key: 1, captured_at: "2026-12-18 16:00:00+00", lon: 1.0, lat: 1.0}
-          - {trip_key: 1, captured_at: "2026-12-18 16:00:15+00", lon: 2.0, lat: 2.0}
-          - {trip_key: 1, captured_at: "2026-12-18 16:00:30+00", lon: 2.0, lat: 2.0}
-          - {trip_key: 1, captured_at: "2026-12-18 16:00:45+00", lon: 2.0, lat: 2.0}
-          - {trip_key: 1, captured_at: "2026-12-18 16:01:00+00", lon: 2.0, lat: 2.0}
-          - {trip_key: 1, captured_at: "2026-12-18 16:01:15+00", lon: 3.0, lat: 3.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:00+00", lon: 1.0, lat: 1.0, distance_along_m: 100.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:15+00", lon: 2.0, lat: 2.0, distance_along_m: 200.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:30+00", lon: 2.0, lat: 2.0, distance_along_m: 200.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:45+00", lon: 2.0, lat: 2.0, distance_along_m: 200.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:01:00+00", lon: 2.0, lat: 2.0, distance_along_m: 200.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:01:15+00", lon: 3.0, lat: 3.0, distance_along_m: 300.0}
     expect:
       rows:
         - trip_key: 1
@@ -86,6 +94,7 @@ unit_tests:
           instants: ["2026-12-18 16:00:00+00", "2026-12-18 16:00:15+00", "2026-12-18 16:01:00+00", "2026-12-18 16:01:15+00"]
           lons: [1.0, 2.0, 2.0, 3.0]
           lats: [1.0, 2.0, 2.0, 3.0]
+          distances_m: [100.0, 200.0, 200.0, 300.0]
 
   - name: two_stands_in_the_same_trip
     description: >
@@ -98,21 +107,22 @@ unit_tests:
           - {trip_key: 1, vehicle_id: v1, route_id: A, direction_id: 0, started_at: "2026-12-18 16:00:00+00", ended_at: "2026-12-18 16:02:00+00"}
       - input: source('silver', 'src_readings')
         rows:
-          - {trip_key: 1, captured_at: "2026-12-18 16:01:30+00", lon: 4.0, lat: 4.0}
-          - {trip_key: 1, captured_at: "2026-12-18 16:00:00+00", lon: 1.0, lat: 1.0}
-          - {trip_key: 1, captured_at: "2026-12-18 16:00:15+00", lon: 2.0, lat: 2.0}
-          - {trip_key: 1, captured_at: "2026-12-18 16:00:30+00", lon: 2.0, lat: 2.0}
-          - {trip_key: 1, captured_at: "2026-12-18 16:00:45+00", lon: 2.0, lat: 2.0}
-          - {trip_key: 1, captured_at: "2026-12-18 16:01:00+00", lon: 3.0, lat: 3.0}
-          - {trip_key: 1, captured_at: "2026-12-18 16:01:15+00", lon: 4.0, lat: 4.0}
-          - {trip_key: 1, captured_at: "2026-12-18 16:01:45+00", lon: 4.0, lat: 4.0}
-          - {trip_key: 1, captured_at: "2026-12-18 16:02:00+00", lon: 5.0, lat: 5.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:01:30+00", lon: 4.0, lat: 4.0, distance_along_m: 400.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:00+00", lon: 1.0, lat: 1.0, distance_along_m: 100.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:15+00", lon: 2.0, lat: 2.0, distance_along_m: 200.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:30+00", lon: 2.0, lat: 2.0, distance_along_m: 200.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:45+00", lon: 2.0, lat: 2.0, distance_along_m: 200.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:01:00+00", lon: 3.0, lat: 3.0, distance_along_m: 300.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:01:15+00", lon: 4.0, lat: 4.0, distance_along_m: 400.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:01:45+00", lon: 4.0, lat: 4.0, distance_along_m: 400.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:02:00+00", lon: 5.0, lat: 5.0, distance_along_m: 500.0}
     expect:
       rows:
         - trip_key: 1
           instants: ["2026-12-18 16:00:00+00", "2026-12-18 16:00:15+00", "2026-12-18 16:00:45+00", "2026-12-18 16:01:00+00", "2026-12-18 16:01:15+00", "2026-12-18 16:01:45+00", "2026-12-18 16:02:00+00"]
           lons: [1.0, 2.0, 2.0, 3.0, 4.0, 4.0, 5.0]
           lats: [1.0, 2.0, 2.0, 3.0, 4.0, 4.0, 5.0]
+          distances_m: [100.0, 200.0, 200.0, 300.0, 400.0, 400.0, 500.0]
 
   - name: stands_at_the_start_and_at_the_end_of_the_trip
     description: >
@@ -125,25 +135,26 @@ unit_tests:
           - {trip_key: 1, vehicle_id: v1, route_id: A, direction_id: 0, started_at: "2026-12-18 16:00:00+00", ended_at: "2026-12-18 16:01:30+00"}
       - input: source('silver', 'src_readings')
         rows:
-          - {trip_key: 1, captured_at: "2026-12-18 16:00:00+00", lon: 1.0, lat: 1.0}
-          - {trip_key: 1, captured_at: "2026-12-18 16:00:15+00", lon: 1.0, lat: 1.0}
-          - {trip_key: 1, captured_at: "2026-12-18 16:00:30+00", lon: 1.0, lat: 1.0}
-          - {trip_key: 1, captured_at: "2026-12-18 16:00:45+00", lon: 2.0, lat: 2.0}
-          - {trip_key: 1, captured_at: "2026-12-18 16:01:00+00", lon: 3.0, lat: 3.0}
-          - {trip_key: 1, captured_at: "2026-12-18 16:01:15+00", lon: 3.0, lat: 3.0}
-          - {trip_key: 1, captured_at: "2026-12-18 16:01:30+00", lon: 3.0, lat: 3.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:00+00", lon: 1.0, lat: 1.0, distance_along_m: 100.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:15+00", lon: 1.0, lat: 1.0, distance_along_m: 100.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:30+00", lon: 1.0, lat: 1.0, distance_along_m: 100.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:45+00", lon: 2.0, lat: 2.0, distance_along_m: 200.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:01:00+00", lon: 3.0, lat: 3.0, distance_along_m: 300.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:01:15+00", lon: 3.0, lat: 3.0, distance_along_m: 300.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:01:30+00", lon: 3.0, lat: 3.0, distance_along_m: 300.0}
     expect:
       rows:
         - trip_key: 1
           instants: ["2026-12-18 16:00:00+00", "2026-12-18 16:00:30+00", "2026-12-18 16:00:45+00", "2026-12-18 16:01:00+00", "2026-12-18 16:01:30+00"]
           lons: [1.0, 1.0, 2.0, 3.0, 3.0]
           lats: [1.0, 1.0, 2.0, 3.0, 3.0]
+          distances_m: [100.0, 100.0, 200.0, 300.0, 300.0]
 
   - name: coming_back_to_the_same_place_is_not_a_repetition
     description: >
       The bus stands at (1, 1), leaves for (2, 2) and stands at (1, 1) again.
-      The two stands are apart, each with its own ends. A stand of two readings
-      keeps both.
+      The two stands are apart, each with its own ends and its own distance
+      along the route, which only grows. A stand of two readings keeps both.
     model: replay_trips
     given:
       - input: source('silver', 'src_trips')
@@ -151,19 +162,20 @@ unit_tests:
           - {trip_key: 1, vehicle_id: v1, route_id: A, direction_id: 0, started_at: "2026-12-18 16:00:00+00", ended_at: "2026-12-18 16:01:30+00"}
       - input: source('silver', 'src_readings')
         rows:
-          - {trip_key: 1, captured_at: "2026-12-18 16:00:00+00", lon: 1.0, lat: 1.0}
-          - {trip_key: 1, captured_at: "2026-12-18 16:00:15+00", lon: 1.0, lat: 1.0}
-          - {trip_key: 1, captured_at: "2026-12-18 16:00:30+00", lon: 1.0, lat: 1.0}
-          - {trip_key: 1, captured_at: "2026-12-18 16:00:45+00", lon: 2.0, lat: 2.0}
-          - {trip_key: 1, captured_at: "2026-12-18 16:01:00+00", lon: 1.0, lat: 1.0}
-          - {trip_key: 1, captured_at: "2026-12-18 16:01:15+00", lon: 1.0, lat: 1.0}
-          - {trip_key: 1, captured_at: "2026-12-18 16:01:30+00", lon: 2.0, lat: 2.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:00+00", lon: 1.0, lat: 1.0, distance_along_m: 100.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:15+00", lon: 1.0, lat: 1.0, distance_along_m: 100.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:30+00", lon: 1.0, lat: 1.0, distance_along_m: 100.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:45+00", lon: 2.0, lat: 2.0, distance_along_m: 200.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:01:00+00", lon: 1.0, lat: 1.0, distance_along_m: 300.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:01:15+00", lon: 1.0, lat: 1.0, distance_along_m: 300.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:01:30+00", lon: 2.0, lat: 2.0, distance_along_m: 400.0}
     expect:
       rows:
         - trip_key: 1
           instants: ["2026-12-18 16:00:00+00", "2026-12-18 16:00:30+00", "2026-12-18 16:00:45+00", "2026-12-18 16:01:00+00", "2026-12-18 16:01:15+00", "2026-12-18 16:01:30+00"]
           lons: [1.0, 1.0, 2.0, 1.0, 1.0, 2.0]
           lats: [1.0, 1.0, 2.0, 1.0, 1.0, 2.0]
+          distances_m: [100.0, 100.0, 200.0, 300.0, 300.0, 400.0]
 
   - name: trips_with_one_reading_or_no_repetition_stay_whole
     description: >
@@ -180,13 +192,13 @@ unit_tests:
           - {trip_key: 3, vehicle_id: v3, route_id: B, direction_id: 0, started_at: "2026-12-18 16:00:00+00", ended_at: "2026-12-18 16:00:30+00"}
       - input: source('silver', 'src_readings')
         rows:
-          - {trip_key: 1, captured_at: "2026-12-18 16:00:00+00", lon: 9.0, lat: 9.0}
-          - {trip_key: 2, captured_at: "2026-12-18 16:00:00+00", lon: 1.0, lat: 1.0}
-          - {trip_key: 2, captured_at: "2026-12-18 16:00:15+00", lon: 1.0, lat: 2.0}
-          - {trip_key: 2, captured_at: "2026-12-18 16:00:30+00", lon: 2.0, lat: 2.0}
-          - {trip_key: 3, captured_at: "2026-12-18 16:00:00+00", lon: 1.0, lat: 1.0}
-          - {trip_key: 3, captured_at: "2026-12-18 16:00:15+00", lon: 1.0, lat: 2.0}
-          - {trip_key: 3, captured_at: "2026-12-18 16:00:30+00", lon: 1.0, lat: 2.0}
+          - {trip_key: 1, captured_at: "2026-12-18 16:00:00+00", lon: 9.0, lat: 9.0, distance_along_m: 900.0}
+          - {trip_key: 2, captured_at: "2026-12-18 16:00:00+00", lon: 1.0, lat: 1.0, distance_along_m: 100.0}
+          - {trip_key: 2, captured_at: "2026-12-18 16:00:15+00", lon: 1.0, lat: 2.0, distance_along_m: 150.0}
+          - {trip_key: 2, captured_at: "2026-12-18 16:00:30+00", lon: 2.0, lat: 2.0, distance_along_m: 200.0}
+          - {trip_key: 3, captured_at: "2026-12-18 16:00:00+00", lon: 1.0, lat: 1.0, distance_along_m: 100.0}
+          - {trip_key: 3, captured_at: "2026-12-18 16:00:15+00", lon: 1.0, lat: 2.0, distance_along_m: 150.0}
+          - {trip_key: 3, captured_at: "2026-12-18 16:00:30+00", lon: 1.0, lat: 2.0, distance_along_m: 150.0}
     expect:
       rows:
         - trip_key: 1
@@ -196,6 +208,7 @@ unit_tests:
           instants: ["2026-12-18 16:00:00+00"]
           lons: [9.0]
           lats: [9.0]
+          distances_m: [900.0]
         - trip_key: 2
           vehicle_id: v2
           route_id: A
@@ -203,6 +216,7 @@ unit_tests:
           instants: ["2026-12-18 16:00:00+00", "2026-12-18 16:00:15+00", "2026-12-18 16:00:30+00"]
           lons: [1.0, 1.0, 2.0]
           lats: [1.0, 2.0, 2.0]
+          distances_m: [100.0, 150.0, 200.0]
         - trip_key: 3
           vehicle_id: v3
           route_id: B
@@ -210,3 +224,4 @@ unit_tests:
           instants: ["2026-12-18 16:00:00+00", "2026-12-18 16:00:15+00", "2026-12-18 16:00:30+00"]
           lons: [1.0, 1.0, 1.0]
           lats: [1.0, 2.0, 2.0]
+          distances_m: [100.0, 150.0, 150.0]

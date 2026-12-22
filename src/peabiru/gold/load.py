@@ -13,6 +13,14 @@ collection run has its own dataset, ``peabiru_<run_id>``.
 - ``trip_key`` stands for the 49 characters of ``trip_id``. It is the position,
   from 1, of the ``trip_id`` among all the ones of the collection run in
   order, whatever the routes loaded.
+- ``src_route_directions`` has each shape twice. ``geography`` is for spatial
+  functions, and BigQuery may change its vertices. ``shape_lons``,
+  ``shape_lats`` and ``shape_distances_m`` are arrays with the exact vertices
+  of the silver, in order. The distance is measured in the metric CRS of the
+  silver, on the same scale as ``distance_along_m``: it goes from 0 to
+  ``length_m``. The halves of a split route each start at 0.
+- ``headsign`` is the one the GTFS gives to the route direction. The return
+  half of a split route has none, and gets a null instead of a guess.
 - ``src_scheduled_headways`` has the hour of the day, from 0 to 23, instead of
   the time band. The GTFS describes the round trip of a split route as one
   direction, so both halves get its headways (ADR 0017).
@@ -27,7 +35,8 @@ job turns them into ``GEOGRAPHY``.
 
 Estimate. The logical size of each type in BigQuery: 8 bytes for numbers and
 timestamps, 1 for booleans, 2 plus the UTF-8 bytes for strings, 16 plus 24 per
-vertex for geographies, and nothing for nulls.
+vertex for geographies, the sum of the elements for arrays, and nothing for
+nulls.
 https://cloud.google.com/bigquery/docs/reference/standard-sql/data-types#data_type_sizes
 BigQuery adds or drops a few vertices where a line crosses or retraces itself,
 and may store it as a multi-line, so lines can differ from the estimate.
@@ -49,6 +58,7 @@ import geopandas as gpd
 from google.api_core import exceptions as api_exceptions
 from google.auth import exceptions as auth_exceptions
 from google.cloud import bigquery
+import numpy as np
 import pandas as pd
 import pyarrow as pa
 import pyarrow.compute as pc
@@ -56,6 +66,7 @@ import pyarrow.parquet as pq
 import shapely
 
 from peabiru.reference import geosampa
+from peabiru.reference import gtfs
 from peabiru.reference import headways
 from peabiru.reference import manifest
 from peabiru.silver import build
@@ -99,6 +110,10 @@ SCHEMAS = {
         "direction_id": "INTEGER",
         "length_m": "FLOAT",
         "is_split": "BOOLEAN",
+        "headsign": "STRING",
+        "shape_lons": "REPEATED FLOAT",
+        "shape_lats": "REPEATED FLOAT",
+        "shape_distances_m": "REPEATED FLOAT",
         "geography": "GEOGRAPHY",
     },
     "src_scheduled_headways": {
@@ -117,7 +132,10 @@ SCHEMAS = {
         "arrival_at": "TIMESTAMP",
     },
 }
-"""The columns of each table, with their BigQuery types."""
+"""The columns of each table, with their BigQuery types.
+
+``REPEATED FLOAT`` is an array of numbers.
+"""
 
 _ARROW_TYPES = {
     "INTEGER": pa.int64(),
@@ -126,8 +144,10 @@ _ARROW_TYPES = {
     "BOOLEAN": pa.bool_(),
     "STRING": pa.string(),
     "GEOGRAPHY": pa.binary(),
+    "REPEATED FLOAT": pa.list_(pa.float64()),
 }
 _FIXED_BYTES = {"INTEGER": 8, "FLOAT": 8, "TIMESTAMP": 8, "BOOLEAN": 1}
+_REPEATED = "REPEATED "
 _STRING_BYTES = 2
 _GEOGRAPHY_BYTES = 16
 _VERTEX_BYTES = 24
@@ -255,6 +275,7 @@ def prepare(
             route_directions = route_directions[
                 route_directions["route_id"].isin(routes)
             ]
+        route_directions = _with_headsign(route_directions, reference_dir)
         stops = gpd.read_parquet(silver_dir / build.STOPS_FILE)
         if routes is not None:
             stops = stops[stops["route_id"].isin(routes)]
@@ -262,7 +283,11 @@ def prepare(
             "src_readings": _readings(silver_dir, trip_ids, routes),
             "src_trips": [_with_trip_key(read(build.TRIPS_FILE), trip_ids)],
             "src_stops": [_with_geography(stops)],
-            "src_route_directions": [_with_geography(route_directions)],
+            "src_route_directions": [
+                _with_shape_arrays(
+                    _with_geography(route_directions), route_directions
+                )
+            ],
             "src_scheduled_headways": [
                 pa.Table.from_pandas(
                     schedule_by_hour(
@@ -492,10 +517,11 @@ def _check_silver(silver_dir: pathlib.Path) -> dict[str, Any]:
 
 
 def _check_reference(reference_dir: pathlib.Path, gtfs_date: str) -> None:
-    """Checks that the layers are there, with the schedule of the silver."""
+    """Checks that the layers are there, with the GTFS of the silver."""
     known = manifest.read(reference_dir / manifest.FILE_NAME)
     for command, name in (
         ("gtfs", headways.SCHEDULED_HEADWAYS_FILE),
+        ("gtfs", gtfs.ROUTE_DIRECTIONS_FILE),
         ("geosampa", geosampa.CORRIDORS_FILE),
     ):
         if name not in known or not (reference_dir / name).is_file():
@@ -503,12 +529,13 @@ def _check_reference(reference_dir: pathlib.Path, gtfs_date: str) -> None:
                 f"{reference_dir} has no {name}; "
                 f"run `peabiru reference {command}`"
             )
-    date = known[headways.SCHEDULED_HEADWAYS_FILE]["date"]
-    if date != gtfs_date:
-        raise LoadError(
-            f"the silver used the GTFS of {gtfs_date}, but the scheduled "
-            f"headways in {reference_dir} are of {date}"
-        )
+    for name in (headways.SCHEDULED_HEADWAYS_FILE, gtfs.ROUTE_DIRECTIONS_FILE):
+        date = known[name]["date"]
+        if date != gtfs_date:
+            raise LoadError(
+                f"the silver used the GTFS of {gtfs_date}, but "
+                f"{reference_dir / name} is of {date}"
+            )
 
 
 def _check_routes(
@@ -585,6 +612,54 @@ def _with_geography(frame: gpd.GeoDataFrame) -> pa.Table:
     return table.append_column("geography", pa.array(wkb, pa.binary()))
 
 
+def _with_headsign(
+    route_directions: gpd.GeoDataFrame, reference_dir: pathlib.Path
+) -> gpd.GeoDataFrame:
+    """Adds the headsign of the GTFS, null where the GTFS has none."""
+    keys = ["route_id", "direction_id"]
+    headsigns = pd.read_parquet(
+        reference_dir / gtfs.ROUTE_DIRECTIONS_FILE, columns=[*keys, "headsign"]
+    )
+    return route_directions.merge(headsigns, on=keys, how="left")
+
+
+def _with_shape_arrays(table: pa.Table, frame: gpd.GeoDataFrame) -> pa.Table:
+    """Adds the vertices of each shape and their distances along it.
+
+    Args:
+        table: The rows of ``frame``, in the same order.
+        frame: The route directions, with the lines in the CRS of the silver.
+
+    Returns:
+        The table with ``shape_lons``, ``shape_lats`` and
+        ``shape_distances_m``.
+    """
+    lines = frame.geometry.to_numpy()
+    degrees = shapely.get_coordinates(frame.geometry.to_crs(_WGS84).to_numpy())
+    ends = np.cumsum(shapely.get_num_coordinates(lines))
+    offsets = pa.array(np.concatenate([[0], ends]), pa.int32())
+    distances = [_distances_along(line) for line in lines]
+    for name, values in (
+        ("shape_lons", degrees[:, 0]),
+        ("shape_lats", degrees[:, 1]),
+        ("shape_distances_m", np.concatenate(distances)),
+    ):
+        arrays = pa.ListArray.from_arrays(offsets, pa.array(values))
+        table = table.append_column(name, arrays)
+    return table
+
+
+def _distances_along(line: shapely.LineString) -> np.ndarray:
+    """Returns the distance of each vertex from the start of the line."""
+    steps = np.diff(shapely.get_coordinates(line), axis=0)
+    ends = np.cumsum(np.hypot(steps[:, 0], steps[:, 1]))
+    # The sum of the segments may miss the length by a rounding error, and the
+    # silver limits the distance of the readings to the length.
+    ends = np.minimum(ends, line.length)
+    ends[-1] = line.length
+    return np.concatenate([[0.0], ends])
+
+
 def _write(
     name: str, pieces: Iterable[pa.Table], path: pathlib.Path
 ) -> PreparedTable:
@@ -609,6 +684,12 @@ def _write(
 
 def _logical_bytes(column: pa.ChunkedArray, kind: str) -> int:
     """Returns the size of a column in BigQuery (module docstring)."""
+    if kind.startswith(_REPEATED):
+        elements = pa.chunked_array(
+            [chunk.flatten() for chunk in column.chunks],
+            type=column.type.value_type,
+        )
+        return _logical_bytes(elements, kind.removeprefix(_REPEATED))
     present = len(column) - column.null_count
     if kind == "STRING":
         text = pc.sum(pc.binary_length(column)).as_py() or 0
@@ -624,13 +705,21 @@ def _send_table(
     client: bigquery.Client, dataset: str, table: PreparedTable
 ) -> LoadedTable:
     """Replaces one table and returns what BigQuery says about it."""
+    parquet_options = bigquery.ParquetOptions()
+    # Without it, an array of Parquet arrives as a record with a list inside.
+    parquet_options.enable_list_inference = True
     config = bigquery.LoadJobConfig(
         source_format=bigquery.SourceFormat.PARQUET,
         write_disposition=bigquery.WriteDisposition.WRITE_TRUNCATE,
         schema=[
-            bigquery.SchemaField(column, kind)
+            bigquery.SchemaField(
+                column,
+                kind.removeprefix(_REPEATED),
+                mode="REPEATED" if kind.startswith(_REPEATED) else "NULLABLE",
+            )
             for column, kind in SCHEMAS[table.name].items()
         ],
+        parquet_options=parquet_options,
     )
     table_id = f"{client.project}.{dataset}.{table.name}"
     with table.path.open("rb") as file:
