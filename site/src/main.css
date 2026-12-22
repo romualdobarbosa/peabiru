@@ -1,0 +1,50 @@
+/* Same file the map labels use (src/style/map-style.ts), so it is downloaded once. */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./fonts/inter-latin-wght-normal.woff2") format("woff2");
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #0b1220;
+}
+
+body {
+  color: #e6ebf2;
+  font: 13px/1.4 "Inter", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+#map {
+  position: fixed;
+  inset: 0;
+  font-family: inherit;
+}
+
+#map .maplibregl-ctrl-attrib {
+  background: rgba(11, 18, 32, 0.75);
+  color: #9fb0c6;
+  font: inherit;
+  font-size: 12px;
+}
+
+#map .maplibregl-ctrl-attrib a {
+  color: #b9c6da;
+}
+
+/* On phones the panel opens from the bottom, so the attribution moves to the top. */
+@media (max-width: 640px) {
+  #map .maplibregl-ctrl-bottom-right {
+    top: 0;
+    bottom: auto;
+  }
+}

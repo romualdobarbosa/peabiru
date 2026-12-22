@@ -33,3 +33,8 @@ infra/.terraform/
 *.tfstate
 *.tfstate.*
 infra/*.tfplan
+
+# Site (os dados do replay saem do export-replay)
+site/node_modules/
+site/dist/
+site/public/data/

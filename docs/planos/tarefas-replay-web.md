@@ -55,11 +55,11 @@ Arquivos: `src/peabiru/replay/indicators.py`, `src/peabiru/replay/reference.py`,
 
 ## Fase 2: site
 
-### - [ ] W5: Esqueleto do site (S)
+### - [x] W5: Esqueleto do site (S)
 
-- [ ] Vite + TypeScript com as versões e os `overrides` do spec, `site/.nvmrc`, `package-lock.json` versionado.
-- [ ] Mapa em tela cheia com o estilo da proposta A, nomes em `name:pt`, Inter, e a atribuição visível. Worker do MapLibre por `setWorkerUrl`.
-- [ ] `npm audit` zerado e build de produção sem erro.
+- [x] Vite + TypeScript com as versões e os `overrides` do spec, `site/.nvmrc`, `package-lock.json` versionado.
+- [x] Mapa em tela cheia com o estilo da proposta A, nomes em `name:pt`, Inter, e a atribuição visível. Worker do MapLibre por `setWorkerUrl`.
+- [x] `npm audit` zerado e build de produção sem erro.
 
 Arquivos: `site/` (menos `src/replay/` e `src/panel/`), `.gitignore`. Depende de: nada.
 
