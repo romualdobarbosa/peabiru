@@ -1,0 +1,151 @@
+# Tarefas: replay-web
+
+Plano: `docs/planos/plano-replay-web.md`. Spec: `docs/spec/SPEC-replay-web.md`. Marque `[x]` ao concluir.
+
+Verificação padrão de toda tarefa: `uv run pytest -m "not integration and not bigquery"` e `uv run pre-commit run -a`. Nas tarefas do site, também `npm run build`, `npm test` e `npm audit` (zerado) dentro de `site/`. Regra de domínio entra por TDD: o teste vem antes do código.
+
+Tudo é desenvolvido com a amostra `amostra-2026-12-18`. Nenhuma tarefa consulta a API nem liga cobrança.
+
+## Fase 1: dados
+
+### - [ ] W1: O que o site precisa no gold (M)
+
+- [ ] `replay_trips` ganha `distances_m`, alinhado com `instants`, e o teste de alinhamento cobre os quatro arrays.
+- [ ] `route_directions` ganha `headsign` e o traçado exato da silver como arrays de números (`shape_lons`, `shape_lats`, `shape_distances_m`), em WGS 84. Um vértice conhecido cai no lugar certo, inclusive nos cinco traçados que o BigQuery altera.
+- [ ] Contrato da carga atualizado no `plano-gold.md`, com teste no `peabiru load`.
+- [ ] A amostra foi recarregada e o `export-gold` rodado de novo. O consumo dos 10 GiB está anotado.
+- [ ] `SPEC-gold` atualizado com as colunas novas.
+
+Arquivos: `src/peabiru/gold/load.py`, `tests/gold/test_load.py`, `dbt/models/replay/`, `dbt/models/map/`, `dbt/models/sources.yml`, `docs/spec/SPEC-gold.md`, `docs/planos/plano-gold.md`, `docs/evidencias/gold-2026-12-20.md` (consumo). Depende de: nada.
+
+### - [ ] W2: `export-replay`: formato e horas (M)
+
+- [ ] `peabiru export-replay <run_id>` grava `manifest.json`, `routes.json` e os `trips-HH.bin.gz` do spec em `site/public/data/<run_id>/`.
+- [ ] Ida e volta da quantização com erro de no máximo meio passo, inclusive nos cantos da caixa.
+- [ ] Viagem que atravessa a virada da hora aparece nos dois arquivos, com um ponto de folga de cada lado.
+- [ ] Pontos fora da janela da coleta saem, e a viagem que fica sem ponto some.
+- [ ] Cada ponto leva a marca de ponta da linha, com a regra de 500 m ou 10% do gold.
+- [ ] `routes.json` traz linha, sentido e destino.
+- [ ] O manifesto traz tamanho e SHA-256 certos de cada arquivo e o manifesto do gold como origem. Falha no meio não deixa pasta que pareça completa.
+- [ ] Um arquivo pequeno de exemplo, gerado por este código, fica em `site/src/test/fixtures/` pra a W6.
+
+Arquivos: `src/peabiru/replay/`, `src/peabiru/cli.py`, `tests/replay/`, `site/src/test/fixtures/`. Depende de: W1.
+
+### - [ ] W3: Trilha pelo traçado (M)
+
+- [ ] Entre duas leituras, os vértices do traçado do gold entram pela distância ao longo dele, com o instante interpolado.
+- [ ] Trecho acima de 120 km/h não recebe vértice e leva a marca de quebra.
+- [ ] Medido nas 2 h da amostra, com gzip: só leituras, todos os vértices, e só os que se afastam mais de 15 m da reta. Projeção das três pras 24 h.
+- [ ] A versão escolhida (ver o plano) virou o padrão, e as cordas da Rebouças com a Dr. Arnaldo sumiram no protótipo.
+- [ ] Números e comandos em `docs/evidencias/replay-<data>.md`. O spec recebe a emenda do formato.
+
+Arquivos: `src/peabiru/replay/`, `tests/replay/`, `docs/evidencias/`, `docs/spec/SPEC-replay-web.md`. Depende de: W2.
+
+### - [ ] W4: Indicadores e referência (S)
+
+- [ ] `indicators.json` com as 24 horas da cidade: velocidade, dentro e fora de corredor, espera e planejada, todas por soma sobre soma, e hora sem dado como nula, não zero.
+- [ ] Conferido em pytest contra uma conta separada em DuckDB sobre o gold, e com o exemplo das linhas A e B do spec.
+- [ ] `reference.json` com os corredores simplificados, em WGS 84.
+
+Arquivos: `src/peabiru/replay/indicators.py`, `src/peabiru/replay/reference.py`, `src/peabiru/cli.py`, `tests/replay/`. Depende de: nada.
+
+### Checkpoint 1
+
+- [ ] Revisão com o Romualdo: tamanho medido na W3 e a versão da trilha escolhida.
+
+## Fase 2: site
+
+### - [ ] W5: Esqueleto do site (S)
+
+- [ ] Vite + TypeScript com as versões e os `overrides` do spec, `site/.nvmrc`, `package-lock.json` versionado.
+- [ ] Mapa em tela cheia com o estilo da proposta A, nomes em `name:pt`, Inter, e a atribuição visível. Worker do MapLibre por `setWorkerUrl`.
+- [ ] `npm audit` zerado e build de produção sem erro.
+
+Arquivos: `site/` (menos `src/replay/` e `src/panel/`), `.gitignore`. Depende de: nada.
+
+### - [ ] W6: Decodificador (S)
+
+- [ ] Um Web Worker baixa a hora, abre o gzip (só se o arquivo ainda estiver comprimido) e devolve `Float32Array` sem cópia.
+- [ ] O vitest abre o arquivo de exemplo da W2 e confere os mesmos pontos que o Python gerou.
+
+Arquivos: `site/src/replay/decode.ts`, `site/src/replay/worker.ts`, `site/src/test/`. Depende de: W2 e W5.
+
+### - [ ] W7: Replay no mapa (M)
+
+- [ ] `TripsLayer` com atributos binários. Cidade: pontos de 2 px. Bairro, do zoom 14: trilha curta e o retângulo com a frente em seta. Entre 13 e 14 a trilha aparece aos poucos.
+- [ ] Carrega a hora atual e a seguinte. As outras vêm ao pular na barra. A troca de hora não deixa buraco nem trilha cortada.
+- [ ] A trilha quebra na marca de salto.
+- [ ] Abre na hora do relógio de quem visita, no horário de São Paulo, e roda as 24 h em loop.
+
+Arquivos: `site/src/replay/`, `site/src/map.ts`. Depende de: W3 e W6.
+
+### - [ ] W8: Cor e visual (S)
+
+- [ ] Cor pela velocidade dos últimos 3 minutos, relativa à da cidade na hora: âmbar na média ou acima, vermelho-alaranjado abaixo da metade, degradê com diferença de brilho entre os dois. Teste em vitest das bordas.
+- [ ] Ônibus na ponta da linha com a cor própria, fora da conta do lento.
+- [ ] Com movimento reduzido no sistema, o replay abre na menor velocidade (60x).
+- [ ] Tamanho do ônibus e tons do lento e da ponta tirados do protótipo aprovado.
+- [ ] Corredores do `reference.json` como camada fina.
+
+Arquivos: `site/src/replay/color.ts`, `site/src/layers/`. Depende de: W4 e W7.
+
+### - [ ] W9: Painel e controles de tempo (M)
+
+- [ ] Painel no canto superior esquerdo com os indicadores do spec, gráfico pequeno das 24 h de cada um e a hora atual marcada. Rola por dentro se faltar altura.
+- [ ] Ônibus em circulação contados a cada quadro.
+- [ ] Barra de tempo presa embaixo do painel: relógio, play e pausa, 60x, 240x e 600x, e as 24 h com pulo.
+- [ ] Botão pra `/como-funciona/` no fim do painel (a página pode estar vazia).
+- [ ] Os números do painel na tela batem com o `indicators.json`.
+
+Arquivos: `site/src/panel/`, `site/index.html`. Depende de: W4 e W7.
+
+### - [ ] W10: Dica do ônibus (S)
+
+- [ ] Mouse ou toque num ônibus: linha, destino, velocidade nos últimos minutos e há quanto tempo está parado, quando estiver.
+
+Arquivos: `site/src/replay/tooltip.ts`. Depende de: W7.
+
+### Checkpoint 2
+
+- [ ] Revisão com o Romualdo no navegador, com a amostra.
+
+## Fase 3: acabamento
+
+### - [ ] W11: Celular (S)
+
+- [ ] Painel abre embaixo e some ao toque, deixando só o mapa. A barra de tempo continua presa.
+- [ ] Conferido no DevTools em tela de celular, sem nada atrás do entalhe.
+
+Arquivos: `site/src/panel/`, `site/src/styles/`. Depende de: W9.
+
+### - [ ] W12: Busca de linha (S)
+
+- [ ] Por número ou destino: os ônibus da linha acendem e o resto apaga. Limpar volta ao normal.
+
+Arquivos: `site/src/panel/search.ts`, `site/src/replay/`. Depende de: W8 e W9.
+
+### - [ ] W13: Conferência no navegador (S)
+
+- [ ] Chrome DevTools: sem erro no console, quadros por segundo no pico, tamanho baixado, e a primeira tela antes das horas seguintes.
+- [ ] Números em `docs/evidencias/replay-<data>.md`.
+
+Arquivos: `docs/evidencias/`. Depende de: W11 e W12.
+
+### Checkpoint 3
+
+- [ ] Critérios de sucesso do spec que dependem só da amostra marcados.
+- [ ] Revisão com o Romualdo.
+
+## Depois do README e da coleta de 24 h
+
+### - [ ] W14: Página "como funciona" (M)
+
+Escrita junto com o README, em português e inglês, pela `voz-romualdo`. Todo número com origem em `docs/evidencias/`.
+
+### - [ ] W15: Publicação (M)
+
+Antes, com o Romualdo: conta no Cloudflare Pages e aprovação do workflow (mudança de CI).
+
+- [ ] Os arquivos da coleta de 24 h vão como anexo de uma GitHub Release datada.
+- [ ] O workflow baixa a release, roda o build com `npm ci --ignore-scripts` e publica.
+- [ ] No ar, o `.gz` abre certo e o site inteiro baixa no máximo 100 MB.
