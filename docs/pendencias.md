@@ -9,7 +9,7 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 1. [x] Sentido errado na API e espera da `3459-10` sentido 1: investigar, o Romualdo aprova a regra, e só então a silver muda
 2. [x] Terminar o gold, G6 a G9 (2026-12-20). O G9 roda já com a regra do sentido
 3. [x] Preparar a coleta (2026-12-21, `evidencias/ensaio-vm-2026-12-21.md`): VM sem gasto, reinício, imagem do coletor, monitoramento, termos de uso da API e escolha do dia, com um ensaio curto
-4. [ ] Primeira coleta em 2026-12-21, de 12 a 24 h (rodando: `coleta-2026-12-21`, 24 h na e2-small, de 17:05 de 21/12 a ~17:05 de 22/12; depois `finish.sh`, destroy em duas etapas e o custo real em `evidencias/`), pra provar o pipeline de ponta a ponta. Semana de Natal: o README diz isso, e os números valem só pra esse dia
+4. [ ] Primeira coleta em 2026-12-21, de 12 a 24 h (`coleta-2026-12-21`, de 17:05 de 21/12 a 17:05:37 de 22/12, duração atingida, 16.546.212 leituras; `finish.sh` ok e VM destruída em 22/12. Falta: restore, esvaziar o bucket, destroy do resto e o custo real em `evidencias/`), pra provar o pipeline de ponta a ponta. Semana de Natal: o README diz isso, e os números valem só pra esse dia
    Enquanto a coleta roda: spec e construção do `replay-web` (site inteiro) e o README, prontos pra um recrutador ver
 5. [ ] Coleta de 24 h num dia útil comum de janeiro, que substitui os números do README
 
@@ -75,6 +75,9 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [ ] Conferir na coleta de 24 h o casamento dos pontos de parada das previsões: 5 das 10 linhas finais (`172R-10`, `2730-10`, `6200-10`, `5300-10`, `576C-10`) ainda não foram medidas
 
 - [ ] Gravação do bronze lenta na VM: na e2-small, cada upsert em `readings` espera ~190 ms o storage engine e o snapshot passou de 3 s pra 15 a 18 s em meia hora (2026-12-21, `planos/plantao-coleta.md`). Antes da coleta de janeiro: medir disco (pd-standard tem poucas IOPS) contra CPU, e ver se o upsert com filtro completo, o índice `2dsphere` durante a coleta ou o index filter que some no reinício pedem mudança no coletor
+- [ ] Próxima coleta de 24 h: já começar na e2-medium com o cache do WiredTiger em 2 GB, ou reduzir os índices de `readings`. Na de 2026-12-21 a e2-small ficou sem memória às 19:24 e a VM subiu pra e2-medium com a coleta rodando (`evidencias/plantao-coleta-2026-12-21.md`)
+- [ ] O cache de 2 GB do Mongo foi aplicado por `setParameter` na coleta de 2026-12-21 e o `compose.vm.yaml` ainda diz 1 GB. Acertar o arquivo pra valer depois de um reinício
+- [ ] O `infra/watch.sh` procura `collection run <run_id> ended after` em todo o log do container. A linha `stop requested` de um desligamento (como o da troca de máquina) passa por fim normal. Exigir `duration reached`
 
 ## Planejamento
 
