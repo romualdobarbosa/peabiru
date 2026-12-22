@@ -73,10 +73,10 @@ Arquivos: `src/peabiru/replay/indicators.py`, `src/peabiru/replay/reference.py`,
 
 Arquivos: `site/` (menos `src/replay/` e `src/panel/`), `.gitignore`. Depende de: nada.
 
-### - [ ] W6: Decodificador (S)
+### - [x] W6: Decodificador (S)
 
-- [ ] Um Web Worker baixa a hora, abre o gzip (só se o arquivo ainda estiver comprimido) e devolve `Float32Array` sem cópia.
-- [ ] O vitest abre o arquivo de exemplo da W2 e confere os mesmos pontos que o Python gerou.
+- [x] Um Web Worker baixa a hora, abre o gzip (só se o arquivo ainda estiver comprimido) e devolve `Float32Array` sem cópia.
+- [x] O vitest abre o arquivo de exemplo da W2 e confere os mesmos pontos que o Python gerou.
 
 Arquivos: `site/src/replay/decode.ts`, `site/src/replay/worker.ts`, `site/src/test/`. Depende de: W2 e W5.
 
