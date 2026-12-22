@@ -57,9 +57,9 @@ body {
   max-width: calc(100vw - var(--panel-right));
 }
 
+/* On a wide screen it leaves the corner (src/panel/legend.css) for the middle. */
 #notice {
   position: fixed;
-  z-index: 2;
   top: 16px;
   /* The middle of what the panel leaves free. */
   left: calc(50% + var(--panel-right) / 2);
@@ -76,6 +76,15 @@ body {
   display: none;
 }
 
+/* No room beside the legend: it goes under it, inside the corner. */
+@media (max-width: 1100px) {
+  #notice {
+    position: static;
+    max-width: min(280px, calc(100vw - var(--panel-right) - 32px));
+    transform: none;
+  }
+}
+
 /* On phones the panel opens from the bottom, so the attribution moves to the top. */
 @media (max-width: 640px) {
   #map .maplibregl-ctrl-bottom-right {
@@ -83,7 +92,7 @@ body {
     bottom: auto;
   }
 
-  #notice {
-    top: 56px;
+  #map .maplibregl-ctrl-attrib {
+    font-size: 11px;
   }
 }

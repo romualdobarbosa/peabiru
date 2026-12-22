@@ -1,10 +1,8 @@
 import type { HourIndicators, Indicators } from "../replay/indicators";
-import type { Segment } from "../replay/timeline";
 import { type Chart, createChart } from "./chart";
-import { hourSlots, type Slot, slotAt } from "./chart-data";
+import { hourSlots } from "./chart-data";
 import { createElement } from "./dom";
 import { formatMeasure, ofHour } from "./format";
-import type { Tick } from "./run-time";
 
 interface Series {
   /** Empty when the indicator has only one series. */
@@ -46,25 +44,20 @@ const INDICATORS: Indicator[] = [
 
 export interface IndicatorsView {
   elements: HTMLElement[];
-  /** Shows the hour that has a position of the run, from 0 to 1. */
-  show(position: number): void;
+  /** Shows an hour of the day, from 0 to 23. */
+  show(hour: number): void;
   /** The hour on the screen in a sentence, for who hears it. */
   spoken(): string;
 }
 
 /** Creates the indicators that change with the hour. */
-export function createIndicators(
-  indicators: Indicators,
-  segments: Segment[],
-  end: number,
-  ticks: Tick[],
-): IndicatorsView {
+export function createIndicators(indicators: Indicators): IndicatorsView {
   const heading = createElement("h2");
   const views = INDICATORS.map((indicator) => {
     const { title, unit, series, note } = indicator;
-    const slots = hourSlots(segments, end, indicators, series.map(({ valueOf }) => valueOf));
+    const slots = hourSlots(indicators, series.map(({ valueOf }) => valueOf));
     const names = series.map(({ name }) => name);
-    const chart = createChart({ title, unit, names, slots, ticks });
+    const chart = createChart({ title, unit, names, slots });
     const values = names.map(() => createElement("strong"));
     return { indicator, slots, chart, values, element: createSection(title, names, values, chart, note) };
   });
@@ -72,13 +65,12 @@ export function createIndicators(
 
   return {
     elements: [heading, ...views.map(({ element }) => element)],
-    show(position) {
-      const index = slotAt(views[0]!.slots, position);
-      if (index === shown) return;
-      shown = index;
-      heading.textContent = `Médias ${ofHour(segments[index]!.hour)}`;
+    show(hour) {
+      if (hour === shown) return;
+      shown = hour;
+      heading.textContent = `Médias ${ofHour(hour)}`;
       for (const { indicator, slots, chart, values } of views) {
-        const slot: Slot = slots[index]!;
+        const slot = slots[hour]!;
         chart.mark(slot);
         values.forEach((value, i) => {
           value.textContent = formatMeasure(slot.values[i]!, indicator.unit);

@@ -26,6 +26,7 @@ Todo texto das duas páginas passa pela `voz-romualdo`.
 - No fim do painel, um botão leva a `/como-funciona/`.
 - Controles de tempo (relógio, play e pausa, velocidade, barra das 24 h) ficam fora do painel. Posição e estilo saem da parte visual.
 - No celular, o painel recolhe e abre por toque. Detalhe na parte visual.
+- No canto superior direito, em fonte pequena, a legenda das cores e o crédito dos dados dos ônibus à SPTrans, no computador e no celular (emenda de 2026-12-22, ver as decisões).
 
 ## O que o painel mostra
 
@@ -40,7 +41,7 @@ Exemplo, às 14h: a linha A rodou 10 km em 60 min (10 km/h) e a linha B, 1 km em
 | Velocidade média na cidade | `route_speed_hourly`: soma de `distance_m` sobre soma de `duration_secs` | a hora |
 | Velocidade dentro e fora de corredor | `corridor_speed_hourly` | a hora |
 | Espera média no ponto, com a planejada ao lado | `route_wait_hourly`, pelas somas | a hora |
-| Gráfico pequeno das 24 h de cada indicador da hora, com a hora atual marcada | as mesmas tabelas | a hora |
+| Gráfico pequeno de cada indicador da hora, de 0h a 23h, com a hora atual marcada | as mesmas tabelas | a hora |
 
 Ao passar o mouse ou tocar num ônibus: linha e destino, velocidade nos últimos minutos e há quanto tempo está parado. Busca de linha com destaque (ver decisões de 2026-12-22).
 
@@ -180,6 +181,12 @@ O comando `export-replay` fica em Python, em `src/peabiru/replay/`, com os teste
 - Nomes do mapa em português (`name:pt`, com o nome local como reserva).
 - O replay abre na mesma hora do relógio de quem visita, no horário de São Paulo.
 - Velocidades iniciais de 60x, 240x e 600x, ajustáveis depois do teste.
+- Gráficos e barra de tempo na ordem do dia, de 0h a 24h em São Paulo, e não na ordem da coleta (emenda de 2026-12-22, pedida pelo Romualdo). Quem entra começa na hora do próprio relógio, então o começo da coleta não diz nada pra ele.
+  - A hora que a coleta parte em duas (as 17h, de 17:05 a 17:05) aparece uma vez só. Hora sem dado fica vazia, nunca zero.
+  - O relógio continua correndo na ordem da coleta, em loop. À meia-noite o cursor passa do fim da barra pro começo, e a data mostrada é a do instante, então ela muda também às 17:05, quando o loop fecha.
+  - Pulo pra uma hora que a coleta não tem vai pro ponto com dados mais perto na barra. O trecho com dados é o mais grosso da barra. Segundo que existe nas duas pontas da coleta vale na primeira.
+  - No teclado, Home vai pra 0h e End pro último segundo do dia. As setas param nas pontas da barra.
+- Legenda e crédito no canto superior direito (emenda de 2026-12-22). A legenda usa as cores do próprio código: do lento ao fluindo em degradê, na ponta da linha, sem dados e a linha dos corredores. O crédito cita o Olho Vivo, da SPTrans, como fonte dos dados dos ônibus, sem sugerir vínculo. Os dois deixam o ponteiro passar pro mapa, e a dica do ônibus desvia deles. A atribuição do mapa continua embaixo à direita no computador e no topo no celular, com a legenda logo abaixo.
 - Barra de tempo presa embaixo do painel, igual no computador e no celular. No celular, o painel abre embaixo e some ao toque, deixando só o mapa.
 - Metrô e CPTM só como orientação, dos próprios tiles, sem número nem cor oficial.
 - Domínio grátis do Cloudflare Pages (`*.pages.dev`).

@@ -1,7 +1,8 @@
 import "./panel.css";
 import type { Indicators } from "../replay/indicators";
 import type { Replay } from "../replay/replay";
-import { type Manifest, readTimeline } from "../replay/timeline";
+import type { Manifest } from "../replay/timeline";
+import { DayAxis } from "./day-axis";
 import { byId, createElement, setText } from "./dom";
 import { formatCount, NO_DATA } from "./format";
 import { createIndicators, type IndicatorsView } from "./indicators";
@@ -18,23 +19,20 @@ export function startPanel(
   indicators: Promise<Indicators>,
 ): void {
   const { clock, end, buses } = replay;
-  const { segments } = readTimeline(manifest);
-  const runTime = new RunTime(manifest);
-  const ticks = runTime.ticks(end);
   const busCount = byId("bus-count", HTMLElement);
   const list = byId("indicators", HTMLElement);
   const hourStatus = byId("hour-status", HTMLElement);
-  const updateTimeBar = startTimeBar(replay, runTime, ticks);
+  const updateTimeBar = startTimeBar(clock, new RunTime(manifest), new DayAxis(manifest, end));
   let view: IndicatorsView | null = null;
-  let hourStart = clock.segment.start;
+  let shownHour = clock.segment.hour;
 
   const update = (): void => {
     updateTimeBar();
     setText(busCount, busText());
-    view?.show(clock.time / end);
-    const { start } = clock.segment;
-    if (start === hourStart) return;
-    hourStart = start;
+    const { hour } = clock.segment;
+    view?.show(hour);
+    if (hour === shownHour) return;
+    shownHour = hour;
     const isSpoken = view && (!clock.isPlaying || clock.speed <= SPOKEN_SPEED);
     setText(hourStatus, isSpoken ? view!.spoken() : "");
   };
@@ -46,8 +44,8 @@ export function startPanel(
 
   indicators.then(
     (loaded) => {
-      view = createIndicators(loaded, segments, end, ticks);
-      view.show(clock.time / end);
+      view = createIndicators(loaded);
+      view.show(clock.segment.hour);
       list.replaceChildren(...view.elements);
     },
     (error: unknown) => {

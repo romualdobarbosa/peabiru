@@ -1,6 +1,6 @@
 import type { Bounds } from "./decode";
 
-const DAY_SECONDS = 86_400;
+export const DAY_SECONDS = 86_400;
 
 /** What the replay reads of `manifest.json`, which `peabiru export-replay` writes. */
 export interface Manifest {
@@ -64,7 +64,8 @@ export function startTime(manifest: Manifest, now: Date): number {
   return time < end ? time : 0;
 }
 
-function secondOfDay(moment: Date, timeZone: string): number {
+/** Returns the seconds since 0h that a clock shows in a time zone. */
+export function secondOfDay(moment: Date, timeZone: string): number {
   const text = new Intl.DateTimeFormat("en-GB", {
     timeZone,
     hourCycle: "h23",

@@ -1,7 +1,9 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./main.css";
 import { createMap } from "./map";
+import { byId } from "./panel/dom";
 import { ofHour } from "./panel/format";
+import { startLegend } from "./panel/legend";
 import { startPanel } from "./panel/panel";
 import { loadIndicators } from "./replay/indicators";
 import { type Replay, startReplay } from "./replay/replay";
@@ -12,10 +14,8 @@ import { startTooltip } from "./replay/tooltip";
 const RUN_ID = "amostra-2026-12-18";
 const DATA_URL = `${import.meta.env.BASE_URL}data/${RUN_ID}/`;
 
-const notice = document.createElement("p");
-notice.id = "notice";
-notice.role = "status";
-document.body.append(notice);
+const legend = startLegend();
+const notice = byId("notice", HTMLElement);
 
 function hourNotice({ hour, state }: Replay["hour"]): string {
   if (state === "loading") return `Carregando os ônibus ${ofHour(hour)}`;
@@ -35,7 +35,7 @@ async function main(): Promise<void> {
   await styled;
   const replay = startReplay(map, manifest, DATA_URL, indicators);
   startPanel(replay, manifest, indicators);
-  startTooltip(map, replay, `${DATA_URL}routes.json`);
+  startTooltip(map, replay, `${DATA_URL}routes.json`, legend);
   replay.onFrame(() => {
     const text = hourNotice(replay.hour);
     if (notice.textContent !== text) notice.textContent = text;

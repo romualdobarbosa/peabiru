@@ -1,9 +1,8 @@
 import type { HourIndicators, Indicators } from "../replay/indicators";
-import type { Segment } from "../replay/timeline";
 
 const SCALE_STEP = 5;
 
-/** A part of the run in a chart, with its place on the time bar, from 0 to 1. */
+/** An hour of the day in a chart, with its place on the axis, from 0 (0h) to 1 (24h). */
 export interface Slot {
   hour: number;
   from: number;
@@ -12,30 +11,17 @@ export interface Slot {
   values: (number | null)[];
 }
 
-/**
- * Returns the hours in the order they play, so that a chart and the time bar line up.
- * The hour in which a run of 24 h begins and ends comes twice, with the same values.
- */
+/** Returns the 24 hours of the day, on the same axis as the time bar. */
 export function hourSlots(
-  segments: Segment[],
-  end: number,
-  indicators: Indicators,
+  { hours }: Indicators,
   series: ((hour: HourIndicators) => number | null)[],
 ): Slot[] {
-  return segments.map((segment) => {
-    const found = indicators.hours.find(({ hour }) => hour === segment.hour);
-    return {
-      hour: segment.hour,
-      from: segment.start / end,
-      to: segment.end / end,
-      values: series.map((valueOf) => (found ? valueOf(found) : null)),
-    };
-  });
-}
-
-/** Returns the index of the slot at a position from 0 to 1. */
-export function slotAt(slots: Slot[], position: number): number {
-  return slots.findLastIndex(({ from }) => from <= position);
+  return hours.map((hour, i) => ({
+    hour: hour.hour,
+    from: i / hours.length,
+    to: (i + 1) / hours.length,
+    values: series.map((valueOf) => valueOf(hour)),
+  }));
 }
 
 /** Returns the top of the scale of a chart. The bottom is always zero. */

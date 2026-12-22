@@ -36,11 +36,31 @@
           </div>
         </div>
         <p id="date"></p>
-        <input id="seek" type="range" min="0" step="1" value="0" aria-label="Hora do replay" />
+        <div class="seek">
+          <div id="seek-data" aria-hidden="true"></div>
+          <input id="seek" type="range" min="0" step="1" value="0" aria-label="Hora do replay" />
+        </div>
         <div id="seek-ticks" class="ticks" aria-hidden="true"></div>
       </div>
       <p id="hour-status" class="visually-hidden" role="status"></p>
     </section>
+    <div id="corner">
+      <aside id="legend" aria-label="Legenda do mapa e fonte dos dados">
+        <p>Velocidade comparada com a média da cidade na hora</p>
+        <div class="scale" aria-hidden="true"></div>
+        <p class="scale-ends">
+          <span><strong>Lento</strong> até a metade</span>
+          <span><strong>Fluindo</strong> na média ou acima</span>
+        </p>
+        <ul>
+          <li class="terminal">Na ponta da linha</li>
+          <li class="unknown">Sem dados</li>
+          <li class="corridor">Corredor de ônibus</li>
+        </ul>
+        <p class="credit">Dados dos ônibus do Olho Vivo, da SPTrans</p>
+      </aside>
+      <p id="notice" role="status"></p>
+    </div>
     <div id="map"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

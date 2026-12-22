@@ -1,16 +1,6 @@
 import type { Manifest } from "../replay/timeline";
 
 const MINUTE = 60;
-const HOUR = 3600;
-/** Hours between two marks of the time bar. The first that gives few marks is used. */
-const TICK_HOURS = [1, 3, 6, 12];
-const MAX_TICKS = 6;
-
-/** An hour of the day on the time bar, with its position from 0 to 1. */
-export interface Tick {
-  hour: number;
-  position: number;
-}
 
 /** Writes the seconds of the run as dates and times of São Paulo, not of the browser. */
 export class RunTime {
@@ -58,17 +48,6 @@ export class RunTime {
     const moment = this.#moment(time);
     const weekday = this.#weekday.format(moment).replace(".", "");
     return `${weekday}, ${this.#date.format(moment)}`;
-  }
-
-  /** The hours to write under a run that ends at a second. */
-  ticks(end: number): Tick[] {
-    const hours: Tick[] = [];
-    const first = Math.ceil(this.#origin / HOUR) * HOUR - this.#origin;
-    for (let time = first; time < end; time += HOUR) {
-      hours.push({ hour: Number(this.clock(time).slice(0, 2)), position: time / end });
-    }
-    const every = TICK_HOURS.map((step) => hours.filter(({ hour }) => hour % step === 0));
-    return every.find(({ length }) => length <= MAX_TICKS) ?? [];
   }
 
   #moment(time: number): Date {

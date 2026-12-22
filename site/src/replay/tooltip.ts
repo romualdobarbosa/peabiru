@@ -25,6 +25,9 @@ interface Size {
   height: number;
 }
 
+/** What is taken in the top right corner of the screen. */
+type Corner = Pick<DOMRect, "left" | "bottom">;
+
 /** What `MapLibreMap` does between the screen and the coordinates. */
 interface Projection {
   project(lngLat: [number, number]): Point;
@@ -163,14 +166,21 @@ export function findAgain(
   return -1;
 }
 
-/** Returns where the tooltip goes: beside the bus, and always inside the screen. */
-export function placeTip(bus: Point, size: Size, view: Size): Point {
+/**
+ * Returns where the tooltip goes: beside the bus, always inside the screen, and never over
+ * the legend in the top right corner.
+ */
+export function placeTip(bus: Point, size: Size, view: Size, legend?: Corner): Point {
   const along = (at: number, length: number, room: number): number => {
     const isOutside = at + GAP_PX + length > room - MARGIN_PX;
     const start = isOutside ? at - GAP_PX - length : at + GAP_PX;
     return Math.max(Math.min(start, room - MARGIN_PX - length), MARGIN_PX);
   };
-  return { x: along(bus.x, size.width, view.width), y: along(bus.y, size.height, view.height) };
+  const x = along(bus.x, size.width, view.width);
+  const y = along(bus.y, size.height, view.height);
+  if (!legend || x + size.width <= legend.left || y >= legend.bottom) return { x, y };
+  const beside = legend.left - MARGIN_PX - size.width;
+  return beside >= MARGIN_PX ? { x: beside, y } : { x, y: legend.bottom + MARGIN_PX };
 }
 
 /**
@@ -181,8 +191,14 @@ export function placeTip(bus: Point, size: Size, view: Size): Point {
  * closes when it leaves the screen or its trip ends.
  *
  * @param routesUrl Where `routes.json` is, from the page.
+ * @param legend What the tooltip does not go over, in the top right corner.
  */
-export function startTooltip(map: MapLibreMap, replay: Replay, routesUrl: string): void {
+export function startTooltip(
+  map: MapLibreMap,
+  replay: Replay,
+  routesUrl: string,
+  legend: HTMLElement,
+): void {
   const { buses, clock } = replay;
   const box = document.createElement("div");
   box.id = "bus-tip";
@@ -263,7 +279,7 @@ export function startTooltip(map: MapLibreMap, replay: Replay, routesUrl: string
       shown = text;
       size = { width: box.offsetWidth, height: box.offsetHeight };
     }
-    const { x, y } = placeTip(place, size, { width, height });
+    const { x, y } = placeTip(place, size, { width, height }, legend.getBoundingClientRect());
     box.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
   };
 

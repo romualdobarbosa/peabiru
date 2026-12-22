@@ -1,9 +1,10 @@
 import { scaleTop, type Slot, stepPath } from "./chart-data";
 import { createElement } from "./dom";
-import { formatHour, formatMeasure } from "./format";
-import type { Tick } from "./run-time";
+import { formatHour, formatMeasure, NO_DATA } from "./format";
 
 const SVG = "http://www.w3.org/2000/svg";
+/** The hours to write under the charts and under the time bar. */
+const TICK_HOURS = [0, 6, 12, 18, 23];
 /** Two hours closer than this, from 0 to 1, would be written one over the other. */
 const TICK_ROOM = 0.1;
 
@@ -13,7 +14,6 @@ export interface ChartOptions {
   /** The name of each series. The second one is drawn dashed. */
   names: string[];
   slots: Slot[];
-  ticks: Tick[];
 }
 
 export interface Chart {
@@ -23,7 +23,7 @@ export interface Chart {
 }
 
 /** Draws the hours of an indicator, in steps, as each value is of a whole hour. */
-export function createChart({ title, unit, names, slots, ticks }: ChartOptions): Chart {
+export function createChart({ title, unit, names, slots }: ChartOptions): Chart {
   const top = scaleTop(slots);
   const element = createElement("div", "chart");
   element.role = "img";
@@ -35,11 +35,6 @@ export function createChart({ title, unit, names, slots, ticks }: ChartOptions):
   const svg = document.createElementNS(SVG, "svg");
   svg.setAttribute("viewBox", "0 0 100 100");
   svg.setAttribute("preserveAspectRatio", "none");
-  for (const { from, to, values } of slots) {
-    if (values.every((value) => value === null)) {
-      svg.append(createPath("chart-no-data", `M${100 * from} 100H${100 * to}`));
-    }
-  }
   // The first series goes over the second one.
   for (let series = names.length - 1; series >= 0; series--) {
     svg.append(createPath(`series-${series + 1}`, stepPath(slots, series, top)));
@@ -48,7 +43,7 @@ export function createChart({ title, unit, names, slots, ticks }: ChartOptions):
   plot.append(now, svg);
 
   const axis = createElement("div", "ticks");
-  const labels = createTicks(ticks);
+  const labels = createTicks();
   const nowLabel = createElement("span", "tick-now");
   axis.append(...labels, nowLabel);
   element.append(scale, plot, axis);
@@ -60,18 +55,18 @@ export function createChart({ title, unit, names, slots, ticks }: ChartOptions):
       now.style.width = `${100 * (to - from)}%`;
       nowLabel.style.left = `${100 * from}%`;
       nowLabel.textContent = formatHour(hour);
-      ticks.forEach(({ position }, i) => {
-        labels[i]!.hidden = Math.abs(position - from) < TICK_ROOM;
+      TICK_HOURS.forEach((tick, i) => {
+        labels[i]!.hidden = Math.abs(tick / 24 - from) < TICK_ROOM;
       });
     },
   };
 }
 
-/** The hours to write under a chart or under the time bar. */
-export function createTicks(ticks: Tick[]): HTMLElement[] {
-  return ticks.map(({ hour, position }) => {
+/** The names of some hours, each one where it begins. */
+export function createTicks(): HTMLElement[] {
+  return TICK_HOURS.map((hour) => {
     const label = createElement("span", "", formatHour(hour));
-    label.style.left = `${100 * position}%`;
+    label.style.left = `${(100 * hour) / 24}%`;
     return label;
   });
 }
@@ -98,14 +93,14 @@ function createHoverArea({ hour, from, to, values }: Slot, names: string[], unit
   return area;
 }
 
-/** The same values as the chart, in text. */
+/** The same values as the chart, in text. The hours without data are left out. */
 function describe(slots: Slot[], names: string[], unit: string): string {
   return names
     .map((name, series) => {
-      const hours = slots.map(
-        ({ hour, values }) => `${formatHour(hour)} ${formatMeasure(values[series] ?? null, unit)}`,
-      );
-      return `${name ? `${name}: ` : ""}${hours.join(", ")}.`;
+      const hours = slots
+        .filter(({ values }) => values[series] !== null)
+        .map(({ hour, values }) => `${formatHour(hour)} ${formatMeasure(values[series]!, unit)}`);
+      return `${name ? `${name}: ` : ""}${hours.join(", ") || NO_DATA}.`;
     })
     .join(" ");
 }

@@ -182,4 +182,13 @@ describe("placeTip", () => {
     const narrow = { width: 120, height: 80 };
     expect(placeTip({ x: 60, y: 40 }, size, narrow)).toEqual({ x: 8, y: 8 });
   });
+
+  it("goes beside the legend instead of over it, or under it if there is no room", () => {
+    const legend = { left: 250, bottom: 120 };
+    expect(placeTip({ x: 200, y: 50 }, size, view, legend)).toEqual({ x: 142, y: 62 });
+    expect(placeTip({ x: 200, y: 110 }, size, view, legend)).toEqual({ x: 212, y: 122 });
+    expect(placeTip({ x: 60, y: 50 }, size, view, legend)).toEqual({ x: 72, y: 62 });
+    const wide = { left: 90, bottom: 120 };
+    expect(placeTip({ x: 60, y: 50 }, size, view, wide)).toEqual({ x: 72, y: 128 });
+  });
 });

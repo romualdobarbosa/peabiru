@@ -30,18 +30,4 @@ describe("RunTime", () => {
     expect(sample.spoken(2751)).toBe("14h");
     expect(day.spoken(6 * HOUR + 58 * 60)).toBe("0h03");
   });
-
-  it("marks each hour of a short run", () => {
-    expect(sample.ticks(7191)).toEqual([
-      { hour: 14, position: 2751 / 7191 },
-      { hour: 15, position: 6351 / 7191 },
-    ]);
-  });
-
-  it("marks every six hours of a day that crosses midnight", () => {
-    const ticks = day.ticks(24 * HOUR);
-    expect(ticks.map(({ hour }) => hour)).toEqual([18, 0, 6, 12]);
-    expect(ticks[0]!.position).toBeCloseTo(55 / 1440);
-    expect(ticks[1]!.position).toBeCloseTo((6 * 60 + 55) / 1440);
-  });
 });

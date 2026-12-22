@@ -1,0 +1,101 @@
+/* The top right corner: the legend, and on narrow screens the notice under it. It never
+   takes the pointer, so that the map can be dragged through it. */
+#corner {
+  position: fixed;
+  z-index: 2;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+#legend {
+  width: 240px;
+  padding: 8px 10px;
+  border: 1px solid #1f2d47;
+  border-radius: 8px;
+  background: rgba(14, 22, 39, 0.94);
+  color: #a9b8cd;
+  font-size: 11px;
+  line-height: 14px;
+}
+
+#legend :is(p, ul) {
+  margin: 0;
+  padding: 0;
+  text-wrap: balance;
+}
+
+/* Flat at the ends: below half and above the whole, the color no longer changes. */
+#legend .scale {
+  height: 6px;
+  margin: 6px 0 4px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--slow) 25%, var(--flowing) 75%);
+}
+
+#legend .scale-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+#legend .scale-ends span:last-child {
+  text-align: right;
+}
+
+#legend strong {
+  display: block;
+  color: #e6ebf2;
+  font-weight: 500;
+}
+
+#legend ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 6px;
+  list-style: none;
+}
+
+#legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#legend li::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--terminal);
+  content: "";
+}
+
+#legend .unknown::before {
+  background: var(--unknown);
+}
+
+#legend .corridor::before {
+  width: 14px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--corridor);
+}
+
+#legend .credit {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid #1f2d47;
+}
+
+/* Under the attribution of the map, which on phones is at the top. */
+@media (max-width: 640px) {
+  #corner {
+    top: 28px;
+    right: 8px;
+  }
+}

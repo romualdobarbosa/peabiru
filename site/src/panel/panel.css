@@ -35,8 +35,9 @@
 .panel-body {
   flex: 0 1 auto;
   min-height: 0;
-  padding: 12px 16px 16px;
+  padding: 12px 10px 16px 16px;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
@@ -163,11 +164,6 @@
   stroke-dasharray: 5 3;
 }
 
-.chart-no-data {
-  stroke: var(--soft);
-  stroke-dasharray: 2 4;
-}
-
 .chart-hover {
   fill: transparent;
 }
@@ -179,8 +175,6 @@
 .chart-now {
   position: absolute;
   inset-block: 0;
-  /* The rest of the hour in which a run of 24 h began is thinner than a pixel. */
-  min-width: 2px;
   border-left: 2px solid var(--now);
   background: rgba(245, 165, 36, 0.16);
 }
@@ -203,9 +197,13 @@
   font-weight: 600;
 }
 
+/* It keeps the room of a scrollbar too, so that it is as wide as the charts above it. */
 .time-bar {
   flex: none;
-  padding: 8px 16px;
+  padding: 8px 10px 8px 16px;
+  overflow: hidden;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
   border-top: 1px solid var(--line);
 }
 
@@ -281,13 +279,50 @@
   display: none;
 }
 
+.seek {
+  position: relative;
+}
+
 #seek {
+  position: relative;
   display: block;
   width: 100%;
   height: 24px;
   margin: 0;
-  accent-color: var(--now);
+  appearance: none;
+  background: none;
   cursor: pointer;
+}
+
+#seek::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  appearance: none;
+  background: var(--now);
+}
+
+#seek::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--now);
+}
+
+/* The track of the bar: thin for the whole day, and thick where the run has data. */
+#seek-data {
+  position: absolute;
+  inset: 11px 8px;
+  background: var(--edge);
+}
+
+#seek-data span {
+  position: absolute;
+  inset-block: -1px;
+  border-radius: 2px;
+  background: var(--soft);
 }
 
 .how-it-works {
@@ -316,5 +351,11 @@
     left: 8px;
     width: auto;
     max-height: 55dvh;
+  }
+
+  /* On phones the scrollbar goes over the content, and takes no room. */
+  .panel-body,
+  .time-bar {
+    padding-right: 16px;
   }
 }
