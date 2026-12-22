@@ -36,7 +36,7 @@ Arquivos: `src/peabiru/replay/`, `src/peabiru/cli.py`, `tests/replay/`, `site/sr
 - [ ] Entre duas leituras, os vértices do traçado do gold entram pela distância ao longo dele, com o instante interpolado.
 - [ ] Trecho acima de 120 km/h não recebe vértice e leva a marca de quebra.
 - [ ] Medido nas 2 h da amostra, com gzip: só leituras, todos os vértices, e só os que se afastam mais de 15 m da reta. Projeção das três pras 24 h.
-- [ ] A versão escolhida (ver o plano) virou o padrão, e as cordas da Rebouças com a Dr. Arnaldo sumiram no protótipo.
+- [ ] A versão escolhida (a menor e mais simples entre as que tiram as cordas) virou o padrão, e as cordas da Rebouças com a Dr. Arnaldo sumiram no protótipo.
 - [ ] Números e comandos em `docs/evidencias/replay-<data>.md`. O spec recebe a emenda do formato.
 
 Arquivos: `src/peabiru/replay/`, `tests/replay/`, `docs/evidencias/`, `docs/spec/SPEC-replay-web.md`. Depende de: W2.

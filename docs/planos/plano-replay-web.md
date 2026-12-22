@@ -39,7 +39,7 @@ Isso muda o contrato da carga (`src_route_directions` ganha as colunas) e pede r
 
 - **Ponta da linha calculada no Python.** Cada ponto leva um byte de marca (na ponta ou não), com a mesma regra do gold: 500 m de cada ponta, ou 10% em traçado menor que 5 km. Repetido em longas sequências, o gzip quase apaga o custo. O navegador não precisa conhecer o traçado.
 - **Soma sobre soma no Python.** O `indicators.json` já sai com as 24 horas da cidade somadas, conferidas em pytest contra uma conta separada em DuckDB. No TypeScript sobra só a cor relativa à hora, que tem teste em vitest.
-- **Trilha pelo traçado decidida por medida.** A W3 mede três versões nas 2 h da amostra: só as leituras, todos os vértices do traçado entre elas, e só os vértices que se afastam mais de 15 m da reta. Fica a menor que tira as cordas, desde que a projeção das 24 h caiba nos 100 MB.
+- **Trilha pelo traçado decidida por medida.** A W3 mede três versões nas 2 h da amostra: só as leituras, todos os vértices do traçado entre elas, e só os vértices que se afastam mais de 15 m da reta. Entre as que tiram as cordas, fica a menor e mais simples, desde que a projeção das 24 h caiba nos 100 MB (decidido em 2026-12-22). Se a diferença de tamanho for pequena, a mais simples ganha.
 - **Salto fica marcado no arquivo, não no site.** Trecho acima de 120 km/h (o limite do gold) não recebe vértices e leva uma marca de quebra, pra a trilha não riscar o quarteirão.
 - **Metrô e CPTM vêm dos tiles.** O `reference.json` leva só os corredores do `referencia-gis`, simplificados.
 - **O protótipo é consulta.** Ele está aprovado: estilo do mapa, cores, tamanho do ônibus e os tons do lento e da ponta saem dele. O código do site é escrito do zero, com testes.
