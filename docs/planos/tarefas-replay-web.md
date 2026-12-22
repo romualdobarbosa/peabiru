@@ -155,7 +155,7 @@ Arquivos: `site/index.html`, `site/src/panel/`, `site/src/main.css`, `docs/spec/
 
 ### Checkpoint 2
 
-- [ ] Revisão com o Romualdo no navegador, com a amostra.
+- [x] Revisão com o Romualdo no navegador, com a amostra. Aprovado em 2026-12-22, depois dos ajustes da W10b à W10e.
 
 ## Fase 3: acabamento
 
