@@ -12,6 +12,9 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 4. [ ] Primeira coleta em 2026-12-21, de 12 a 24 h (`coleta-2026-12-21`, de 17:05 de 21/12 a 17:05:37 de 22/12, duração atingida, 16.546.212 leituras; `finish.sh` ok e VM destruída em 22/12. Falta: restore, esvaziar o bucket, destroy do resto e o custo real em `evidencias/`), pra provar o pipeline de ponta a ponta. Semana de Natal: o README diz isso, e os números valem só pra esse dia
    Enquanto a coleta roda: spec e construção do `replay-web` (site inteiro) e o README, prontos pra um recrutador ver
 5. [ ] Coleta de 24 h num dia útil comum de janeiro, que substitui os números do README
+   Antes dela, do plantão de 2026-12-21 (`evidencias/plantao-coleta-2026-12-21.md`, "O que a coleta ensinou"):
+   - [ ] Começar na e2-medium com o cache do Mongo de 2 GB no `compose.vm.yaml` (hoje diz 1 GB; na coleta foi por `setParameter`), ou reduzir os índices de `readings`
+   - [ ] `infra/watch.sh` conta `collection run <run_id> ended after` em todo o log do container: a linha `stop requested` de um desligamento passa por fim normal se o coletor parar por outro motivo
 
 ## Acesso e contas
 
