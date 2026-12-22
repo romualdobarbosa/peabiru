@@ -30,4 +30,15 @@ describe("RunTime", () => {
     expect(sample.spoken(2751)).toBe("14h");
     expect(day.spoken(6 * HOUR + 58 * 60)).toBe("0h03");
   });
+
+  it("does not turn the hour before its first second", () => {
+    const beforeTurn = 2751 - 1e-8;
+    const sample = new RunTime({
+      time_origin: "2026-12-18T16:14:09Z",
+      time_zone: "America/Sao_Paulo",
+    });
+    expect(sample.clock(beforeTurn)).toBe("13:59");
+    expect(sample.minute(beforeTurn)).toBe(sample.minute(2751) - 1);
+    expect(sample.clock(2751)).toBe("14:00");
+  });
 });

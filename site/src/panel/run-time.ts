@@ -4,7 +4,10 @@ const MINUTE = 60;
 
 /** Writes the seconds of the run as dates and times of São Paulo, not of the browser. */
 export class RunTime {
-  /** Second zero of the run, in seconds of Unix time. */
+  /**
+   * Second zero of the run, in seconds of Unix time. It is so large that adding a fraction
+   * of a second to it may round up to the next one, so only whole seconds are added.
+   */
   readonly #origin: number;
   readonly #time: Intl.DateTimeFormat;
   readonly #weekday: Intl.DateTimeFormat;
@@ -29,7 +32,7 @@ export class RunTime {
 
   /** A number that changes when, and only when, the texts may change. */
   minute(time: number): number {
-    return Math.floor((this.#origin + time) / MINUTE);
+    return Math.floor((this.#origin + Math.floor(time)) / MINUTE);
   }
 
   /** The time as in "14:32". */
@@ -51,6 +54,6 @@ export class RunTime {
   }
 
   #moment(time: number): Date {
-    return new Date((this.#origin + time) * 1000);
+    return new Date((this.#origin + Math.floor(time)) * 1000);
   }
 }

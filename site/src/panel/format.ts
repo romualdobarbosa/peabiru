@@ -15,6 +15,12 @@ export function formatMeasure(value: number | null, unit: string): string {
   return value === null ? NO_DATA : `${measure.format(value)} ${unit}`;
 }
 
+/** Says what a speed of the replay does, in seconds of the run for each real second. */
+export function formatSpeed(speed: number): string {
+  const minutes = speed / 60;
+  return `Cada segundo na tela vale ${minutes} ${minutes === 1 ? "minuto" : "minutos"} do dia`;
+}
+
 export function formatHour(hour: number): string {
   return `${hour}h`;
 }

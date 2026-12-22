@@ -14,21 +14,24 @@ O site nunca consulta o BigQuery nem a API. Tudo sai dos arquivos do `export-gol
 |---|---|---|
 | `/` | português | Mapa em tela cheia com o replay, painel flutuante e controles de tempo |
 | `/como-funciona/` | português e inglês, com botão de troca | O pipeline da coleta ao site, os números com origem, os limites dos dados e o link pro repositório |
+| `/estatisticas/` | português | Perguntas respondidas com os dados do dia. Por enquanto só diz que está sendo escrita, as análises vêm com a coleta de 24 h (emenda de 2026-12-22) |
 
 A página de explicação nos dois idiomas é exceção ao ADR 0016 ("nenhum documento em dois idiomas"), aprovada em 2026-12-22 e registrada como emenda nele. Vale só pra ela, porque é a porta de entrada do recrutador estrangeiro. O texto em inglês reaproveita o README onde der, pra não divergir.
 
-Todo texto das duas páginas passa pela `voz-romualdo`.
+Todo texto das páginas passa pela `voz-romualdo`.
 
 ## Layout do replay
 
 - Mapa ocupa a tela toda.
 - Painel flutuante no canto superior esquerdo, com margem das bordas. A altura acompanha o conteúdo e nunca encosta na borda de baixo: se faltar espaço, o painel rola por dentro.
-- No fim do painel, um botão leva a `/como-funciona/`.
-- Controles de tempo (relógio, play e pausa, velocidade, barra das 24 h) ficam fora do painel. Posição e estilo saem da parte visual.
+- O painel abre enxuto: título e frase, ônibus em circulação e dois botões lado a lado, "Como funciona" e "Estatísticas", que expandem ali mesmo (emenda de 2026-12-22). Os dois começam fechados e só um fica aberto por vez. "Como funciona" abre um texto curto, pra qualquer pessoa, e termina num botão pra `/como-funciona/`. "Estatísticas" abre os indicadores da hora e termina num botão pra `/estatisticas/`.
+- Controles de tempo (relógio, play e pausa, velocidade, barra das 24 h) ficam presos embaixo do painel, sempre visíveis, com ele aberto ou fechado.
 - No celular, o painel recolhe e abre por toque. Detalhe na parte visual.
-- No canto superior direito, em fonte pequena, a legenda das cores e o crédito dos dados dos ônibus à SPTrans, no computador e no celular (emenda de 2026-12-22, ver as decisões).
+- No canto superior direito, em fonte pequena, a legenda das cores e o crédito dos dados dos ônibus à SPTrans e dos corredores ao GeoSampa, no computador e no celular (emenda de 2026-12-22, ver as decisões).
 
 ## O que o painel mostra
+
+O relógio, a data e os ônibus em circulação ficam sempre à vista. Os outros indicadores ficam em "Estatísticas".
 
 Os números saem das tabelas por hora do gold, que guardam um valor por linha-sentido e hora. O painel mostra a cidade inteira, então junta as linhas somando as partes e dividindo no fim, nunca tirando a média da coluna já calculada (`SPEC-gold`).
 
@@ -126,6 +129,7 @@ Node 22 LTS (o da máquina é o 22.23.1), fixado em `site/.nvmrc`, `package-lock
 site/
   index.html              replay
   como-funciona/index.html
+  estatisticas/index.html
   src/                    TypeScript
   public/data/<run_id>/   gerado pelo export-replay, fora do git
   package.json
@@ -164,7 +168,7 @@ O comando `export-replay` fica em Python, em `src/peabiru/replay/`, com os teste
 
 ## Perguntas em aberto
 
-- Parte visual que falta: fonte dos nomes do mapa, forma e tamanho do ônibus, degradê de velocidade, movimento reduzido. Decidir num protótipo com dados da amostra.
+- Parte visual que falta: fonte dos nomes do mapa, forma e tamanho do ônibus, degradê de velocidade. Decidir num protótipo com dados da amostra.
 - Trilha ao longo do traçado: resolvida em 2026-12-22, com os vértices que se afastam mais de 15 m. Ver "Trilha pelo traçado".
 - Domínio do site: decidido o grátis (`*.pages.dev`).
 
@@ -180,13 +184,14 @@ O comando `export-replay` fica em Python, em `src/peabiru/replay/`, com os teste
 - Leituras com horário antes da janela da coleta são cortadas no replay. Se a silver deve tratá-las se decide depois de medir nas 24 h.
 - Nomes do mapa em português (`name:pt`, com o nome local como reserva).
 - O replay abre na mesma hora do relógio de quem visita, no horário de São Paulo.
-- Velocidades iniciais de 60x, 240x e 600x, ajustáveis depois do teste.
+- Velocidades de 60x, 240x e 600x. O replay abre em 60x pra todo mundo, inclusive pra quem pede menos movimento (emenda de 2026-12-22). Os botões mostram um, dois e três triângulos, e uma linha embaixo deles diz o que a escolhida faz: cada segundo na tela vale 1, 4 ou 10 minutos do dia. O leitor de tela e o `title` dizem o mesmo.
+- Na virada da hora, o aviso falado diz o que está à vista (emenda de 2026-12-22): com as estatísticas abertas, a velocidade e a espera médias da hora. Com elas fechadas, a hora e os ônibus em circulação.
 - Gráficos e barra de tempo na ordem do dia, de 0h a 24h em São Paulo, e não na ordem da coleta (emenda de 2026-12-22, pedida pelo Romualdo). Quem entra começa na hora do próprio relógio, então o começo da coleta não diz nada pra ele.
   - A hora que a coleta parte em duas (as 17h, de 17:05 a 17:05) aparece uma vez só. Hora sem dado fica vazia, nunca zero.
   - O relógio continua correndo na ordem da coleta, em loop. À meia-noite o cursor passa do fim da barra pro começo, e a data mostrada é a do instante, então ela muda também às 17:05, quando o loop fecha.
   - Pulo pra uma hora que a coleta não tem vai pro ponto com dados mais perto na barra. O trecho com dados é o mais grosso da barra. Segundo que existe nas duas pontas da coleta vale na primeira.
   - No teclado, Home vai pra 0h e End pro último segundo do dia. As setas param nas pontas da barra.
-- Legenda e crédito no canto superior direito (emenda de 2026-12-22). A legenda usa as cores do próprio código: do lento ao fluindo em degradê, na ponta da linha, sem dados e a linha dos corredores. O crédito cita o Olho Vivo, da SPTrans, como fonte dos dados dos ônibus, sem sugerir vínculo. Os dois deixam o ponteiro passar pro mapa, e a dica do ônibus desvia deles. A atribuição do mapa continua embaixo à direita no computador e no topo no celular, com a legenda logo abaixo.
+- Legenda e crédito no canto superior direito (emenda de 2026-12-22). A legenda usa as cores do próprio código: o degradê com "Lento" e "Fluindo" nas pontas, "Fim de linha/garagem", "Calculando velocidade" e "Corredor de ônibus", os mesmos termos da dica do ônibus. "Calculando velocidade" é o cinza, de ônibus com menos de 30 s de medida nos últimos 3 minutos: começo de viagem, saída do terminal ou depois de um salto. Que a cor compara com a média da cidade na hora fica explicado em "Como funciona". O crédito cita, numa frase só, o Olho Vivo, da SPTrans, como fonte dos dados dos ônibus e o GeoSampa como fonte dos corredores, sem sugerir vínculo. O mapa de fundo não é do GeoSampa e tem a própria atribuição. Os dois deixam o ponteiro passar pro mapa, e a dica do ônibus desvia deles. A atribuição do mapa continua embaixo à direita no computador e no topo no celular, com a legenda logo abaixo.
 - Barra de tempo presa embaixo do painel, igual no computador e no celular. No celular, o painel abre embaixo e some ao toque, deixando só o mapa.
 - Metrô e CPTM só como orientação, dos próprios tiles, sem número nem cor oficial.
 - Domínio grátis do Cloudflare Pages (`*.pages.dev`).

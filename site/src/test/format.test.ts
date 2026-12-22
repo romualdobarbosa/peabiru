@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCount, formatHour, formatMeasure, ofHour } from "../panel/format";
+import { formatCount, formatHour, formatMeasure, formatSpeed, ofHour } from "../panel/format";
 
 describe("formatCount", () => {
   it("separates the thousands as in Brazil, from one digit up", () => {
@@ -35,5 +35,13 @@ describe("ofHour", () => {
     expect(ofHour(1)).toBe("da 1h");
     expect(ofHour(2)).toBe("das 2h");
     expect(ofHour(14)).toBe("das 14h");
+  });
+});
+
+describe("formatSpeed", () => {
+  it("says how much of the day passes in a second on the screen", () => {
+    expect(formatSpeed(60)).toBe("Cada segundo na tela vale 1 minuto do dia");
+    expect(formatSpeed(240)).toBe("Cada segundo na tela vale 4 minutos do dia");
+    expect(formatSpeed(600)).toBe("Cada segundo na tela vale 10 minutos do dia");
   });
 });

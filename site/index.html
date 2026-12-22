@@ -11,14 +11,44 @@
     <!-- Shown by src/panel/panel.ts when the replay begins. It comes before
          the map, so that the keyboard gets to the time controls first. -->
     <section id="panel" aria-label="Painel do replay" hidden>
-      <div class="panel-body">
+      <div id="panel-body">
         <header>
           <h1>Peabiru</h1>
           <p>Os ônibus de São Paulo andando no mapa</p>
         </header>
         <p class="buses"><span>Ônibus em circulação agora</span> <strong id="bus-count"></strong></p>
-        <div id="indicators"><p>Carregando os indicadores</p></div>
-        <a class="how-it-works" href="como-funciona/">Como funciona</a>
+        <div class="section-buttons">
+          <button id="about-button" type="button" aria-expanded="false" aria-controls="about">
+            Como funciona
+          </button>
+          <button
+            id="statistics-button"
+            type="button"
+            aria-expanded="false"
+            aria-controls="statistics"
+          >
+            Estatísticas
+          </button>
+        </div>
+        <section id="about" aria-labelledby="about-button" hidden>
+          <p>
+            Este site mostra os ônibus municipais de São Paulo, os da SPTrans, andando pela cidade.
+            Os intermunicipais ficam de fora. Eu gravei as posições deles num dia e o mapa repete
+            essa gravação, não é ao vivo.
+          </p>
+          <p>
+            Cada ponto é um ônibus, e a cor compara a velocidade dele com a média da cidade naquela
+            hora. Quanto mais vermelho, mais lento. Laranja-claro é na média ou acima.
+          </p>
+          <p>
+            Dá pra aproximar o mapa e tocar num ônibus pra ver a linha, o destino e a velocidade.
+          </p>
+          <a class="page-link" href="como-funciona/">Saber como funciona em detalhes</a>
+        </section>
+        <section id="statistics" aria-labelledby="statistics-button" hidden>
+          <div id="indicators"><p>Carregando os indicadores</p></div>
+          <a class="page-link" href="estatisticas/">Ver a página de estatísticas</a>
+        </section>
       </div>
       <div class="time-bar" role="group" aria-label="Controles de tempo">
         <div class="time-controls">
@@ -30,11 +60,22 @@
           </button>
           <span id="clock"></span>
           <div id="speeds" role="group" aria-label="Velocidade do replay">
-            <button type="button" data-speed="60">60x</button>
-            <button type="button" data-speed="240">240x</button>
-            <button type="button" data-speed="600">600x</button>
+            <button type="button" data-speed="60">
+              <svg viewBox="0 0 8 10" aria-hidden="true"><path d="M0 0v10l8-5z" /></svg>
+            </button>
+            <button type="button" data-speed="240">
+              <svg viewBox="0 0 16 10" aria-hidden="true">
+                <path d="M0 0v10l8-5zm8 0v10l8-5z" />
+              </svg>
+            </button>
+            <button type="button" data-speed="600">
+              <svg viewBox="0 0 24 10" aria-hidden="true">
+                <path d="M0 0v10l8-5zm8 0v10l8-5zm8 0v10l8-5z" />
+              </svg>
+            </button>
           </div>
         </div>
+        <p id="speed-note"></p>
         <p id="date"></p>
         <div class="seek">
           <div id="seek-data" aria-hidden="true"></div>
@@ -46,18 +87,17 @@
     </section>
     <div id="corner">
       <aside id="legend" aria-label="Legenda do mapa e fonte dos dados">
-        <p>Velocidade comparada com a média da cidade na hora</p>
         <div class="scale" aria-hidden="true"></div>
         <p class="scale-ends">
-          <span><strong>Lento</strong> até a metade</span>
-          <span><strong>Fluindo</strong> na média ou acima</span>
+          <span>Lento</span>
+          <span>Fluindo</span>
         </p>
         <ul>
-          <li class="terminal">Na ponta da linha</li>
-          <li class="unknown">Sem dados</li>
+          <li class="terminal">Fim de linha/garagem</li>
+          <li class="unknown">Calculando velocidade</li>
           <li class="corridor">Corredor de ônibus</li>
         </ul>
-        <p class="credit">Dados dos ônibus do Olho Vivo, da SPTrans</p>
+        <p class="credit">Dados dos ônibus do Olho Vivo, da SPTrans, e corredores do GeoSampa</p>
       </aside>
       <p id="notice" role="status"></p>
     </div>

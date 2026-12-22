@@ -124,15 +124,15 @@ Pedida pelo Romualdo em 2026-12-22, antes do Checkpoint 2.
 
 Arquivos: `site/index.html`, `site/src/panel/`, `site/src/main.css`, `docs/spec/SPEC-replay-web.md`. Depende de: W8, W9 e W10.
 
-### - [ ] W10c: Ajustes de interface (M)
+### - [x] W10c: Ajustes de interface (M)
 
 Pedida pelo Romualdo em 2026-12-22, no Checkpoint 2, antes da versão mobile.
 
-- [ ] Crédito numa frase só: ônibus da SPTrans e corredores do GeoSampa.
-- [ ] Legenda enxuta: só "Lento" e "Fluindo" no degradê, "Fim de linha/garagem" e "Corredor de ônibus". O cinza deixa de se chamar "Sem dados".
-- [ ] O replay abre em 60x. As velocidades viram um, dois e três triângulos, com uma explicação curta do que cada uma faz.
-- [ ] Painel enxuto: título, ônibus em circulação e dois botões que expandem, "Como funciona" (texto curto pra qualquer pessoa, com link pra página detalhada) e "Estatísticas" (os indicadores de hoje, com link pra página de estatísticas). Os dois começam fechados.
-- [ ] `/estatisticas/` existe, com uma página mínima.
+- [x] Crédito numa frase só: ônibus da SPTrans e corredores do GeoSampa.
+- [x] Legenda enxuta: só "Lento" e "Fluindo" no degradê, "Fim de linha/garagem" e "Corredor de ônibus". O cinza deixa de se chamar "Sem dados".
+- [x] O replay abre em 60x. As velocidades viram um, dois e três triângulos, com uma explicação curta do que cada uma faz.
+- [x] Painel enxuto: título, ônibus em circulação e dois botões que expandem, "Como funciona" (texto curto pra qualquer pessoa, com link pra página detalhada) e "Estatísticas" (os indicadores de hoje, com link pra página de estatísticas). Os dois começam fechados.
+- [x] `/estatisticas/` existe, com uma página mínima.
 
 Arquivos: `site/`, `docs/spec/SPEC-replay-web.md`. Depende de: W10b.
 

@@ -63,14 +63,14 @@ export function describeBus(
   return {
     line: route ? `Linha ${route.route_id}` : "Ônibus",
     destination: route?.headsign ? `Sentido ${route.headsign}` : "",
-    terminal: isTerminal ? "Na ponta da linha" : "",
+    terminal: isTerminal ? "Fim de linha/garagem" : "",
     speed: isTerminal ? "" : speedText(windowSpeedKmh(trips, trip, point, time)),
     stopped: stoppedText(trips, trip, point, time),
   };
 }
 
 function speedText(kmh: number | null): string {
-  if (kmh === null) return "Sem dados pra medir a velocidade";
+  if (kmh === null) return "Calculando velocidade";
   return `${wholeNumber.format(kmh)} km/h nos últimos ${WINDOW_SECONDS / 60} min`;
 }
 

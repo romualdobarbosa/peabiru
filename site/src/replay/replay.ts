@@ -4,7 +4,7 @@ import type { Map as MapLibreMap } from "maplibre-gl";
 import { addCorridors } from "../layers/corridors";
 import { TRAILS_BEFORE } from "../map";
 import { BusFrame, tripRange } from "./buses";
-import { openingSpeed, ReplayClock } from "./clock";
+import { ReplayClock } from "./clock";
 import { paintBuses } from "./color";
 import type { HourTrips } from "./decode";
 import { carryHeadings } from "./headings";
@@ -40,8 +40,6 @@ export function startReplay(
 ): Replay {
   const { segments, end } = readTimeline(manifest);
   const clock = new ReplayClock(segments, startTime(manifest, new Date()));
-  const prefersReducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  clock.speed = openingSpeed(prefersReducedMotion);
   addCorridors(map, `${dataUrl}reference.json`, TRAILS_BEFORE);
 
   // Without the speed of the city there is nothing to compare with, but the buses still run.

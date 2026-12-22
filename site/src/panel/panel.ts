@@ -4,9 +4,10 @@ import type { Replay } from "../replay/replay";
 import type { Manifest } from "../replay/timeline";
 import { DayAxis } from "./day-axis";
 import { byId, createElement, setText } from "./dom";
-import { formatCount, NO_DATA } from "./format";
+import { formatCount, formatHour, NO_DATA } from "./format";
 import { createIndicators, type IndicatorsView } from "./indicators";
 import { RunTime } from "./run-time";
+import { startSections } from "./sections";
 import { startTimeBar } from "./time-bar";
 
 /** Up to this speed an hour lasts a minute, enough to hear about each one. */
@@ -23,6 +24,7 @@ export function startPanel(
   const list = byId("indicators", HTMLElement);
   const hourStatus = byId("hour-status", HTMLElement);
   const updateTimeBar = startTimeBar(clock, new RunTime(manifest), new DayAxis(manifest, end));
+  const isOpen = startSections();
   let view: IndicatorsView | null = null;
   let shownHour = clock.segment.hour;
 
@@ -33,8 +35,15 @@ export function startPanel(
     view?.show(hour);
     if (hour === shownHour) return;
     shownHour = hour;
-    const isSpoken = view && (!clock.isPlaying || clock.speed <= SPOKEN_SPEED);
-    setText(hourStatus, isSpoken ? view!.spoken() : "");
+    const isSpoken = !clock.isPlaying || clock.speed <= SPOKEN_SPEED;
+    setText(hourStatus, isSpoken ? hourText(hour) : "");
+  };
+
+  /** The new hour for who hears it, with only what the panel is showing. */
+  const hourText = (hour: number): string => {
+    if (view && isOpen("statistics")) return view.spoken();
+    const count = replay.trips ? ` Ônibus em circulação agora, ${busText()}.` : "";
+    return `${formatHour(hour)}.${count}`;
   };
 
   const busText = (): string => {

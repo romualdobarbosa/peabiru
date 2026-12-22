@@ -32,10 +32,10 @@
 }
 
 /* The only part that scrolls. The time bar stays under it. */
-.panel-body {
+#panel-body {
   flex: 0 1 auto;
   min-height: 0;
-  padding: 12px 10px 16px 16px;
+  padding: 12px 10px 12px 16px;
   overflow-y: auto;
   scrollbar-gutter: stable;
   overscroll-behavior: contain;
@@ -69,11 +69,71 @@
 }
 
 #panel h2 {
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
   color: var(--soft);
   font-size: 12px;
   font-weight: 500;
+}
+
+/* They stay in sight while what they opened scrolls under them. */
+.section-buttons {
+  position: sticky;
+  z-index: 1;
+  top: -12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0 -4px -4px;
+  padding: 4px;
+  background: rgb(14 22 39);
+}
+
+.section-buttons button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.section-buttons button::after {
+  width: 6px;
+  height: 6px;
+  border: solid currentcolor;
+  border-width: 0 1.5px 1.5px 0;
+  content: "";
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.section-buttons button[aria-expanded="true"] {
+  border-color: var(--text);
+}
+
+.section-buttons button[aria-expanded="true"]::after {
+  transform: translateY(2px) rotate(225deg);
+}
+
+#panel-body > section {
+  padding-top: 12px;
+}
+
+#about p + p {
+  margin-top: 8px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #panel-body > section {
+    animation: section-in 160ms ease-out;
+  }
+
+  .section-buttons button::after {
+    transition: transform 160ms ease-out;
+  }
+}
+
+@keyframes section-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
 }
 
 .indicator {
@@ -219,20 +279,58 @@
   line-height: 1.2;
 }
 
+#speed-note,
 #date {
-  margin: 6px 0 2px;
   color: var(--soft);
   font-size: 12px;
 }
 
+#panel #speed-note {
+  margin-top: 4px;
+  text-align: right;
+}
+
+#panel #date {
+  margin: 8px 0 2px;
+}
+
+/* In one piece, so that its first triangle is not taken for the play button. */
 #speeds {
   display: flex;
-  gap: 4px;
   margin-left: auto;
 }
 
+#panel #speeds button {
+  position: relative;
+  display: grid;
+  width: 40px;
+  border-radius: 0;
+  place-items: center;
+}
+
+#speeds button + button {
+  margin-left: -1px;
+}
+
+#panel #speeds button:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+#panel #speeds button:last-child {
+  border-radius: 0 6px 6px 0;
+}
+
+#speeds button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  z-index: 1;
+}
+
+#speeds svg {
+  height: 8px;
+  fill: currentcolor;
+}
+
 #panel button,
-.how-it-works {
+.page-link {
   border: 1px solid var(--edge);
   border-radius: 6px;
   background: var(--control);
@@ -246,7 +344,7 @@
   padding: 4px 6px;
 }
 
-#panel :is(button, .how-it-works):hover {
+#panel :is(button, .page-link):hover {
   border-color: var(--soft);
 }
 
@@ -261,10 +359,12 @@
   color: #0b1220;
 }
 
-#play {
+#panel #play {
   display: grid;
   flex: none;
   width: 36px;
+  height: 36px;
+  border-radius: 50%;
   place-items: center;
 }
 
@@ -325,7 +425,7 @@
   background: var(--soft);
 }
 
-.how-it-works {
+.page-link {
   display: block;
   margin-top: 12px;
   padding: 8px;
@@ -350,11 +450,11 @@
     bottom: 8px;
     left: 8px;
     width: auto;
-    max-height: 55dvh;
+    max-height: 65dvh;
   }
 
   /* On phones the scrollbar goes over the content, and takes no room. */
-  .panel-body,
+  #panel-body,
   .time-bar {
     padding-right: 16px;
   }

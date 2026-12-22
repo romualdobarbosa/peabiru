@@ -3,6 +3,7 @@ import { DAY_SECONDS } from "../replay/timeline";
 import { createTicks } from "./chart";
 import type { DayAxis } from "./day-axis";
 import { byId, createElement, setText } from "./dom";
+import { formatSpeed } from "./format";
 import type { RunTime } from "./run-time";
 import { seekByKey } from "./seek-keys";
 
@@ -22,6 +23,7 @@ export function startTimeBar(
   const clockText = byId("clock", HTMLElement);
   const dateText = byId("date", HTMLElement);
   const speeds = [...byId("speeds", HTMLElement).querySelectorAll("button")];
+  const speedNote = byId("speed-note", HTMLElement);
   seek.max = String(DAY_SECONDS);
   byId("seek-ticks", HTMLElement).append(...createTicks());
   for (const { from, to } of axis.spans) {
@@ -50,6 +52,7 @@ export function startTimeBar(
       for (const button of speeds) {
         button.ariaPressed = String(Number(button.dataset.speed) === speed);
       }
+      setText(speedNote, formatSpeed(speed));
     }
 
     const minute = runTime.minute(time);
@@ -91,6 +94,7 @@ export function startTimeBar(
     update();
   });
   for (const button of speeds) {
+    button.title = button.ariaLabel = formatSpeed(Number(button.dataset.speed));
     button.addEventListener("click", () => {
       clock.speed = Number(button.dataset.speed);
       update();

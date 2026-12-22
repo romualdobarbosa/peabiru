@@ -54,7 +54,7 @@ describe("describeBus", () => {
   });
 
   it("does not make up a speed", () => {
-    expect(tip(running, 10).speed).toBe("Sem dados pra medir a velocidade");
+    expect(tip(running, 10).speed).toBe("Calculando velocidade");
   });
 
   it("says for how long it has been standing, in whole minutes that have passed", () => {
@@ -75,11 +75,11 @@ describe("describeBus", () => {
   it("says that it is at the end of the line, without a speed", () => {
     const arriving = [p(0, 0), p(300, 1500, TERMINAL), p(900, 1500, TERMINAL)];
     expect(tip(arriving, 480)).toMatchObject({
-      terminal: "Na ponta da linha",
+      terminal: "Fim de linha/garagem",
       speed: "",
       stopped: "Parado há 3 min",
     });
-    expect(tip(arriving, 200)).toMatchObject({ terminal: "Na ponta da linha", speed: "" });
+    expect(tip(arriving, 200)).toMatchObject({ terminal: "Fim de linha/garagem", speed: "" });
   });
 });
 
