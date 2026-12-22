@@ -36,6 +36,11 @@ describe("buildMapStyle", () => {
     expect(JSON.stringify(style.layers)).not.toContain("name_en");
   });
 
+  it("asks for no icon that the sprite does not have", () => {
+    expect(JSON.stringify(darkStyle)).toContain("circle-11");
+    expect(JSON.stringify(style.layers)).not.toContain("circle-11");
+  });
+
   it("keeps road numbers as labels of the motorways", () => {
     const motorway = style.layers.find((layer) => layer.id === "highway_name_motorway");
     expect(motorway?.layout).toMatchObject({ "text-field": ["to-string", ["get", "ref"]] });

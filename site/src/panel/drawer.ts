@@ -12,6 +12,8 @@ export interface Drawer {
   readonly isOpen: boolean;
   /** The part of the screen that the panel covers, or will cover while it is not shown. */
   box(): Box;
+  /** The same, but while someone searches it is the place that the panel goes back to. */
+  restingBox(): Box;
   /** Leaves only the time controls. On a wide screen it does nothing. */
   close(): void;
   /** Calls the listener when what `box` returns may be another, with the replay paused too. */
@@ -49,17 +51,26 @@ export function startDrawer(): Drawer {
   button.addEventListener("click", () => set(!isWanted));
   compact.addEventListener("change", show);
 
+  const box = (): Box => {
+    const { hidden } = panel;
+    panel.hidden = false;
+    // Closed, the panel keeps its height, but only the time bar is there to be seen.
+    const rect = (isOpen() ? panel : timeBar).getBoundingClientRect();
+    panel.hidden = hidden;
+    return rect;
+  };
+
   return {
     get isOpen() {
       return isOpen();
     },
-    box() {
-      const { hidden } = panel;
-      panel.hidden = false;
-      // Closed, the panel keeps its height, but only the time bar is there to be seen.
-      const box = (isOpen() ? panel : timeBar).getBoundingClientRect();
-      panel.hidden = hidden;
-      return box;
+    box,
+    restingBox() {
+      const isSearching = panel.classList.contains("searching");
+      panel.classList.remove("searching");
+      const resting = box();
+      panel.classList.toggle("searching", isSearching);
+      return resting;
     },
     close() {
       if (compact.matches) set(false);

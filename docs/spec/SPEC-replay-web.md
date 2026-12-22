@@ -185,7 +185,14 @@ O comando `export-replay` fica em Python, em `src/peabiru/replay/`, com os teste
   - Acha pelo começo do número, com ou sem o hífen, e pelas palavras do destino, sem ligar pra acento, maiúscula ou ponto. As abreviações do GTFS valem por extenso também ("jardim" acha "Jd."). Número vem antes de destino.
   - Cada resultado é uma linha com os dois sentidos juntos, e escolher acende os dois.
   - Os ônibus da linha ficam com a cor de velocidade de sempre, maiores, e a trilha mais grossa. Os outros ficam bem apagados, com a trilha e o contorno. São desenhados duas vezes: todos numa camada quase transparente, e os da linha por cima. Assim a cor de cada ponto não é refeita. As trilhas da linha são copiadas uma vez por escolha e por hora.
-  - A posição da rota no `routes.json` é a mesma em todas as horas, então o destaque atravessa a virada, o pulo e o loop. O mapa não se move sozinho.
+  - A posição da rota no `routes.json` é a mesma em todas as horas, então o destaque atravessa a virada, o pulo e o loop.
+  - Ao escolher uma linha, o mapa vai até ela (emenda de 2026-12-22, W12b, pedida pelo Romualdo). Na W12 ele não se movia.
+    - Enquadra os pontos de todas as viagens da linha na hora carregada, dos dois sentidos, e não só onde os ônibus estão no instante. As leituras já vêm em cima do traçado (ADR 0012), então um GPS ruim não leva o enquadramento pra fora da linha, e nenhum ponto é descartado.
+    - Chega no máximo ao zoom 13, um antes da visão de bairro. Linha comprida fica mais longe, pra caber inteira. Quem quiser mais perto aproxima.
+    - Desconta o painel como ele está, aberto ou recolhido, e no celular já de volta ao lugar. Desvia também da legenda, a não ser que isso deixe a linha com menos da metade do tamanho, o que acontece em tela pequena. Nesse caso parte dela pode passar por baixo da legenda.
+    - O `padding` do mapa não muda. A inclinação e a rotação também não: com o mapa inclinado, ele se afasta até a linha caber.
+    - Só a escolha move o mapa. Virada de hora, pulo, loop, limpar e recolher o painel não movem. Se a hora ainda está baixando, ele vai uma vez quando ela chega, a não ser que a pessoa mexa no mapa, limpe ou troque de linha antes. Se a linha não roda naquela hora, ele fica onde está.
+    - O movimento dura 0,8 s e um gesto o interrompe. Com `prefers-reduced-motion`, vai direto.
   - Embaixo do campo fica quantos ônibus da linha rodam agora, em número exato, e o contador da cidade não muda. Entre uma viagem e outra o ônibus some da conta por um instante, então o número da tela só troca depois de 0,4 s errado. Linha sem ônibus no momento diz isso, e o destaque continua.
   - O X limpa. Escape fecha a lista e, com ela fechada, limpa. O texto apagado inteiro também limpa.
   - A dica prefere os ônibus acesos dentro do raio do toque ou do mouse. Os apagados ainda respondem.

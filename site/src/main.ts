@@ -6,6 +6,7 @@ import { startDrawer } from "./panel/drawer";
 import { ofHour } from "./panel/format";
 import { paddingFor } from "./panel/free-space";
 import { startLegend } from "./panel/legend";
+import { startLineView } from "./panel/line-view";
 import { loneTap } from "./panel/lone-tap";
 import { startPanel } from "./panel/panel";
 import { startSearch } from "./panel/search";
@@ -44,7 +45,9 @@ async function main(): Promise<void> {
   await styled;
   const replay = startReplay(map, manifest, DATA_URL, indicators);
   startPanel(replay, manifest, indicators, drawer);
-  startSearch(replay, ROUTES_URL);
+  // The search comes first, so that in each frame it writes in the panel before this measures it.
+  startSearch(replay, ROUTES_URL, (routes) => showLine(routes));
+  const showLine = startLineView(map, replay, { panelBox: () => drawer.restingBox(), legend });
   const emptyTap = loneTap(() => drawer.close());
   addEventListener("pointerdown", emptyTap.press, { capture: true });
   const updateTooltip = startTooltip(map, replay, ROUTES_URL, {

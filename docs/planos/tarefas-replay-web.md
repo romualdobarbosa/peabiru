@@ -172,6 +172,16 @@ Arquivos: `site/src/panel/`, `site/src/styles/`. Depende de: W9.
 
 Arquivos: `site/src/panel/search.ts`, `site/src/replay/`. Depende de: W8 e W9.
 
+### - [x] W12b: O mapa vai até a linha (S)
+
+Pedida pelo Romualdo em 2026-12-22, depois de usar a busca.
+
+- [x] Escolher uma linha enquadra ela inteira no espaço livre, com zoom no máximo 13, no computador e no celular, com o painel aberto e recolhido.
+- [x] Só a escolha move o mapa, e um gesto interrompe. Com a hora ainda baixando, ele vai uma vez quando os dados chegam.
+- [x] Com `prefers-reduced-motion`, o mapa vai direto.
+
+Arquivos: `site/src/panel/`, `site/src/main.ts`, `site/src/style/map-style.ts`, `docs/spec/SPEC-replay-web.md`. Depende de: W11 e W12.
+
 ### - [ ] W13: Conferência no navegador (S)
 
 - [ ] Chrome DevTools: sem erro no console, quadros por segundo no pico, tamanho baixado, e a primeira tela antes das horas seguintes.

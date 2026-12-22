@@ -28,8 +28,14 @@ export function foundText(found: number): string {
 /**
  * Connects the search of the panel. The line that is chosen stands out on the map until
  * another one is, or until the field is cleared.
+ *
+ * @param onChoose Gets the routes of each line that is chosen, or null when it is cleared.
  */
-export function startSearch(replay: Replay, routesUrl: string): void {
+export function startSearch(
+  replay: Replay,
+  routesUrl: string,
+  onChoose: (routes: readonly number[] | null) => void,
+): void {
   const panel = byId("panel", HTMLElement);
   const box = byId("search", HTMLElement);
   const input = byId("search-input", HTMLInputElement);
@@ -118,7 +124,9 @@ export function startSearch(replay: Replay, routesUrl: string): void {
     clearButton.hidden = line === null;
     lineCount.hidden = line === null;
     panel.classList.toggle("filtered", line !== null);
-    replay.highlight(line?.routes ?? null);
+    const routes = line?.routes ?? null;
+    replay.highlight(routes);
+    onChoose(routes);
   };
 
   const clear = (): void => {

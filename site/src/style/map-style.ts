@@ -93,6 +93,8 @@ function restyleLayer(original: LayerSpecification): LayerSpecification {
       "text-font": [LABEL_FONT],
       ...(usesName && { "text-field": PORTUGUESE_NAME }),
     };
+    // The dot of the cities, for zooms below 9, is not in the sprite either.
+    if (layer.id.startsWith("place_")) delete layer.layout["icon-image"];
   }
 
   return { ...layer, paint } as LayerSpecification;
