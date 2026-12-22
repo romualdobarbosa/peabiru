@@ -64,3 +64,22 @@ Medições feitas a pedido do Romualdo, sem o vigia acordar. Em todas as checage
 | 22/12 13:31 | 13,80 milhões | 1.175 MB | 1.650 MB | 2,3 a 2,8 s | 424 MB |
 
 O cache parou perto de 1,65 GB: o Mongo tira páginas antigas de dados pra manter os índices. Os índices cresceram ~42 MB por hora entre 10:04 e 13:31, o que leva a ~1,3 GB no fim, dentro do cache.
+
+## Fim da coleta, 22/12 17:05
+
+O coletor parou às 17:05:37 com `collection run coleta-2026-12-21 ended after 7784 cycles (duration reached), 0 snapshots still pending`, exit code 0. Conferido no log antes do `finish.sh`, por causa da linha `stop requested` que sobrou da troca de máquina.
+
+`infra/finish.sh coleta-2026-12-21`, de 17:10 a ~17:30:
+
+- Contagem da coleta no Mongo da VM: 8.212 `raw_snapshots`, 16.546.212 `readings`, 0 previsões.
+- Dump do banco `peabiru` inteiro (inclui os testes feitos na VM; o manifest diz quais contagens são da coleta): 16.745.982 `readings` e 8.256 `raw_snapshots`, arquivo de 2.358.544.572 bytes, md5 `67f458166d540ce0f9fbb55654eed1c7`.
+- Cópia pra `gs://peabiru-coleta-dados/coleta-2026-12-21/`: arquivo e manifest com o mesmo tamanho e md5 na VM e no bucket. O script imprimiu `destroy released`.
+
+Nada foi apagado. O destroy é do Romualdo.
+
+## Resumo do plantão
+
+- Checagens do vigia: 433 `ok`, 4 `problem` e 1 `ended`. Das 4, uma é do vigia anterior ao plantão (17:36, com mínimo de 15), duas levaram ao acordar das 19:22 e uma (19:27:45, 3 snapshots) caiu na janela da troca de máquina.
+- Acordares: 1 por problema (19:22, gravação lenta) e 1 pelo fim da coleta.
+- Tempo sem snapshot: 3 min 51 s, todo na troca pra e2-medium.
+- O que ficou garantido: 24 h de coleta com um snapshot a cada ~10 s depois da troca, dump conferido por md5 no bucket, VM intacta até o destroy.
