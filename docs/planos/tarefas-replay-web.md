@@ -28,16 +28,16 @@ Aprovada pelo Romualdo em 2026-12-22, depois da W1.
 
 Arquivos: `src/peabiru/gold/`, `src/peabiru/reference/gtfs.py`, `src/peabiru/cli.py`, `dbt/models/map/`, `dbt/models/sources.yml`, os testes e os docs do gold. Depende de: W1.
 
-### - [ ] W2: `export-replay`: formato e horas (M)
+### - [x] W2: `export-replay`: formato e horas (M)
 
-- [ ] `peabiru export-replay <run_id>` grava `manifest.json`, `routes.json` e os `trips-HH.bin.gz` do spec em `site/public/data/<run_id>/`.
-- [ ] Ida e volta da quantização com erro de no máximo meio passo, inclusive nos cantos da caixa.
-- [ ] Viagem que atravessa a virada da hora aparece nos dois arquivos, com um ponto de folga de cada lado.
-- [ ] Pontos fora da janela da coleta saem, e a viagem que fica sem ponto some.
-- [ ] Cada ponto leva a marca de ponta da linha, com a regra de 500 m ou 10% do gold.
-- [ ] `routes.json` traz linha, sentido e destino.
-- [ ] O manifesto traz tamanho e SHA-256 certos de cada arquivo e o manifesto do gold como origem. Falha no meio não deixa pasta que pareça completa.
-- [ ] Um arquivo pequeno de exemplo, gerado por este código, fica em `site/src/test/fixtures/` pra a W6.
+- [x] `peabiru export-replay <run_id>` grava `manifest.json`, `routes.json` e os `trips-HH.bin.gz` do spec em `site/public/data/<run_id>/`.
+- [x] Ida e volta da quantização com erro de no máximo meio passo, inclusive nos cantos da caixa.
+- [x] Viagem que atravessa a virada da hora aparece nos dois arquivos, com um ponto de folga de cada lado.
+- [x] Pontos fora da janela da coleta saem, e a viagem que fica sem ponto some.
+- [x] Cada ponto leva a marca de ponta da linha, com a regra de 500 m ou 10% do gold.
+- [x] `routes.json` traz linha, sentido e destino.
+- [x] O manifesto traz tamanho e SHA-256 certos de cada arquivo e o manifesto do gold como origem. Falha no meio não deixa pasta que pareça completa.
+- [x] Um arquivo pequeno de exemplo, gerado por este código, fica em `site/src/test/fixtures/` pra a W6.
 
 Arquivos: `src/peabiru/replay/`, `src/peabiru/cli.py`, `tests/replay/`, `site/src/test/fixtures/`. Depende de: W1.
 

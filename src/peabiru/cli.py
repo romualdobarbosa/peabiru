@@ -27,6 +27,7 @@ from peabiru.reference import gtfs
 from peabiru.reference import headways
 from peabiru.reference import stops
 from peabiru.reference import validate
+from peabiru.replay import export as replay_export
 from peabiru.silver import build
 from peabiru.silver import quality
 from peabiru.silver import stage
@@ -35,6 +36,7 @@ REFERENCE_DIR = pathlib.Path("data/reference")
 EXPORT_DIR = pathlib.Path("data/export")
 SILVER_DIR = pathlib.Path("data/silver")
 GOLD_DIR = pathlib.Path("data/gold")
+SITE_DATA_DIR = pathlib.Path("site/public/data")
 
 app = typer.Typer(
     help="São Paulo buses on a map: collection, queries and export.",
@@ -373,6 +375,39 @@ def export_gold_command(
     typer.echo(
         f"  total {sum(table.size_bytes for table in result.tables)} bytes"
     )
+
+
+@app.command("export-replay")
+def export_replay_command(
+    run_id: Annotated[
+        str, typer.Argument(help="Collection run, e.g. amostra-2026-12-18.")
+    ],
+    gold_dir: Annotated[
+        pathlib.Path,
+        typer.Option(help="Where the gold is, in <gold_dir>/<run_id>."),
+    ] = GOLD_DIR,
+    out_dir: Annotated[
+        pathlib.Path,
+        typer.Option(
+            help="Local directory; the files go in <out_dir>/<run_id>."
+        ),
+    ] = SITE_DATA_DIR,
+) -> None:
+    """Exports the gold of a collection run to the files of the site.
+
+    Replaces a previous export of the same run only when every file is
+    written.
+    """
+    try:
+        result = replay_export.export_replay(run_id, gold_dir, out_dir)
+    except (ValueError, OSError) as error:
+        typer.echo(f"peabiru export-replay: {error}.", err=True)
+        raise typer.Exit(code=1) from error
+    typer.echo(f"Exported the replay of {run_id} to {result.directory}:")
+    files = result.manifest["files"]
+    for file in files:
+        typer.echo(f"  {file['file']:<24} {file['size_bytes']:>14} bytes")
+    typer.echo(f"  total {sum(file['size_bytes'] for file in files)} bytes")
 
 
 def _echo_table(name: str, rows: int, size_bytes: int) -> None:
