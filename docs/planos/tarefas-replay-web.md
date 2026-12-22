@@ -18,6 +18,16 @@ Tudo é desenvolvido com a amostra `amostra-2026-12-18`. Nenhuma tarefa consulta
 
 Arquivos: `src/peabiru/gold/load.py`, `tests/gold/test_load.py`, `dbt/models/replay/`, `dbt/models/map/`, `dbt/models/sources.yml`, `docs/spec/SPEC-gold.md`, `docs/planos/plano-gold.md`, `docs/evidencias/gold-2026-12-20.md` (consumo). Depende de: nada.
 
+### - [x] W1b: Janela, corredores e destino da volta no gold (S)
+
+Aprovada pelo Romualdo em 2026-12-22, depois da W1.
+
+- [x] O `export-gold` grava a janela da coleta no manifesto, pela chegada do primeiro e do último snapshot.
+- [x] `src_corridors` ganha o traçado, e o gold ganha a tabela `corridors`.
+- [x] A volta das linhas cortadas recebe como destino o outro lado do nome da linha, quando o nome tem dois lados e um deles é o destino da ida.
+
+Arquivos: `src/peabiru/gold/`, `src/peabiru/reference/gtfs.py`, `src/peabiru/cli.py`, `dbt/models/map/`, `dbt/models/sources.yml`, os testes e os docs do gold. Depende de: W1.
+
 ### - [ ] W2: `export-replay`: formato e horas (M)
 
 - [ ] `peabiru export-replay <run_id>` grava `manifest.json`, `routes.json` e os `trips-HH.bin.gz` do spec em `site/public/data/<run_id>/`.

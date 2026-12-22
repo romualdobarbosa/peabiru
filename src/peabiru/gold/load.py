@@ -20,13 +20,18 @@ collection run has its own dataset, ``peabiru_<run_id>``.
   silver, on the same scale as ``distance_along_m``: it goes from 0 to
   ``length_m``. The halves of a split route each start at 0.
 - ``headsign`` is the one the GTFS gives to the route direction. The return
-  half of a split route has none, and gets a null instead of a guess.
+  half of a split route has none there, and gets the other side of the name of
+  the route: "Cptm Perus - Morro Doce" goes to "Morro Doce" and comes back to
+  "Cptm Perus". Where the name does not settle it (``return_headsign``), it is
+  null instead of a guess.
 - ``src_scheduled_headways`` has the hour of the day, from 0 to 23, instead of
   the time band. The GTFS describes the round trip of a split route as one
   direction, so both halves get its headways (ADR 0017).
 - ``src_corridors`` has the corridors a reading can have, with any ``routes``.
   GeoSampa splits some corridors into features with their own names, such as
   "... - TRECHO RUDGE". The shortest one is the name of the whole corridor.
+  ``geography`` is a multi-line with every feature, not simplified. BigQuery
+  may change its vertices, which is fine for a thin line on a map.
 - ``src_predictions`` keeps the predictions whose stop did not match, with a
   null ``stop_id``, so that none disappears without being counted.
 
@@ -122,7 +127,11 @@ SCHEMAS = {
         "hour": "INTEGER",
         "headway_secs": "INTEGER",
     },
-    "src_corridors": {"corridor_id": "INTEGER", "name": "STRING"},
+    "src_corridors": {
+        "corridor_id": "INTEGER",
+        "name": "STRING",
+        "geography": "GEOGRAPHY",
+    },
     "src_predictions": {
         "vehicle_id": "STRING",
         "route_id": "STRING",
@@ -153,6 +162,12 @@ _GEOGRAPHY_BYTES = 16
 _VERTEX_BYTES = 24
 
 _WGS84 = "EPSG:4326"
+
+# Between the two ends of a route in its name, as in "Cptm Perus - Morro Doce".
+# A hyphen without spaces belongs to the name of a place.
+_NAME_SEPARATOR = " - "
+_NAME_SIDES = 2
+_RETURN_DIRECTION = 1
 _HOURS_PER_DAY = 24
 
 # Readings in memory at a time.
@@ -300,13 +315,8 @@ def prepare(
                 )
             ],
             "src_corridors": [
-                pa.Table.from_pandas(
-                    corridor_names(
-                        gpd.read_parquet(
-                            reference_dir / geosampa.CORRIDORS_FILE
-                        )
-                    ),
-                    preserve_index=False,
+                _corridors(
+                    gpd.read_parquet(reference_dir / geosampa.CORRIDORS_FILE)
                 )
             ],
             "src_predictions": [read(build.PREDICTIONS_FILE)],
@@ -466,6 +476,50 @@ def corridor_names(layer: gpd.GeoDataFrame) -> pd.DataFrame:
     )
 
 
+def return_headsign(
+    route_long_name: str | None, outbound_headsign: str | None
+) -> str | None:
+    """Finds where a route comes back to, in its name.
+
+    Args:
+        route_long_name: The name in ``routes.txt``, such as
+            "Cptm Perus - Morro Doce".
+        outbound_headsign: The destination of the other direction, such as
+            "Morro Doce".
+
+    Returns:
+        The other side of the name, without the spaces around it. None if the
+        name does not have exactly two sides, or neither is the outbound
+        headsign; only the spaces at the ends are ignored.
+    """
+    if pd.isna(route_long_name) or pd.isna(outbound_headsign):
+        return None
+    sides = [side.strip() for side in route_long_name.split(_NAME_SEPARATOR)]
+    outbound = outbound_headsign.strip()
+    if len(sides) != _NAME_SIDES or outbound not in sides:
+        return None
+    sides.remove(outbound)
+    return sides[0] or None
+
+
+def _corridors(layer: gpd.GeoDataFrame) -> pa.Table:
+    """One row per corridor, with its name and all its features in one shape."""
+    names = corridor_names(layer)
+    usable = corridors.usable_corridors(layer)
+    lines = usable.geometry.groupby(usable[corridors.CORRIDOR_CODE]).agg(
+        lambda parts: shapely.multilinestrings(
+            shapely.get_parts(parts.to_numpy())
+        )
+    )
+    return _with_geography(
+        gpd.GeoDataFrame(
+            names,
+            geometry=lines.loc[names["corridor_id"]].to_numpy(),
+            crs=layer.crs,
+        )
+    )
+
+
 def _check_silver(silver_dir: pathlib.Path) -> dict[str, Any]:
     """Checks that a silver is approved and whole, and returns its report."""
     name = silver_dir.resolve().name
@@ -536,6 +590,12 @@ def _check_reference(reference_dir: pathlib.Path, gtfs_date: str) -> None:
                 f"the silver used the GTFS of {gtfs_date}, but "
                 f"{reference_dir / name} is of {date}"
             )
+    path = reference_dir / gtfs.ROUTE_DIRECTIONS_FILE
+    if "route_long_name" not in pq.read_schema(path).names:
+        raise LoadError(
+            f"{path} has no column route_long_name; "
+            f"run `peabiru reference gtfs data/raw/gtfs/{gtfs_date}.zip`"
+        )
 
 
 def _check_routes(
@@ -615,12 +675,33 @@ def _with_geography(frame: gpd.GeoDataFrame) -> pa.Table:
 def _with_headsign(
     route_directions: gpd.GeoDataFrame, reference_dir: pathlib.Path
 ) -> gpd.GeoDataFrame:
-    """Adds the headsign of the GTFS, null where the GTFS has none."""
+    """Adds the headsign of the GTFS.
+
+    Where the return half of a split route has none, it comes from the name of
+    the route, or stays null. One that the GTFS gives is never replaced.
+    """
     keys = ["route_id", "direction_id"]
-    headsigns = pd.read_parquet(
-        reference_dir / gtfs.ROUTE_DIRECTIONS_FILE, columns=[*keys, "headsign"]
+    layer = pd.read_parquet(
+        reference_dir / gtfs.ROUTE_DIRECTIONS_FILE,
+        columns=[*keys, "headsign", "route_long_name"],
     )
-    return route_directions.merge(headsigns, on=keys, how="left")
+    result = route_directions.merge(
+        layer[[*keys, "headsign"]], on=keys, how="left"
+    )
+    outbound = layer[layer["direction_id"] != _RETURN_DIRECTION]
+    from_name = {
+        row.route_id: return_headsign(row.route_long_name, row.headsign)
+        for row in outbound.itertuples()
+    }
+    is_missing = (
+        result["is_split"]
+        & (result["direction_id"] == _RETURN_DIRECTION)
+        & result["headsign"].isna()
+    )
+    result.loc[is_missing, "headsign"] = result.loc[is_missing, "route_id"].map(
+        from_name
+    )
+    return result
 
 
 def _with_shape_arrays(table: pa.Table, frame: gpd.GeoDataFrame) -> pa.Table:

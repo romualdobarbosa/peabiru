@@ -74,9 +74,9 @@ sources:
             description: Whether the route was cut in two halves (ADR 0017).
           - name: headsign
             description: >
-              Destination shown on the bus, from the GTFS. Null in the return
-              half of a split route, because the GTFS gives only the one of the
-              round trip.
+              Destination shown on the bus, from the GTFS. The GTFS gives none
+              to the return half of a split route: there it is the other side of
+              the name of the route, or null when the name does not settle it.
           - name: shape_lons
             description: >
               Longitude of each vertex of the shape, WGS 84, in order, exactly
@@ -157,6 +157,10 @@ sources:
           - name: name
             description: Name of the corridor in GeoSampa.
             data_tests: [not_null]
+          - name: geography
+            description: >
+              Every stretch of the corridor in operation, in WGS 84. BigQuery
+              may change its vertices.
       - name: src_predictions
         description: >
           One row per prediction that the API gave, as the silver typed it. A

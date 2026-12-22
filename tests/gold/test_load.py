@@ -26,6 +26,7 @@ from peabiru import cli
 from peabiru import config
 from peabiru.gold import load
 from peabiru.silver import build
+from peabiru.silver import corridors
 
 RUN_ID = "test-run"
 GTFS_DATE = "2026-12-18"
@@ -189,6 +190,12 @@ def make_silver(root: pathlib.Path, run_id: str = RUN_ID) -> pathlib.Path:
     return out
 
 
+def _corridor_vertex(feature_code: int, north_m: float) -> tuple:
+    """A vertex of a corridor feature of ``make_reference``, in metres."""
+    x, y = _TO_UTM(*PRACA)
+    return (x + 1000 * feature_code, y + north_m)
+
+
 def make_reference(root: pathlib.Path) -> pathlib.Path:
     """Writes the three layers that the load reads."""
     root.mkdir(parents=True)
@@ -226,19 +233,26 @@ def make_reference(root: pathlib.Path) -> pathlib.Path:
                 "nm_origem",
             ],
         ),
-        geometry=[shapely.LineString([(0, 0), (1, 1)])] * len(corridors),
+        # Each one east of the one before, so that they can be told apart.
+        geometry=[
+            shapely.LineString(
+                [_corridor_vertex(code, 0), _corridor_vertex(code, 100)]
+            )
+            for code, *_ in corridors
+        ],
         crs="EPSG:31983",
     ).to_parquet(root / "corridors.parquet")
     # The return half of "split" has no headsign of its own.
     headsigns = [
-        ("A", 0, "Terminal"),
-        ("A", 1, "Praça"),
-        ("B", 0, "Lapa"),
-        ("split", 0, "Centro"),
-        ("metro", 0, "Luz"),
+        ("A", 0, "Terminal", "Terminal - Praça"),
+        ("A", 1, "Praça", "Terminal - Praça"),
+        ("B", 0, "Lapa", "Lapa - Luz"),
+        ("split", 0, "Centro", "Vila Nova  - Centro "),
+        ("metro", 0, "Luz", "Luz - Lapa"),
     ]
     pd.DataFrame(
-        headsigns, columns=["route_id", "direction_id", "headsign"]
+        headsigns,
+        columns=["route_id", "direction_id", "headsign", "route_long_name"],
     ).to_parquet(root / "route_directions.parquet")
     names = (
         "scheduled_headways.parquet",
@@ -330,7 +344,7 @@ def test_tables_have_the_columns_of_the_contract(prepare):
             "hour",
             "headway_secs",
         ],
-        "src_corridors": ["corridor_id", "name"],
+        "src_corridors": ["corridor_id", "name", "geography"],
         "src_predictions": [
             "vehicle_id",
             "route_id",
@@ -413,7 +427,7 @@ def test_shape_distances_are_metres_of_the_silver(prepare):
     assert end == row["length_m"]
 
 
-def test_headsign_is_null_where_the_gtfs_has_none(prepare):
+def test_the_return_half_takes_the_other_side_of_the_name(prepare):
     _, tables = prepare()
 
     directions = tables["src_route_directions"].to_pylist()
@@ -425,8 +439,54 @@ def test_headsign_is_null_where_the_gtfs_has_none(prepare):
         ("A", 1): "Praça",
         ("B", 0): "Lapa",
         ("split", 0): "Centro",
-        ("split", 1): None,
+        ("split", 1): "Vila Nova",
     }
+
+
+@pytest.mark.parametrize(
+    ("name", "outbound", "expected"),
+    [
+        ("Cptm Perus - Morro Doce", "Morro Doce", "Cptm Perus"),
+        ("Morro Doce - Cptm Perus", "Morro Doce", "Cptm Perus"),
+        (" Perus  -  Morro Doce ", "Morro Doce  ", "Perus"),
+        # A hyphen without spaces belongs to the name of a place.
+        ("Grajaú - Embu-guaçu", "Embu-guaçu", "Grajaú"),
+        ("Terminais - Terminais", "Terminais", "Terminais"),
+        ("Vila - Metrô - Masp", "Metrô - Masp", None),
+        ("Vila - Metrô - Masp", "Masp", None),
+        ("Vila - Centro", "Luz", None),
+        # Only the spaces at the ends are forgiven.
+        ("Vila - Centro", "centro", None),
+        ("Vila - Jd.  Sul", "Jd. Sul", None),
+        ("Circular", "Circular", None),
+        (" - Centro", "Centro", None),
+        (None, "Centro", None),
+        ("Vila - Centro", None, None),
+    ],
+)
+def test_return_headsign(name, outbound, expected):
+    assert load.return_headsign(name, outbound) == expected
+
+
+def test_a_headsign_of_the_gtfs_is_never_replaced(prepare, reference_dir):
+    path = reference_dir / "route_directions.parquet"
+    layer = pd.read_parquet(path)
+    # "A" has two directions of its own and "B" one, and neither was cut.
+    layer.loc[layer["route_id"] == "A", "route_long_name"] = "Terminal - Luz"
+    layer.loc[layer["direction_id"] == 1, "headsign"] = None
+    extra = pd.DataFrame(
+        [("split", 1, "Do GTFS", "Vila Nova - Centro")], columns=layer.columns
+    )
+    pd.concat([layer, extra]).to_parquet(path)
+
+    _, tables = prepare()
+
+    headsigns = {
+        (row["route_id"], row["direction_id"]): row["headsign"]
+        for row in tables["src_route_directions"].to_pylist()
+    }
+    assert headsigns["split", 1] == "Do GTFS"
+    assert headsigns["A", 1] is None
 
 
 def test_both_halves_of_a_split_route_have_the_schedule(prepare):
@@ -482,10 +542,30 @@ def test_bands_that_are_not_one_per_hour_are_refused(bands, message):
 def test_corridors_have_one_name_each(prepare):
     _, tables = prepare()
 
-    assert tables["src_corridors"].to_pylist() == [
+    names = tables["src_corridors"].select(["corridor_id", "name"])
+    assert names.to_pylist() == [
         {"corridor_id": 1, "name": "CORREDOR Z"},
         {"corridor_id": 3, "name": "CORREDOR X"},
     ]
+
+
+def test_corridors_have_every_feature_in_operation(prepare):
+    _, tables = prepare()
+
+    geographies = shapely.from_wkb(
+        tables["src_corridors"]["geography"].to_numpy()
+    )
+    assert [shape.geom_type for shape in geographies] == ["MultiLineString"] * 2
+    # The features of each corridor, by their code: 3, then 1 and 2.
+    for shape, codes in zip(geographies, ([3], [1, 2]), strict=True):
+        assert len(shape.geoms) == len(codes)
+        for line, code in zip(shape.geoms, codes, strict=True):
+            vertices = [_TO_UTM(*vertex) for vertex in line.coords]
+            np.testing.assert_allclose(
+                vertices,
+                [_corridor_vertex(code, 0), _corridor_vertex(code, 100)],
+                atol=1e-3,
+            )
 
 
 def test_predictions_without_a_stop_are_kept(prepare):
@@ -674,6 +754,23 @@ def test_headsigns_of_another_gtfs_stop_before_sending(
     assert "of 2026-12-19" in result.output
 
 
+def test_a_reference_without_route_names_stops_before_sending(
+    no_cloud, silver_dir, reference_dir
+):
+    path = reference_dir / "route_directions.parquet"
+    layer = pd.read_parquet(path)
+    layer.drop(columns="route_long_name").to_parquet(path)
+
+    result = _run(silver_dir, "--reference-dir", reference_dir)
+
+    assert result.exit_code == 1
+    assert "has no column route_long_name" in result.output
+    assert (
+        f"run `peabiru reference gtfs data/raw/gtfs/{GTFS_DATE}.zip`"
+        in result.output
+    )
+
+
 def test_settings_errors_do_not_show_the_env_file(
     no_cloud, monkeypatch, tmp_path, silver_dir
 ):
@@ -771,11 +868,29 @@ def test_sample_keys_and_schedule(tmp_path):
         )
         assert away.max() < 1e-6
 
-    # Only return halves of split routes lack a headsign.
+    # Only return halves whose route name has more than two sides.
     no_headsign = directions[directions["headsign"].isna()]
-    assert len(no_headsign) == 204
-    assert no_headsign["is_split"].all()
-    assert (no_headsign["direction_id"] == 1).all()
+    assert set(
+        zip(no_headsign["route_id"], no_headsign["direction_id"], strict=True)
+    ) == {("271C-10", 1), ("874C-10", 1)}
+    by_key = directions.set_index(["route_id", "direction_id"])["headsign"]
+    # "Cptm Perus - Morro Doce" in routes.txt.
+    assert by_key["1014-10", 0] == "Morro Doce"
+    assert by_key["1014-10", 1] == "Cptm Perus"
+
+    # Every feature of the corridors, vertex by vertex.
+    layer = corridors.usable_corridors(
+        gpd.read_parquet(REFERENCE / "corridors.parquet")
+    )
+    loaded = tables["all"]["src_corridors"].to_pandas()
+    assert len(loaded) == 13
+    shapes = shapely.from_wkb(loaded["geography"].to_numpy())
+    assert shapely.get_num_geometries(shapes).sum() == len(layer) == 33
+    layer = layer.sort_values(["cd_identificador_original", "cd_identificador"])
+    np.testing.assert_array_equal(
+        shapely.get_coordinates(shapes),
+        shapely.get_coordinates(layer.geometry.to_crs("EPSG:4326")),
+    )
 
     # Terminal Jardim Britânia, as in stops.txt of the GTFS.
     stops = tables["all"]["src_stops"].to_pandas()

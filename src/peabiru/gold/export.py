@@ -29,10 +29,16 @@ default, along the plane. The file does not say ``"edges": "spherical"``,
 because geopandas warns about it at every read and then ignores it; the
 vertices of a route are tens of meters apart, where the two hardly differ.
 
-Manifest. ``manifest.json`` has the run, the dataset, when it was exported and,
-for each table, its file, rows, size, SHA-256, sort key and when BigQuery last
-changed it. Only ``exported_at`` changes between two exports of the same
-build.
+Manifest. ``manifest.json`` has the run, the dataset, the window of the
+collection, when it was exported and, for each table, its file, rows, size,
+SHA-256, sort key and when BigQuery last changed it. Only ``exported_at``
+changes between two exports of the same build.
+
+Window. ``window`` has the ``start`` and ``end`` of the collection run: when
+the first and the last raw snapshots arrived, from the manifest that ``peabiru
+export`` wrote. The readings do not tell it, because the API may give positions
+captured hours before the collection began. It is read before BigQuery is
+reached.
 
 Complete or absent. Everything is written to ``<run_id>.partial`` and renamed
 to ``<run_id>`` at the end, as the silver does. If anything fails, the partial
@@ -56,8 +62,10 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import shapely
 
+from peabiru.collector import export as collector_export
 from peabiru.gold import load
 from peabiru.silver import build
+from peabiru.silver import stage
 
 MANIFEST_FILE = "manifest.json"
 
@@ -72,6 +80,7 @@ KEYS = {
     "replay_trips": ("trip_key",),
     "route_directions": ("route_id", "direction_id"),
     "stops": ("route_id", "direction_id", "stop_sequence"),
+    "corridors": ("corridor_id",),
 }
 """The tables exported, in order, with the columns that sort them."""
 
@@ -186,7 +195,10 @@ class BigQuerySource:
 
 
 def export_gold(
-    run_id: str, project: str, out_dir: pathlib.Path
+    run_id: str,
+    project: str,
+    out_dir: pathlib.Path,
+    export_dir: pathlib.Path,
 ) -> ExportResult:
     """Exports the gold of a collection run from BigQuery.
 
@@ -194,12 +206,14 @@ def export_gold(
         run_id: The collection run id.
         project: The id of the Google Cloud project.
         out_dir: Where to create the folder of the run.
+        export_dir: Where ``peabiru export`` wrote the folder of the run.
 
     Returns:
         What was written.
 
     Raises:
-        ExportError: If the run id cannot name a dataset, BigQuery cannot be
+        ExportError: If the run id cannot name a dataset, the window of the
+            collection is not in ``export_dir``, BigQuery cannot be
             reached, a table is missing, or the rows do not match. Nothing is
             left in ``out_dir`` then, and a previous export stays as it was.
         OSError: If writing fails, with the same guarantee.
@@ -208,9 +222,12 @@ def export_gold(
         dataset = load.dataset_name(run_id)
     except load.LoadError as error:
         raise ExportError(str(error)) from error
+    window = read_window(export_dir, run_id)
     try:
         with bigquery.Client(project=project, location=load.LOCATION) as client:
-            return export(BigQuerySource(client, dataset), run_id, out_dir)
+            return export(
+                BigQuerySource(client, dataset), run_id, out_dir, window=window
+            )
     except (
         api_exceptions.GoogleAPIError,
         auth_exceptions.GoogleAuthError,
@@ -225,6 +242,7 @@ def export(
     run_id: str,
     out_dir: pathlib.Path,
     *,
+    window: Mapping[str, str],
     now: dt.datetime | None = None,
 ) -> ExportResult:
     """Writes every table of ``KEYS`` from a source.
@@ -233,6 +251,7 @@ def export(
         source: Where the tables come from.
         run_id: The collection run id, which names the folder.
         out_dir: Where to create the folder of the run.
+        window: What ``read_window`` returned, for the manifest.
         now: When the export happens, for the manifest; the current time if
             None.
 
@@ -288,6 +307,7 @@ def export(
         manifest = {
             "run_id": run_id,
             "dataset": dataset,
+            "window": dict(window),
             "exported_at": exported_at,
             "tables": entries,
         }
@@ -298,6 +318,45 @@ def export(
         shutil.rmtree(partial, ignore_errors=True)
         raise
     return ExportResult(directory=directory, dataset=dataset, tables=tables)
+
+
+def read_window(export_dir: pathlib.Path, run_id: str) -> dict[str, str]:
+    """Returns when a collection run began and ended.
+
+    Args:
+        export_dir: Where ``peabiru export`` wrote the folder of the run.
+        run_id: The collection run id.
+
+    Returns:
+        ``start`` and ``end``, in ISO 8601 and UTC: when the first and the last
+        raw snapshots arrived.
+
+    Raises:
+        ExportError: If the manifest of the export is missing or does not have
+            them.
+    """
+    path = export_dir / run_id / collector_export.MANIFEST
+    try:
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        entry = manifest["files"][stage.RAW_SNAPSHOTS_FILE]
+        window = {"start": entry["min"], "end": entry["max"]}
+        start, end = map(_parse_utc, window.values())
+        if start > end:
+            raise ValueError("it ends before it starts")
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise ExportError(
+            f"no window of the collection in {path}: {error!r}; "
+            "run `peabiru export`"
+        ) from error
+    return window
+
+
+def _parse_utc(text: str) -> dt.datetime:
+    """Reads an instant that must be written in UTC, with a Z."""
+    moment = dt.datetime.fromisoformat(text)
+    if not text.endswith("Z"):
+        raise ValueError(f"{text} is not in UTC")
+    return moment
 
 
 def read_manifest(directory: pathlib.Path) -> dict:

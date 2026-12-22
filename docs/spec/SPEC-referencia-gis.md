@@ -10,7 +10,7 @@ Preparar as camadas de referência que a silver cruza com as leituras: traçados
 
 1. **GTFS** (`peabiru reference gtfs <zip>`): lê um zip do GTFS (o da coleta ou o baixado pra desenvolvimento) e gera:
    - `shapes.parquet`: um LineString por traçado, em EPSG:31983, com o comprimento em metros.
-   - `route_directions.parquet`: linha, sentido, traçado e nome do destino. É a chave pra casar com a API.
+   - `route_directions.parquet`: linha, sentido, traçado, nome do destino (`headsign`) e nome da linha (`route_long_name`, do `routes.txt`, como veio). É a chave pra casar com a API. O nome da linha é o que dá ao gold o destino da volta nas linhas cortadas.
    - `stops.parquet`: pontos de parada em EPSG:31983, com a sequência e a distância na rota de cada ponto em cada linha-sentido.
    - `scheduled_headways.parquet`: intervalo planejado por linha-sentido e faixa de horário (`frequencies.txt`).
 2. **GeoSampa** (`peabiru reference geosampa`): baixa pelo WFS as camadas `corredor_onibus`, `subprefeitura` e `distrito_municipal`, em EPSG:31983, e grava um GeoParquet por camada.

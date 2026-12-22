@@ -32,6 +32,7 @@ from peabiru.silver import quality
 from peabiru.silver import stage
 
 REFERENCE_DIR = pathlib.Path("data/reference")
+EXPORT_DIR = pathlib.Path("data/export")
 SILVER_DIR = pathlib.Path("data/silver")
 GOLD_DIR = pathlib.Path("data/gold")
 
@@ -336,6 +337,13 @@ def export_gold_command(
             help="Local directory; the files go in <out_dir>/<run_id>."
         ),
     ] = GOLD_DIR,
+    export_dir: Annotated[
+        pathlib.Path,
+        typer.Option(
+            help="Where `peabiru export` wrote the run; its manifest gives "
+            "the window of the collection."
+        ),
+    ] = EXPORT_DIR,
 ) -> None:
     """Exports the gold tables of a collection run to Parquet.
 
@@ -353,7 +361,9 @@ def export_gold_command(
         typer.echo(f"peabiru export-gold: {problems}.", err=True)
         raise typer.Exit(code=1) from error
     try:
-        result = gold_export.export_gold(run_id, settings.gcp_project, out_dir)
+        result = gold_export.export_gold(
+            run_id, settings.gcp_project, out_dir, export_dir
+        )
     except (gold_export.ExportError, OSError) as error:
         typer.echo(f"peabiru export-gold: {error}.", err=True)
         raise typer.Exit(code=1) from error

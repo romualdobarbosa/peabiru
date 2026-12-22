@@ -93,12 +93,14 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 
 ## Replay-web, abertas em 2026-12-22
 
-- [ ] De onde o `export-replay` tira a janela da coleta: o gold não guarda o início e o fim. Sem ela, sobram indicadores às 9h, 11h e 12h na amostra, de leituras atrasadas. Precisa do Romualdo antes da W2
-- [ ] De onde sai o traçado dos corredores do `reference.json`: o gold só tem o nome, e o combinado é o site usar só o gold. Precisa do Romualdo antes da W2
-- [ ] Destino da volta nas linhas cortadas: `headsign` nulo em 204 linhas-sentido da amostra, porque o GTFS só traz o da ida. Precisa do Romualdo
+- [x] De onde o `export-replay` tira a janela da coleta: do manifesto do gold, que o `export-gold` preenche a partir de `data/export/<run_id>/manifest.json` (2026-12-22)
+- [x] De onde sai o traçado dos corredores do `reference.json`: da tabela `corridors` do gold (2026-12-22)
+- [x] Destino da volta nas linhas cortadas: o outro lado do nome da linha (2026-12-22). Preencheu 202 das 204
+- [ ] Destino da volta das duas que sobraram, `271C-10` e `874C-10`, e se `6082-10` ("Conexão Terminais" nos dois sentidos) e `606C-10` (volta pra "Circular") ficam como estão. Precisa do Romualdo
+- [ ] Antes da carga da coleta de 24 h, rodar `peabiru reference gtfs` de novo com o GTFS dela: o `load` recusa a referência sem `route_long_name`
 - [ ] Na W3, não inserir vértices entre dois pontos na mesma posição com distância diferente: 123 pares na amostra, de 5 m a 1.914 m, provavelmente onde o traçado passa duas vezes pelo mesmo lugar. Um ônibus parado daria uma volta
 - [ ] Linha cortada que no GTFS só tem o sentido 1: o destino cairia na volta. Na referência de 2026-12-18 só a `502J-21` tem apenas esse sentido, e ela não está na silver da amostra. Conferir na coleta de 24 h
-- [ ] `teste-previsoes-2026-12-18` ficou no contrato antigo da carga. Recarregar antes de rodar o `dbt build` nele
+- [ ] `teste-previsoes-2026-12-18` ficou no contrato antigo da carga e sem a tabela `corridors`. Recarregar antes de rodar o `dbt build` ou o `export-gold` nele. Até lá, a parte dele no teste bigquery da exportação falha
 - [ ] Rodar o teste `test_loading_again_replaces_the_tables` (marca bigquery) com as colunas novas. Ele cria outro dataset e ainda não rodou nesta versão
 - [ ] Link pras licenças do estilo do mapa (CC BY 4.0) e da Inter na página "como funciona". Os textos já estão em `site/public/licenses/`
 

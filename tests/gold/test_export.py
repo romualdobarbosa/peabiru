@@ -30,6 +30,10 @@ BUILT_AT = "2026-12-20T12:00:00Z"
 NOW = dt.datetime(2026, 12, 20, 15, 0, tzinfo=dt.UTC)
 LATER = dt.datetime(2026, 12, 21, 9, 30, tzinfo=dt.UTC)
 UTC = pa.timestamp("us", tz="UTC")
+WINDOW = {
+    "start": "2026-12-18T16:14:09.396Z",
+    "end": "2026-12-18T18:13:59.643Z",
+}
 
 _PASSAGE = pa.schema(
     [
@@ -133,6 +137,17 @@ def _tables() -> dict[str, pa.Table]:
             "geography": ["POINT(-46.71 -23.41)", "POINT(-46.7 -23.4)"],
         }
     )
+    corridors = pa.table(
+        {
+            "corridor_id": pa.array([3, 1], pa.int64()),
+            "corridor_name": ["X", "Z"],
+            "geography": [
+                "MULTILINESTRING((-46.7 -23.4, -46.71 -23.41), "
+                "(-46.72 -23.42, -46.73 -23.43))",
+                "LINESTRING(-46.6 -23.5, -46.61 -23.51)",
+            ],
+        }
+    )
     predictions = pa.table(
         {
             "prediction_key": pa.array([3, 1, 2], pa.int64()),
@@ -157,6 +172,7 @@ def _tables() -> dict[str, pa.Table]:
         "replay_trips": replay,
         "route_directions": route_directions,
         "stops": stops,
+        "corridors": corridors,
     }
 
 
@@ -213,7 +229,9 @@ def _files(directory: pathlib.Path) -> dict[str, bytes]:
 
 
 def test_writes_every_table_and_a_manifest(tmp_path):
-    result = export.export(FakeSource(_tables()), RUN_ID, tmp_path, now=NOW)
+    result = export.export(
+        FakeSource(_tables()), RUN_ID, tmp_path, window=WINDOW, now=NOW
+    )
 
     assert result.directory == tmp_path / RUN_ID
     assert result.dataset == "peabiru_test_run"
@@ -225,6 +243,7 @@ def test_writes_every_table_and_a_manifest(tmp_path):
     assert manifest["run_id"] == RUN_ID
     assert manifest["dataset"] == "peabiru_test_run"
     assert manifest["exported_at"] == "2026-12-20T15:00:00Z"
+    assert manifest["window"] == WINDOW
     for name, table in _tables().items():
         entry = manifest["tables"][name]
         path = result.directory / entry["file"]
@@ -239,7 +258,9 @@ def test_writes_every_table_and_a_manifest(tmp_path):
 
 
 def test_rows_are_sorted_by_the_key(tmp_path):
-    result = export.export(FakeSource(_tables()), RUN_ID, tmp_path, now=NOW)
+    result = export.export(
+        FakeSource(_tables()), RUN_ID, tmp_path, window=WINDOW, now=NOW
+    )
 
     def read(name):
         return pq.read_table(result.directory / f"{name}.parquet")
@@ -258,7 +279,9 @@ def test_rows_are_sorted_by_the_key(tmp_path):
 
 
 def test_values_and_types_are_kept(tmp_path):
-    result = export.export(FakeSource(_tables()), RUN_ID, tmp_path, now=NOW)
+    result = export.export(
+        FakeSource(_tables()), RUN_ID, tmp_path, window=WINDOW, now=NOW
+    )
 
     hourly = pq.read_table(result.directory / "route_wait_hourly.parquet")
     assert hourly.schema == _HOURLY
@@ -276,7 +299,9 @@ def test_values_and_types_are_kept(tmp_path):
 
 
 def test_geographies_are_geoparquet(tmp_path):
-    result = export.export(FakeSource(_tables()), RUN_ID, tmp_path, now=NOW)
+    result = export.export(
+        FakeSource(_tables()), RUN_ID, tmp_path, window=WINDOW, now=NOW
+    )
 
     lines = gpd.read_parquet(result.directory / "route_directions.parquet")
     assert lines.geometry.name == "geography"
@@ -296,14 +321,25 @@ def test_geographies_are_geoparquet(tmp_path):
     stops = gpd.read_parquet(result.directory / "stops.parquet")
     assert list(stops["stop_sequence"]) == [1, 2]
     assert stops.geometry.iloc[0].equals(shapely.Point(-46.7, -23.4))
+    corridors = gpd.read_parquet(result.directory / "corridors.parquet")
+    assert list(corridors["corridor_id"]) == [1, 3]
+    assert list(corridors.geom_type) == ["LineString", "MultiLineString"]
 
 
 def test_the_same_tables_in_another_order_give_the_same_files(tmp_path):
     first = export.export(
-        FakeSource(_tables()), RUN_ID, tmp_path / "first", now=NOW
+        FakeSource(_tables()),
+        RUN_ID,
+        tmp_path / "first",
+        window=WINDOW,
+        now=NOW,
     )
     second = export.export(
-        FakeSource(_reversed(_tables())), RUN_ID, tmp_path / "second", now=LATER
+        FakeSource(_reversed(_tables())),
+        RUN_ID,
+        tmp_path / "second",
+        window=WINDOW,
+        now=LATER,
     )
 
     first_files = _files(first.directory)
@@ -318,10 +354,14 @@ def test_the_same_tables_in_another_order_give_the_same_files(tmp_path):
 
 
 def test_exporting_again_replaces_the_folder(tmp_path):
-    export.export(FakeSource(_tables()), RUN_ID, tmp_path, now=NOW)
+    export.export(
+        FakeSource(_tables()), RUN_ID, tmp_path, window=WINDOW, now=NOW
+    )
     (tmp_path / RUN_ID / "stray.txt").write_text("old")
 
-    export.export(FakeSource(_tables()), RUN_ID, tmp_path, now=LATER)
+    export.export(
+        FakeSource(_tables()), RUN_ID, tmp_path, window=WINDOW, now=LATER
+    )
 
     assert not (tmp_path / RUN_ID / "stray.txt").exists()
     manifest = export.read_manifest(tmp_path / RUN_ID)
@@ -335,7 +375,7 @@ def test_a_missing_table_writes_nothing(tmp_path):
     source = FakeSource(tables)
 
     with pytest.raises(export.ExportError, match="replay_trips"):
-        export.export(source, RUN_ID, tmp_path, now=NOW)
+        export.export(source, RUN_ID, tmp_path, window=WINDOW, now=NOW)
 
     assert source.reads == []
     assert list(tmp_path.iterdir()) == []
@@ -350,12 +390,18 @@ def test_a_missing_table_writes_nothing(tmp_path):
     ids=["read fails", "rows do not match"],
 )
 def test_a_failure_keeps_the_previous_export(tmp_path, spoil):
-    export.export(FakeSource(_tables()), RUN_ID, tmp_path, now=NOW)
+    export.export(
+        FakeSource(_tables()), RUN_ID, tmp_path, window=WINDOW, now=NOW
+    )
     before = _files(tmp_path / RUN_ID)
 
     with pytest.raises((OSError, export.ExportError)):
         export.export(
-            FakeSource(_tables(), **spoil), RUN_ID, tmp_path, now=LATER
+            FakeSource(_tables(), **spoil),
+            RUN_ID,
+            tmp_path,
+            window=WINDOW,
+            now=LATER,
         )
 
     assert [p.name for p in tmp_path.iterdir()] == [RUN_ID]
@@ -366,7 +412,7 @@ def test_a_failure_without_a_previous_export_leaves_no_folder(tmp_path):
     source = FakeSource(_tables(), fail_on="stops")
 
     with pytest.raises(OSError, match="connection lost"):
-        export.export(source, RUN_ID, tmp_path, now=NOW)
+        export.export(source, RUN_ID, tmp_path, window=WINDOW, now=NOW)
 
     assert list(tmp_path.iterdir()) == []
 
@@ -375,7 +421,7 @@ def test_fewer_rows_than_bigquery_says_is_an_error(tmp_path):
     source = FakeSource(_tables(), reported_rows={"headways": 4})
 
     with pytest.raises(export.ExportError, match="headways has 4 rows"):
-        export.export(source, RUN_ID, tmp_path, now=NOW)
+        export.export(source, RUN_ID, tmp_path, window=WINDOW, now=NOW)
 
 
 def test_a_table_without_its_key_is_an_error(tmp_path):
@@ -383,7 +429,9 @@ def test_a_table_without_its_key_is_an_error(tmp_path):
     tables["stops"] = tables["stops"].drop_columns(["stop_sequence"])
 
     with pytest.raises(export.ExportError, match="stops has no column"):
-        export.export(FakeSource(tables), RUN_ID, tmp_path, now=NOW)
+        export.export(
+            FakeSource(tables), RUN_ID, tmp_path, window=WINDOW, now=NOW
+        )
     assert list(tmp_path.iterdir()) == []
 
 
@@ -391,9 +439,67 @@ def test_a_partial_folder_of_a_killed_export_is_removed(tmp_path):
     (tmp_path / f"{RUN_ID}.partial").mkdir()
     (tmp_path / f"{RUN_ID}.partial" / "headways.parquet").write_text("cut")
 
-    export.export(FakeSource(_tables()), RUN_ID, tmp_path, now=NOW)
+    export.export(
+        FakeSource(_tables()), RUN_ID, tmp_path, window=WINDOW, now=NOW
+    )
 
     assert [p.name for p in tmp_path.iterdir()] == [RUN_ID]
+
+
+# The window of the collection run.
+
+
+def _write_source_manifest(
+    root: pathlib.Path, run_id: str = RUN_ID, **raw_snapshots
+) -> pathlib.Path:
+    """Writes the manifest of ``peabiru export``; returns its root."""
+    times = {"min": WINDOW["start"], "max": WINDOW["end"], **raw_snapshots}
+    readings = {
+        "min": "2026-12-18T12:13:45.000Z",
+        "max": "2026-12-18T18:13:59.000Z",
+    }
+    files = {
+        "raw_snapshots.jsonl.gz": {"time_field": "received_at", **times},
+        "readings.jsonl.gz": {"time_field": "captured_at", **readings},
+    }
+    directory = root / run_id
+    directory.mkdir(parents=True)
+    (directory / "manifest.json").write_text(json.dumps({"files": files}))
+    return root
+
+
+def test_the_window_is_when_the_snapshots_arrived(tmp_path):
+    # Not when the readings were captured, which starts hours before.
+    root = _write_source_manifest(tmp_path / "export")
+
+    assert export.read_window(root, RUN_ID) == WINDOW
+
+
+@pytest.mark.parametrize(
+    "times",
+    [
+        {"min": None, "max": None},
+        {"max": 1797610449396},
+        {"min": "yesterday"},
+        {"min": "2026-12-18T16:14:09.396"},
+        {"min": "2026-12-18T13:14:09.396-03:00"},
+        {"min": WINDOW["end"], "max": WINDOW["start"]},
+    ],
+)
+def test_a_window_that_is_not_two_instants_is_an_error(tmp_path, times):
+    root = _write_source_manifest(tmp_path / "export", **times)
+
+    with pytest.raises(export.ExportError, match=r"no window.*peabiru export"):
+        export.read_window(root, RUN_ID)
+
+
+@pytest.mark.parametrize("text", ["{", "[]", '{"files": {}}'])
+def test_a_manifest_without_the_snapshots_is_an_error(tmp_path, text):
+    root = _write_source_manifest(tmp_path / "export")
+    (root / RUN_ID / "manifest.json").write_text(text)
+
+    with pytest.raises(export.ExportError, match=r"no window.*peabiru export"):
+        export.read_window(root, RUN_ID)
 
 
 # The command line.
@@ -437,13 +543,25 @@ def test_missing_settings_stop_before_reaching_bigquery(
     assert "fake-token-123" not in result.output
 
 
+def test_no_window_stops_before_reaching_bigquery(no_cloud, tmp_path):
+    result = _run(RUN_ID, "--out-dir", tmp_path / "gold")
+
+    assert result.exit_code == 1
+    assert "manifest.json" in result.output
+    assert "run `peabiru export`" in result.output
+    assert not (tmp_path / "gold").exists()
+
+
 def test_no_login_is_a_clear_error(no_cloud, monkeypatch, tmp_path):
     def no_login(*args, **kwargs):
         raise auth_exceptions.DefaultCredentialsError("no credentials")
 
     monkeypatch.setattr(bigquery, "Client", no_login)
+    export_dir = _write_source_manifest(tmp_path / "export")
 
-    result = _run(RUN_ID, "--out-dir", tmp_path / "gold")
+    result = _run(
+        RUN_ID, "--out-dir", tmp_path / "gold", "--export-dir", export_dir
+    )
 
     assert result.exit_code == 1
     assert "no credentials; nothing was written" in result.output
@@ -454,8 +572,8 @@ def test_the_command_shows_what_it_wrote(no_cloud, monkeypatch, tmp_path):
     monkeypatch.setattr(
         export,
         "export_gold",
-        lambda run_id, project, out_dir: export.export(
-            FakeSource(_tables()), run_id, out_dir, now=NOW
+        lambda run_id, project, out_dir, export_dir: export.export(
+            FakeSource(_tables()), run_id, out_dir, window=WINDOW, now=NOW
         ),
     )
 
@@ -471,6 +589,7 @@ def test_the_command_shows_what_it_wrote(no_cloud, monkeypatch, tmp_path):
 
 # Against BigQuery.
 
+DATA = pathlib.Path(__file__).parents[2] / "data"
 DATASETS = ["amostra-2026-12-18", "teste-previsoes-2026-12-18"]
 
 
@@ -489,8 +608,12 @@ def project() -> str:
 def test_two_exports_of_bigquery_give_the_same_content(
     project, tmp_path, run_id
 ):
-    first = export.export_gold(run_id, project, tmp_path / "first")
-    second = export.export_gold(run_id, project, tmp_path / "second")
+    if not (DATA / "export" / run_id).is_dir():
+        pytest.skip(f"needs the local export of {run_id}, out of git")
+    first, second = (
+        export.export_gold(run_id, project, tmp_path / name, DATA / "export")
+        for name in ("first", "second")
+    )
 
     first_files = _files(first.directory)
     second_files = _files(second.directory)

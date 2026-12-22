@@ -30,10 +30,12 @@ Um dataset por coleta, `peabiru_<run_id>`, com `_` no lugar de `-`. Mudar uma co
 | `src_stops` | `route_id`, `direction_id`, `stop_sequence`, `stop_id`, `stop_name`, `distance_along_m`, `geography` |
 | `src_route_directions` | `route_id`, `direction_id`, `length_m`, `is_split`, `headsign`, `shape_lons`, `shape_lats`, `shape_distances_m`, `geography` |
 | `src_scheduled_headways` | `route_id`, `direction_id`, `hour`, `headway_secs` |
-| `src_corridors` | `corridor_id`, `name` |
+| `src_corridors` | `corridor_id`, `name`, `geography` |
 | `src_predictions` | `vehicle_id`, `route_id`, `direction_id`, `stop_id`, `queried_at`, `arrival_at` |
 
-Em `src_route_directions`, `shape_lons`, `shape_lats` e `shape_distances_m` são arrays de `FLOAT64` (modo `REPEATED`), do mesmo tamanho e na ordem dos vértices da silver. A distância é medida no CRS da silver, em metros, na mesma escala da `distance_along_m` das leituras: começa em 0 e termina em `length_m`, também em cada metade de linha cortada. O `headsign` vem de `route_directions.parquet`, da referência, e fica nulo onde o GTFS não tem aquele sentido. Colunas acrescentadas em 2026-12-22 pro `replay-web`.
+Em `src_route_directions`, `shape_lons`, `shape_lats` e `shape_distances_m` são arrays de `FLOAT64` (modo `REPEATED`), do mesmo tamanho e na ordem dos vértices da silver. A distância é medida no CRS da silver, em metros, na mesma escala da `distance_along_m` das leituras: começa em 0 e termina em `length_m`, também em cada metade de linha cortada. O `headsign` vem de `route_directions.parquet`, da referência. Na volta das linhas cortadas, que o GTFS não tem, ele sai do nome da linha (`route_long_name`), pela regra do `SPEC-gold.md`, ou fica nulo. Uma referência gerada antes dessa coluna é recusada, com o comando a rodar. Colunas acrescentadas em 2026-12-22 pro `replay-web`.
+
+Em `src_corridors`, `geography` é um MultiLineString em WGS 84 com todos os trechos em operação do corredor, sem simplificar. São os mesmos corredores que a silver usa no `corridor_id`. Coluna acrescentada em 2026-12-22 pro `replay-web`.
 
 ## Decisões deste plano
 

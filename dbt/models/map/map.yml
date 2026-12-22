@@ -41,8 +41,9 @@ models:
         data_tests: [not_null]
       - name: headsign
         description: >
-          Destination shown on the bus, from the GTFS. Null in the return half of
-          a split route, because the GTFS gives only the one of the round trip.
+          Destination shown on the bus, from the GTFS. The GTFS gives none to the
+          return half of a split route: there it is the other side of the name of
+          the route, or null when the name does not settle it.
       - name: shape_lons
         description: >
           Longitude of each vertex of the shape, WGS 84, in order, exactly as in
@@ -101,3 +102,23 @@ models:
           - geography_is_valid:
               arguments:
                 types: [ST_Point]
+
+  - name: corridors
+    description: >
+      One row per bus corridor in operation, for the map of the replay. The same
+      corridors as the `corridor_id` of the readings. The shape joins every
+      stretch of the corridor, and BigQuery may change its vertices: it is for a
+      thin line on the map, not for measuring.
+    columns:
+      - name: corridor_id
+        description: Number of the corridor, as in `corridor_speed_hourly`.
+        data_tests: [not_null, unique]
+      - name: corridor_name
+        description: Name of the corridor in GeoSampa.
+        data_tests: [not_null]
+      - name: geography
+        description: Every stretch of the corridor, in WGS 84, not simplified.
+        data_tests:
+          - geography_is_valid:
+              arguments:
+                types: [ST_LineString, ST_MultiLineString]

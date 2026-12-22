@@ -1,18 +1,20 @@
 """Route directions and shapes from the SPTrans GTFS zip, in EPSG:31983.
 
-Reads ``trips.txt`` and ``shapes.txt`` straight from the zip and writes:
+Reads ``trips.txt``, ``routes.txt`` and ``shapes.txt`` straight from the zip
+and writes:
 
 - ``shapes.parquet`` (GeoParquet): one LineString per shape, with
   ``shape_id`` and ``length_m``, the length in meters in EPSG:31983.
 - ``route_directions.parquet`` (Parquet, no geometry): one row per route
   direction with ``route_id`` (the ``lt-tl`` sign, e.g. ``1012-10``),
   ``direction_id`` (GTFS 0/1, not the API ``sl``; see ADR 0011),
-  ``shape_id`` and ``headsign``.
+  ``shape_id``, ``headsign`` and ``route_long_name``, the name of the route
+  as ``routes.txt`` writes it, the same in both directions.
 
 Both files are sorted by their keys, so the same zip gives the same bytes.
 Problems found on the way (a shape with a single point, a route direction
-with no shape or with more than one) do not stop the build: they come back
-as ``issues`` for the command to list.
+with no shape or with more than one, a route with no name) do not stop the
+build: they come back as ``issues`` for the command to list.
 """
 
 import dataclasses
@@ -46,6 +48,7 @@ _ROUTE_DIRECTIONS_SCHEMA = pa.schema(
         ("direction_id", pa.int64()),
         ("shape_id", pa.string()),
         ("headsign", pa.string()),
+        ("route_long_name", pa.string()),
     ]
 )
 
@@ -150,8 +153,9 @@ def read_route_directions(
 ) -> tuple[pd.DataFrame, list[str]]:
     """Picks the shape and headsign of each route direction from trips.txt.
 
-    When the trips of a route direction disagree, the (shape, headsign) pair
-    with the most trips wins, ties going to the smallest ``shape_id``.
+    The name of the route comes from routes.txt. When the trips of a route
+    direction disagree, the (shape, headsign) pair with the most trips wins,
+    ties going to the smallest ``shape_id``.
 
     Args:
         zip_path: the GTFS zip.
@@ -159,7 +163,8 @@ def read_route_directions(
     Returns:
         One row per route direction, sorted by ``route_id`` and
         ``direction_id``, and the issues found. A route direction whose trips
-        have no shape keeps ``shape_id`` as None and is listed.
+        have no shape keeps ``shape_id`` as None and is listed, and so does
+        a route without a name with its ``route_long_name``.
     """
     with zipfile.ZipFile(zip_path) as archive:
         trips = _read_txt(
@@ -173,6 +178,11 @@ def read_route_directions(
                 "trip_headsign": pa.string(),
             },
             optional=frozenset({"shape_id", "trip_headsign"}),
+        )
+        routes = _read_txt(
+            archive,
+            "routes.txt",
+            {"route_id": pa.string(), "route_long_name": pa.string()},
         )
     trips = trips.rename(columns={"trip_headsign": "headsign"})
     keys = ["route_id", "direction_id"]
@@ -208,7 +218,10 @@ def read_route_directions(
 
     route_directions = chosen[
         ["route_id", "direction_id", "shape_id", "headsign"]
-    ].reset_index(drop=True)
+    ].merge(routes, on="route_id", how="left", validate="many_to_one")
+    unnamed = route_directions["route_long_name"].isna()
+    for route_id in route_directions.loc[unnamed, "route_id"].unique():
+        issues.append(f"route {route_id} has no name in routes.txt")
     route_directions = route_directions.astype(object).where(
         route_directions.notna(), None
     )

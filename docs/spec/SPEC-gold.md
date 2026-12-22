@@ -28,7 +28,8 @@ O BigQuery só entra quando precisar dele. As regras são conferidas antes em Du
 ## Entradas
 
 - `data/silver/<run_id>/`: `readings`, `trips`, `stops`, `route_directions`, `split_points` e `predictions`. Uma pasta `.rejected` é recusada.
-- `data/reference/`: `scheduled_headways`, `corridors` (pro nome do corredor) e `route_directions` (pro destino, `headsign`).
+- `data/reference/`: `scheduled_headways`, `corridors` (pro nome e o traçado do corredor) e `route_directions` (pro destino, `headsign`, e o nome da linha, `route_long_name`).
+- `data/export/<run_id>/manifest.json`: a janela da coleta, usada só pelo `export-gold`.
 
 ## O que faz
 
@@ -51,7 +52,7 @@ O BigQuery só entra quando precisar dele. As regras são conferidas antes em Du
    - Ponto que a linha-sentido visita duas vezes fica de fora, porque não dá pra saber a qual visita a previsão se refere.
    - Previsão sem passagem é contada, com o motivo: ponto não encontrado na linha (`stop_id` nulo), ponto visitado duas vezes, depois do fim da coleta ou veículo que não passou.
 9. **Replay**: `replay_trips`, uma linha por viagem, com os instantes, as posições e as distâncias na rota, sem as leituras repetidas no mesmo lugar. Dividir em arquivos por hora e reduzir a resolução fica no `replay-web`.
-10. **Exportação** (`peabiru export-gold`): grava as tabelas finais em Parquet, em `data/gold/<run_id>/`. O resultado não depende das tabelas que somem em 60 dias.
+10. **Exportação** (`peabiru export-gold`): grava as tabelas finais em Parquet, em `data/gold/<run_id>/`. O resultado não depende das tabelas que somem em 60 dias. O `manifest.json` traz a janela da coleta em `window`, com `start` e `end` em ISO 8601 UTC: a chegada do primeiro e do último snapshot do raw (`received_at`). As leituras não servem pra isso, porque a API entrega posições de horas antes. Se a exportação da coleta não tiver a janela, o comando para antes de ler o BigQuery.
 
 ## Tabelas
 
@@ -67,10 +68,11 @@ O BigQuery só entra quando precisar dele. As regras são conferidas antes em Du
 | `replay_trips` | viagem, com quatro arrays alinhados: `instants`, `lons`, `lats` e `distances_m` |
 | `route_directions` | linha-sentido, com o destino (`headsign`), o traçado em `GEOGRAPHY` e o traçado exato em arrays |
 | `stops` | ponto da linha-sentido, com `GEOGRAPHY` |
+| `corridors` | corredor em operação, com o nome e a `GEOGRAPHY` de todos os trechos, sem simplificar |
 
-O BigQuery altera alguns traçados ao carregar a `GEOGRAPHY` (`docs/evidencias/gold-carga-2026-12-20.md`). Por isso `route_directions` leva também os vértices da silver em três arrays alinhados: `shape_lons` e `shape_lats`, em WGS 84, e `shape_distances_m`, a distância na rota de cada vértice, em metros, de 0 a `length_m`. Ela está na mesma escala do `distances_m` do `replay_trips`, então dá pra achar os vértices entre duas leituras. Quem precisa do traçado exato usa os arrays, não a `GEOGRAPHY`.
+O BigQuery altera alguns traçados ao carregar a `GEOGRAPHY` (`docs/evidencias/gold-carga-2026-12-20.md`). Por isso `route_directions` leva também os vértices da silver em três arrays alinhados: `shape_lons` e `shape_lats`, em WGS 84, e `shape_distances_m`, a distância na rota de cada vértice, em metros, de 0 a `length_m`. Ela está na mesma escala do `distances_m` do `replay_trips`, então dá pra achar os vértices entre duas leituras. Quem precisa do traçado exato usa os arrays, não a `GEOGRAPHY`. O `corridors` só tem a `GEOGRAPHY`, porque o site desenha uma linha fina, simplificada a 2 m.
 
-O `headsign` é nulo na volta (sentido 1) das linhas cortadas, porque o GTFS só traz o destino da volta completa. São 204 linhas-sentido na amostra. O gold não copia o destino da ida nem inventa outro. O que o site mostra nelas ainda vai ser decidido.
+O GTFS só traz o destino da ida nas linhas cortadas. Na volta (sentido 1), o `headsign` vem do nome da linha (`route_long_name`): "Cptm Perus - Morro Doce" vai pra "Morro Doce" e volta pra "Cptm Perus". Só vale quando o nome tem exatamente dois lados, separados por " - ", e um deles é igual ao destino da ida, sem contar os espaços das pontas. Nos outros casos o `headsign` fica nulo, e o destino que veio do GTFS nunca é trocado (decidido em 2026-12-22). Na amostra, 202 das 204 voltas ganham destino e 2 continuam nulas (`docs/evidencias/gold-2026-12-20.md`).
 
 Nas tabelas por hora, a chave é a data e a hora locais (`local_date` e `hour`, de 0 a 23). Sem a data, uma coleta que começa às 10:20 e termina às 10:20 do dia seguinte misturaria as 10h dos dois dias. O intervalo planejado não tem data e casa só pela hora.
 

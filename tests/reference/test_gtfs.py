@@ -90,18 +90,21 @@ def test_read_route_directions(gtfs_zip):
             "direction_id": 0,
             "shape_id": "1001",
             "headsign": "Terminal C",
+            "route_long_name": "Terminal A - Terminal C",
         },
         {
             "route_id": "1012-10",
             "direction_id": 1,
             "shape_id": "1002",
             "headsign": "Terminal A",
+            "route_long_name": "Terminal A - Terminal C",
         },
         {
             "route_id": "8000-10",
             "direction_id": 0,
             "shape_id": "2001",
             "headsign": "Terminal Circular",
+            "route_long_name": "Terminal Circular",
         },
     ]
     assert issues == []
@@ -118,6 +121,24 @@ def test_route_direction_without_shape_is_kept_and_listed(tmp_path):
     assert (row["route_id"], row["direction_id"]) == ("1012-10", 1)
     assert row["shape_id"] is None
     assert issues == ["route direction 1012-10/1 has no shape"]
+
+
+def test_route_without_a_name_is_kept_and_listed(tmp_path):
+    routes = (FIXTURE / "routes.txt").read_text(encoding="utf-8")
+    routes = routes.replace("8000-10", "9999-10")
+    gtfs_zip = _zip_fixture(tmp_path / "g.zip", {"routes.txt": routes})
+
+    route_directions, issues = gtfs.read_route_directions(gtfs_zip)
+
+    names = dict(
+        zip(
+            route_directions["route_id"],
+            route_directions["route_long_name"],
+            strict=True,
+        )
+    )
+    assert names == {"1012-10": "Terminal A - Terminal C", "8000-10": None}
+    assert issues == ["route 8000-10 has no name in routes.txt"]
 
 
 def test_route_direction_with_two_shapes_takes_most_trips(tmp_path):
@@ -148,6 +169,11 @@ def test_build_writes_geoparquet_and_manifest(gtfs_zip, tmp_path):
         out_dir / "route_directions.parquet"
     ).to_pandas()
     assert len(route_directions) == 3
+    assert list(route_directions["route_long_name"]) == [
+        "Terminal A - Terminal C",
+        "Terminal A - Terminal C",
+        "Terminal Circular",
+    ]
     assert result.issues == []
 
     entries = json.loads((out_dir / "manifest.json").read_text())["files"]
