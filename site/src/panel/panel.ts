@@ -5,6 +5,7 @@ import type { Manifest } from "../replay/timeline";
 import { BusCount, type CountText } from "./bus-count";
 import { DayAxis } from "./day-axis";
 import { byId, createElement, setText } from "./dom";
+import type { Drawer } from "./drawer";
 import { formatHour, NO_DATA } from "./format";
 import { createIndicators, type IndicatorsView } from "./indicators";
 import { RunTime } from "./run-time";
@@ -19,6 +20,7 @@ export function startPanel(
   replay: Replay,
   manifest: Manifest,
   indicators: Promise<Indicators>,
+  drawer: Drawer,
 ): void {
   const { clock, end, buses } = replay;
   const busHedge = byId("bus-hedge", HTMLElement);
@@ -47,6 +49,7 @@ export function startPanel(
 
   /** The new hour for who hears it, with only what the panel is showing. */
   const hourText = (hour: number): string => {
+    if (!drawer.isOpen) return `${formatHour(hour)}.`;
     if (view && isOpen("statistics")) return view.spoken();
     if (!replay.trips) return `${formatHour(hour)}.`;
     const { hedge, value } = busText();

@@ -9,12 +9,12 @@
 
   position: fixed;
   z-index: 1;
-  top: 16px;
-  left: 16px;
+  top: var(--edge-top);
+  left: var(--edge-left);
   display: flex;
   flex-direction: column;
-  width: calc(var(--panel-right) - 16px);
-  max-height: calc(100dvh - 32px);
+  width: var(--panel-width);
+  max-height: calc(100dvh - var(--edge-top) - var(--edge-bottom));
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -29,6 +29,11 @@
 
 #panel :is(h1, h2, h3, p) {
   margin: 0;
+}
+
+/* Only on phones it is a box, for the body to slide out of. */
+.drawer {
+  display: contents;
 }
 
 /* The only part that scrolls. The time bar stays under it. */
@@ -238,8 +243,10 @@
   fill: transparent;
 }
 
-.chart-hover:hover {
-  fill: rgba(230, 235, 242, 0.1);
+@media (hover: hover) {
+  .chart-hover:hover {
+    fill: rgba(230, 235, 242, 0.1);
+  }
 }
 
 .chart-now {
@@ -351,8 +358,23 @@
   padding: 4px 6px;
 }
 
-#panel :is(button, .page-link):hover {
-  border-color: var(--soft);
+@media (hover: hover) {
+  #panel :is(button, .page-link):hover {
+    border-color: var(--soft);
+  }
+}
+
+/* A finger does not hover: it gets its answer as it goes down. */
+@media (hover: none) {
+  #panel :is(button, input, a) {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  #panel :is(button, .page-link):active {
+    border-color: var(--text);
+    background: var(--edge);
+    color: var(--text);
+  }
 }
 
 #panel :is(button, input, a):focus-visible {
@@ -383,6 +405,10 @@
 
 #play[data-playing="true"] .play-icon,
 #play[data-playing="false"] .pause-icon {
+  display: none;
+}
+
+#drawer-button {
   display: none;
 }
 
@@ -449,20 +475,172 @@
   white-space: nowrap;
 }
 
-/* W11 makes it open and close here. For now it leaves the map above it free. */
-@media (max-width: 640px) {
+/* Phones, standing or lying down. The body slides down behind the time bar, which never moves,
+   so each of the two has its own surface. The same screens as in drawer.ts. */
+@media (max-width: 640px), (orientation: landscape) and (max-height: 500px) {
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+
+  /* The place that the body leaves belongs to the map. */
   #panel {
     top: auto;
-    right: 8px;
-    bottom: 8px;
-    left: 8px;
-    width: auto;
-    max-height: 65dvh;
+    bottom: var(--edge-bottom);
+    overflow: visible;
+    border: 0;
+    background: none;
+    pointer-events: none;
+  }
+
+  .drawer {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    overflow: clip;
   }
 
   /* On phones the scrollbar goes over the content, and takes no room. */
   #panel-body,
   .time-bar {
     padding-right: 16px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    pointer-events: auto;
+  }
+
+  #panel-body {
+    border-bottom: 0;
+    border-radius: 10px 10px 0 0;
+  }
+
+  .time-bar {
+    border-radius: 0 0 10px 10px;
+  }
+
+  .closed #panel-body {
+    transform: translateY(100%);
+  }
+
+  .closed .time-bar {
+    border-radius: 10px;
+  }
+
+  /* A finger needs 44px. */
+  #panel :is(button, .page-link) {
+    min-height: 44px;
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .page-link {
+    display: grid;
+    place-items: center;
+  }
+
+  .buses {
+    flex-wrap: wrap;
+  }
+
+  .time-controls {
+    gap: 6px;
+  }
+
+  #panel #play {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* Below 360px of screen there is no room for all, and these give in. */
+  #speeds {
+    flex: 0 1 130px;
+    min-width: 0;
+  }
+
+  #panel #speeds button {
+    flex: 1 1 44px;
+    min-width: 0;
+    padding: 0;
+  }
+
+  #panel #drawer-button {
+    display: grid;
+    flex: none;
+    width: 44px;
+    padding: 0;
+    place-items: center;
+  }
+
+  #drawer-button svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
+  }
+
+  .closed #drawer-button svg {
+    transform: rotate(180deg);
+  }
+
+  /* The bar takes the room that it always took, and the finger gets more, over the texts
+     around it. The dot of the thumb goes the same way as before. */
+  .seek {
+    height: 24px;
+  }
+
+  #seek {
+    position: absolute;
+    z-index: 1;
+    top: -10px;
+    left: -14px;
+    width: calc(100% + 28px);
+    height: 44px;
+    touch-action: none;
+  }
+
+  #panel #seek:focus-visible {
+    outline-offset: -4px;
+  }
+
+  #seek::-webkit-slider-thumb {
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    border: 14px solid transparent;
+    background-clip: padding-box;
+  }
+
+  #seek::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    border: 14px solid transparent;
+    background-clip: padding-box;
+  }
+}
+
+@media (max-width: 640px) and (min-height: 500.1px), (max-width: 640px) and (orientation: portrait) {
+  #panel {
+    right: var(--edge-right);
+    width: auto;
+    max-height: 65dvh;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .drawer #panel-body,
+  #drawer-button svg {
+    transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  /* The corners change only when the body is gone. */
+  .closed .time-bar {
+    transition: border-radius 0s 200ms;
   }
 }

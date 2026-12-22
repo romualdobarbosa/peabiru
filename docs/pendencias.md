@@ -113,7 +113,8 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [ ] Conferir nas 24 h se a cor muda de forma visível na virada da hora, quando a velocidade da cidade troca de degrau. Na amostra as horas são parecidas e não dá pra ver (W8)
 - [ ] Na W13, medir de novo o tempo por quadro e olhar o quadro da virada da hora, que travou entre 36 e 86 ms na W8
 - [ ] A velocidade da cidade somada no site às 14h dá 13,75 km/h, contra 13,33 do gold. Falta achar a causa dos 3% (W8)
-- [ ] O centro inicial do mapa não desconta a largura do painel, e parte da zona oeste abre atrás dele (W9). Fazer na W11, com `padding` em `map.ts`
+- [x] (2026-12-22) O centro inicial do mapa não desconta a largura do painel, e parte da zona oeste abre atrás dele (W9). Feito na W11, com `padding` em `map.ts`
+- [ ] Conferir o painel recolhível num celular de verdade, iPhone e Android: áreas seguras, toque no polegar da barra, resposta ao apertar os botões e barra de endereço do navegador. Na W11 só houve emulação no Chrome
 - [x] Legenda das cores dos ônibus: decidida em 2026-12-22, junto do crédito (W10b)
 - [x] (2026-12-22) Destinos com maiúscula errada, como vêm do GTFS: "Jd. âNgela", "Cid. Kemel Ii", "Cem. Da Saudade". Uns 80 dos 672 da amostra. Arrumar no `export-replay` (W10d)
 - [x] Crédito do GeoSampa pelos corredores: decidido em 2026-12-22, na mesma frase do da SPTrans (W10c)

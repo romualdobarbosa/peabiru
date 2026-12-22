@@ -8,12 +8,30 @@
 }
 
 :root {
+  /* What floats over the map keeps this from the edges, or more where the screen has a notch,
+     rounded corners or the home bar. */
+  --margin: 16px;
+  --edge-top: max(var(--margin), env(safe-area-inset-top));
+  --edge-right: max(var(--margin), env(safe-area-inset-right));
+  --edge-bottom: max(var(--margin), env(safe-area-inset-bottom));
+  --edge-left: max(var(--margin), env(safe-area-inset-left));
+  --panel-width: 336px;
   /* Where the panel ends, from the left of the window. */
-  --panel-right: 352px;
+  --panel-right: calc(var(--edge-left) + var(--panel-width));
 }
 
-@media (max-width: 640px) {
+/* A phone lying down: the panel stays at the left, as on a computer. */
+@media (orientation: landscape) and (max-height: 500px) {
   :root {
+    --margin: 8px;
+    --panel-width: 344px;
+  }
+}
+
+/* A phone standing: the panel takes the bottom. */
+@media (max-width: 640px) and (min-height: 500.1px), (max-width: 640px) and (orientation: portrait) {
+  :root {
+    --margin: 8px;
     --panel-right: 0px;
   }
 }
@@ -27,6 +45,12 @@ body {
   margin: 0;
   height: 100%;
   background: #0b1220;
+}
+
+html {
+  /* Else iPhones make the text bigger when they lie down. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
@@ -54,13 +78,15 @@ body {
 
 /* The panel (src/panel/panel.css) takes the left side. */
 #map .maplibregl-ctrl-bottom-right {
-  max-width: calc(100vw - var(--panel-right));
+  right: env(safe-area-inset-right);
+  bottom: env(safe-area-inset-bottom);
+  max-width: calc(100vw - var(--panel-right) - env(safe-area-inset-right));
 }
 
 /* On a wide screen it leaves the corner (src/panel/legend.css) for the middle. */
 #notice {
   position: fixed;
-  top: 16px;
+  top: var(--edge-top);
   /* The middle of what the panel leaves free. */
   left: calc(50% + var(--panel-right) / 2);
   width: max-content;
@@ -85,10 +111,10 @@ body {
   }
 }
 
-/* On phones the panel opens from the bottom, so the attribution moves to the top. */
-@media (max-width: 640px) {
+/* On a phone standing the panel is at the bottom, so the attribution moves to the top. */
+@media (max-width: 640px) and (min-height: 500.1px), (max-width: 640px) and (orientation: portrait) {
   #map .maplibregl-ctrl-bottom-right {
-    top: 0;
+    top: env(safe-area-inset-top);
     bottom: auto;
   }
 

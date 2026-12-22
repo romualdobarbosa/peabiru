@@ -167,7 +167,7 @@ describe("findAgain", () => {
 });
 
 describe("placeTip", () => {
-  const view = { width: 400, height: 300 };
+  const view = { left: 0, top: 0, right: 400, bottom: 300 };
   const size = { width: 100, height: 60 };
 
   it("goes to the right of the bus and below it", () => {
@@ -179,16 +179,35 @@ describe("placeTip", () => {
   });
 
   it("never leaves the screen, even when neither side has room", () => {
-    const narrow = { width: 120, height: 80 };
+    const narrow = { left: 0, top: 0, right: 120, bottom: 80 };
     expect(placeTip({ x: 60, y: 40 }, size, narrow)).toEqual({ x: 8, y: 8 });
   });
 
   it("goes beside the legend instead of over it, or under it if there is no room", () => {
-    const legend = { left: 250, bottom: 120 };
-    expect(placeTip({ x: 200, y: 50 }, size, view, legend)).toEqual({ x: 142, y: 62 });
-    expect(placeTip({ x: 200, y: 110 }, size, view, legend)).toEqual({ x: 212, y: 122 });
-    expect(placeTip({ x: 60, y: 50 }, size, view, legend)).toEqual({ x: 72, y: 62 });
-    const wide = { left: 90, bottom: 120 };
-    expect(placeTip({ x: 60, y: 50 }, size, view, wide)).toEqual({ x: 72, y: 128 });
+    const legend = { left: 250, top: 0, right: 400, bottom: 120 };
+    expect(placeTip({ x: 200, y: 50 }, size, view, [legend])).toEqual({ x: 142, y: 62 });
+    expect(placeTip({ x: 200, y: 110 }, size, view, [legend])).toEqual({ x: 212, y: 122 });
+    expect(placeTip({ x: 60, y: 50 }, size, view, [legend])).toEqual({ x: 72, y: 62 });
+    const wide = { left: 90, top: 0, right: 400, bottom: 120 };
+    expect(placeTip({ x: 60, y: 50 }, size, view, [wide])).toEqual({ x: 72, y: 128 });
+  });
+
+  it("goes above a panel at the bottom, and beside one at the left", () => {
+    const bottom = { left: 8, top: 200, right: 392, bottom: 292 };
+    expect(placeTip({ x: 100, y: 180 }, size, view, [bottom])).toEqual({ x: 112, y: 132 });
+    const left = { left: 8, top: 8, right: 200, bottom: 292 };
+    expect(placeTip({ x: 295, y: 50 }, size, view, [left])).toEqual({ x: 208, y: 62 });
+  });
+
+  it("covers the legend before the panel when there is no room for both", () => {
+    const panel = { left: 8, top: 150, right: 392, bottom: 292 };
+    const legend = { left: 90, top: 8, right: 392, bottom: 130 };
+    expect(placeTip({ x: 60, y: 140 }, size, view, [panel, legend])).toEqual({ x: 72, y: 82 });
+  });
+
+  it("stays out of the notch", () => {
+    const safe = { left: 47, top: 0, right: 353, bottom: 279 };
+    expect(placeTip({ x: 350, y: 270 }, size, safe)).toEqual({ x: 238, y: 198 });
+    expect(placeTip({ x: 10, y: 100 }, size, safe)).toEqual({ x: 55, y: 112 });
   });
 });

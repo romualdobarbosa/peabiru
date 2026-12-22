@@ -26,7 +26,7 @@ Todo texto das páginas passa pela `voz-romualdo`.
 - Painel flutuante no canto superior esquerdo, com margem das bordas. A altura acompanha o conteúdo e nunca encosta na borda de baixo: se faltar espaço, o painel rola por dentro.
 - O painel abre enxuto: título e frase, ônibus em circulação e dois botões lado a lado, "Como funciona" e "Estatísticas", que expandem ali mesmo (emenda de 2026-12-22). Os dois começam fechados e só um fica aberto por vez. "Como funciona" abre um texto curto, pra qualquer pessoa, e termina num botão pra `/como-funciona/`. "Estatísticas" abre os indicadores da hora e termina num botão pra `/estatisticas/`.
 - Controles de tempo (relógio, play e pausa, velocidade, barra das 24 h) ficam presos embaixo do painel, sempre visíveis, com ele aberto ou fechado.
-- No celular, o painel recolhe e abre por toque. Detalhe na parte visual.
+- No celular, o painel fica embaixo, recolhe e abre por toque (emenda de 2026-12-22, ver as decisões).
 - No canto superior direito, em fonte pequena, a legenda das cores e o crédito dos dados dos ônibus à SPTrans e dos corredores ao GeoSampa, no computador e no celular (emenda de 2026-12-22, ver as decisões).
 
 ## O que o painel mostra
@@ -193,7 +193,15 @@ O comando `export-replay` fica em Python, em `src/peabiru/replay/`, com os teste
   - No teclado, Home vai pra 0h e End pro último segundo do dia. As setas param nas pontas da barra.
 - Ônibus em circulação arredondados pra centena mais próxima, como "cerca de 8.700" (emenda de 2026-12-22, pedida pelo Romualdo). O número exato muda a cada quadro e piscava. A centena mostrada só troca quando a contagem se afasta mais de 70 dela, pra não alternar na fronteira entre duas, e por isso um pulo no tempo chega na hora ao valor certo. Abaixo de 100 fica "menos de 100", e zero é zero. O aviso falado da virada da hora usa o mesmo texto.
 - Legenda e crédito no canto superior direito (emenda de 2026-12-22). A legenda usa as cores do próprio código: o degradê com "Lento" e "Fluindo" nas pontas, "Fim de linha/garagem", "Calculando velocidade" e "Corredor de ônibus", os mesmos termos da dica do ônibus. "Calculando velocidade" é o cinza, de ônibus com menos de 30 s de medida nos últimos 3 minutos: começo de viagem, saída do terminal ou depois de um salto. Que a cor compara com a média da cidade na hora fica explicado em "Como funciona". O crédito cita, numa frase só, o Olho Vivo, da SPTrans, como fonte dos dados dos ônibus e o GeoSampa como fonte dos corredores, sem sugerir vínculo. O mapa de fundo não é do GeoSampa e tem a própria atribuição. Os dois deixam o ponteiro passar pro mapa, e a dica do ônibus desvia deles. A atribuição do mapa continua embaixo à direita no computador e no topo no celular, com a legenda logo abaixo.
-- Barra de tempo presa embaixo do painel, igual no computador e no celular. No celular, o painel abre embaixo e some ao toque, deixando só o mapa.
+- Barra de tempo presa embaixo do painel, igual no computador e no celular. No celular, o painel abre embaixo e recolhe, deixando os controles de tempo e o mapa.
+- Painel no celular (emenda de 2026-12-22, W11). Vale até 640 px de largura e também com o aparelho deitado, até 500 px de altura.
+  - Em pé, o painel ocupa a largura toda, embaixo, com no máximo 65% da altura. Deitado, fica à esquerda como no computador, encostado embaixo, e o mapa fica com o resto.
+  - A página abre com o painel aberto. Recolhido, sobra a faixa dos controles de tempo. O botão fica nela e não muda de lugar, então o mesmo toque recolhe e reabre. O que foi recolhido sai do Tab e do leitor de tela, e o aviso da virada da hora diz só a hora.
+  - Um toque no mapa onde não há ônibus também recolhe, 300 ms depois, o tempo de saber que não é o toque duplo que aproxima. Toque em ônibus, arraste e zoom não mexem no painel. Tocar no mapa nunca reabre.
+  - Os controles têm 44 px de área de toque. Abaixo de 360 px de largura os botões de velocidade ficam mais estreitos.
+  - Painel, legenda, atribuição, aviso e dica respeitam as áreas seguras do aparelho (`viewport-fit=cover`).
+- O centro inicial do mapa desconta o painel, com o `padding` do MapLibre, no computador e no celular (emenda de 2026-12-22). Abrir e recolher não move o mapa. O desconto só é refeito quando o painel muda de lado, como ao girar o aparelho.
+- A dica do ônibus desvia do painel e da legenda (emenda de 2026-12-22). Se o painel tapa o ônibus, a dica some e volta quando ele reaparece. Se não couber em lugar nenhum, ela cobre a legenda, nunca o painel.
 - Metrô e CPTM só como orientação, dos próprios tiles, sem número nem cor oficial.
 - Domínio grátis do Cloudflare Pages (`*.pages.dev`).
 - A página "como funciona" é escrita junto com o README, depois do replay pronto.

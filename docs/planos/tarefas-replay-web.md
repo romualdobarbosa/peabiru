@@ -159,10 +159,10 @@ Arquivos: `site/index.html`, `site/src/panel/`, `site/src/main.css`, `docs/spec/
 
 ## Fase 3: acabamento
 
-### - [ ] W11: Celular (S)
+### - [x] W11: Celular (S)
 
-- [ ] Painel abre embaixo e some ao toque, deixando só o mapa. A barra de tempo continua presa.
-- [ ] Conferido no DevTools em tela de celular, sem nada atrás do entalhe.
+- [x] Painel abre embaixo e some ao toque, deixando só o mapa. A barra de tempo continua presa.
+- [x] Conferido no DevTools em tela de celular, sem nada atrás do entalhe.
 
 Arquivos: `site/src/panel/`, `site/src/styles/`. Depende de: W9.
 

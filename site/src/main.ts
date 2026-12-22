@@ -2,8 +2,11 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import "./main.css";
 import { createMap } from "./map";
 import { byId } from "./panel/dom";
+import { startDrawer } from "./panel/drawer";
 import { ofHour } from "./panel/format";
+import { paddingFor } from "./panel/free-space";
 import { startLegend } from "./panel/legend";
+import { loneTap } from "./panel/lone-tap";
 import { startPanel } from "./panel/panel";
 import { loadIndicators } from "./replay/indicators";
 import { type Replay, startReplay } from "./replay/replay";
@@ -15,6 +18,7 @@ const RUN_ID = "amostra-2026-12-18";
 const DATA_URL = `${import.meta.env.BASE_URL}data/${RUN_ID}/`;
 
 const legend = startLegend();
+const drawer = startDrawer();
 const notice = byId("notice", HTMLElement);
 
 function hourNotice({ hour, state }: Replay["hour"]): string {
@@ -24,7 +28,10 @@ function hourNotice({ hour, state }: Replay["hour"]): string {
 }
 
 async function main(): Promise<void> {
-  const map = createMap("map");
+  const padding = () => paddingFor(drawer.box(), { width: innerWidth, height: innerHeight });
+  const map = createMap("map", padding());
+  // Only when the panel changes sides. To open or close it leaves the map where it is.
+  drawer.onMove(() => map.setPadding(padding()));
   const styled = map.once("style.load");
   const indicators = loadIndicators(`${DATA_URL}indicators.json`);
   // The panel waits for it only later, and tells of its failure.
@@ -34,8 +41,15 @@ async function main(): Promise<void> {
   const manifest = (await response.json()) as Manifest;
   await styled;
   const replay = startReplay(map, manifest, DATA_URL, indicators);
-  startPanel(replay, manifest, indicators);
-  startTooltip(map, replay, `${DATA_URL}routes.json`, legend);
+  startPanel(replay, manifest, indicators, drawer);
+  const emptyTap = loneTap(() => drawer.close());
+  addEventListener("pointerdown", emptyTap.press, { capture: true });
+  const updateTooltip = startTooltip(map, replay, `${DATA_URL}routes.json`, {
+    panelBox: () => drawer.box(),
+    legend,
+    onEmptyClick: emptyTap.tap,
+  });
+  drawer.onResize(updateTooltip);
   replay.onFrame(() => {
     const text = hourNotice(replay.hour);
     if (notice.textContent !== text) notice.textContent = text;

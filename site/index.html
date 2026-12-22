@@ -2,7 +2,7 @@
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0B1220" />
     <title>Peabiru</title>
     <link rel="icon" href="data:," />
@@ -11,49 +11,52 @@
     <!-- Shown by src/panel/panel.ts when the replay begins. It comes before
          the map, so that the keyboard gets to the time controls first. -->
     <section id="panel" aria-label="Painel do replay" hidden>
-      <div id="panel-body">
-        <header>
-          <h1>Peabiru</h1>
-          <p>Os ônibus de São Paulo andando no mapa</p>
-        </header>
-        <p class="buses">
-          <span>Ônibus em circulação agora</span>
-          <span><small id="bus-hedge"></small> <strong id="bus-count"></strong></span>
-        </p>
-        <div class="section-buttons">
-          <button id="about-button" type="button" aria-expanded="false" aria-controls="about">
-            Como funciona
-          </button>
-          <button
-            id="statistics-button"
-            type="button"
-            aria-expanded="false"
-            aria-controls="statistics"
-          >
-            Estatísticas
-          </button>
+      <!-- On phones the body slides down out of it (src/panel/drawer.ts). -->
+      <div class="drawer">
+        <div id="panel-body">
+          <header>
+            <h1>Peabiru</h1>
+            <p>Os ônibus de São Paulo andando no mapa</p>
+          </header>
+          <p class="buses">
+            <span>Ônibus em circulação agora</span>
+            <span><small id="bus-hedge"></small> <strong id="bus-count"></strong></span>
+          </p>
+          <div class="section-buttons">
+            <button id="about-button" type="button" aria-expanded="false" aria-controls="about">
+              Como funciona
+            </button>
+            <button
+              id="statistics-button"
+              type="button"
+              aria-expanded="false"
+              aria-controls="statistics"
+            >
+              Estatísticas
+            </button>
+          </div>
+          <section id="about" aria-labelledby="about-button" hidden>
+            <p>
+              Este site mostra os ônibus municipais de São Paulo, os da SPTrans, andando pela cidade.
+              Os intermunicipais ficam de fora. Eu gravei as posições deles
+              <span id="run-dates">num dia</span> e o mapa repete essa gravação, não é ao vivo.
+            </p>
+            <p>
+              Cada ponto é um ônibus, e a cor compara a velocidade dele com a média da cidade naquela
+              hora. Quanto mais vermelho, mais lento. Laranja-claro é na média ou acima.
+            </p>
+            <p>
+              Dá pra aproximar o mapa e tocar num ônibus pra ver a linha, o destino e a velocidade.
+            </p>
+            <a class="page-link" href="como-funciona/">Saber como funciona em detalhes</a>
+          </section>
+          <section id="statistics" aria-labelledby="statistics-button" hidden>
+            <div id="indicators"><p>Carregando os indicadores</p></div>
+            <a class="page-link" href="estatisticas/">Ver a página de estatísticas</a>
+          </section>
         </div>
-        <section id="about" aria-labelledby="about-button" hidden>
-          <p>
-            Este site mostra os ônibus municipais de São Paulo, os da SPTrans, andando pela cidade.
-            Os intermunicipais ficam de fora. Eu gravei as posições deles
-            <span id="run-dates">num dia</span> e o mapa repete essa gravação, não é ao vivo.
-          </p>
-          <p>
-            Cada ponto é um ônibus, e a cor compara a velocidade dele com a média da cidade naquela
-            hora. Quanto mais vermelho, mais lento. Laranja-claro é na média ou acima.
-          </p>
-          <p>
-            Dá pra aproximar o mapa e tocar num ônibus pra ver a linha, o destino e a velocidade.
-          </p>
-          <a class="page-link" href="como-funciona/">Saber como funciona em detalhes</a>
-        </section>
-        <section id="statistics" aria-labelledby="statistics-button" hidden>
-          <div id="indicators"><p>Carregando os indicadores</p></div>
-          <a class="page-link" href="estatisticas/">Ver a página de estatísticas</a>
-        </section>
       </div>
-      <div class="time-bar" role="group" aria-label="Controles de tempo">
+      <div id="time-bar" class="time-bar" role="group" aria-label="Controles de tempo">
         <div class="time-controls">
           <button id="play" type="button">
             <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -77,6 +80,15 @@
               </svg>
             </button>
           </div>
+          <button
+            id="drawer-button"
+            type="button"
+            aria-label="Painel completo"
+            aria-expanded="true"
+            aria-controls="panel-body"
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5.5l5 5 5-5" /></svg>
+          </button>
         </div>
         <p id="speed-note"></p>
         <div class="seek">

@@ -1,4 +1,5 @@
 import type { Map as MapLibreMap, MapMouseEvent } from "maplibre-gl";
+import { type Box, isInside } from "../panel/free-space";
 import type { BusFrame } from "./buses";
 import { isAtTerminal } from "./color";
 import type { HourTrips } from "./decode";
@@ -25,13 +26,19 @@ interface Size {
   height: number;
 }
 
-/** What is taken in the top right corner of the screen. */
-type Corner = Pick<DOMRect, "left" | "bottom">;
-
 /** What `MapLibreMap` does between the screen and the coordinates. */
 interface Projection {
   project(lngLat: [number, number]): Point;
   unproject(point: [number, number]): { lng: number; lat: number };
+}
+
+/** What the tooltip shares the screen with. */
+interface Surroundings {
+  /** The part of the screen that the panel covers now. */
+  panelBox: () => Box;
+  legend: HTMLElement;
+  /** Called after a click or a touch on the map where there is no bus. */
+  onEmptyClick: () => void;
 }
 
 /** The texts of the tooltip. One that has nothing to say is empty. */
@@ -167,20 +174,47 @@ export function findAgain(
 }
 
 /**
- * Returns where the tooltip goes: beside the bus, always inside the screen, and never over
- * the legend in the top right corner.
+ * Returns where the tooltip goes: beside the bus, always inside the view, and not over what
+ * is already on the screen. If it has to move, it goes to the side before up or down.
+ *
+ * @param taken From the most important to the least. When there is no room without covering
+ * something, it is the last one that gets covered.
  */
-export function placeTip(bus: Point, size: Size, view: Size, legend?: Corner): Point {
-  const along = (at: number, length: number, room: number): number => {
-    const isOutside = at + GAP_PX + length > room - MARGIN_PX;
-    const start = isOutside ? at - GAP_PX - length : at + GAP_PX;
-    return Math.max(Math.min(start, room - MARGIN_PX - length), MARGIN_PX);
+export function placeTip(bus: Point, { width, height }: Size, view: Box, taken: Box[] = []): Point {
+  const along = (at: number, length: number, start: number, end: number): number => {
+    const isOutside = at + GAP_PX + length > end - MARGIN_PX;
+    const place = isOutside ? at - GAP_PX - length : at + GAP_PX;
+    return Math.max(Math.min(place, end - MARGIN_PX - length), start + MARGIN_PX);
   };
-  const x = along(bus.x, size.width, view.width);
-  const y = along(bus.y, size.height, view.height);
-  if (!legend || x + size.width <= legend.left || y >= legend.bottom) return { x, y };
-  const beside = legend.left - MARGIN_PX - size.width;
-  return beside >= MARGIN_PX ? { x: beside, y } : { x, y: legend.bottom + MARGIN_PX };
+  const x = along(bus.x, width, view.left, view.right);
+  const y = along(bus.y, height, view.top, view.bottom);
+
+  const isFree = (place: Point): boolean =>
+    place.x >= view.left + MARGIN_PX &&
+    place.y >= view.top + MARGIN_PX &&
+    place.x + width <= view.right - MARGIN_PX &&
+    place.y + height <= view.bottom - MARGIN_PX &&
+    taken.every(
+      ({ left, top, right, bottom }) =>
+        place.x + width <= left || place.x >= right || place.y + height <= top || place.y >= bottom,
+    );
+  const byDistance = (from: number) => (a: number, b: number) =>
+    Math.abs(a - from) - Math.abs(b - from);
+  const xs = taken
+    .flatMap(({ left, right }) => [left - MARGIN_PX - width, right + MARGIN_PX])
+    .sort(byDistance(x));
+  const ys = taken
+    .flatMap(({ top, bottom }) => [top - MARGIN_PX - height, bottom + MARGIN_PX])
+    .sort(byDistance(y));
+  const places = [
+    { x, y },
+    ...xs.map((other) => ({ x: other, y })),
+    ...ys.map((other) => ({ x, y: other })),
+    ...ys.flatMap((otherY) => xs.map((otherX) => ({ x: otherX, y: otherY }))),
+  ];
+  const free = places.find(isFree);
+  if (free) return free;
+  return taken.length ? placeTip(bus, { width, height }, view, taken.slice(0, -1)) : { x, y };
 }
 
 /**
@@ -188,17 +222,18 @@ export function placeTip(bus: Point, size: Size, view: Size, legend?: Corner): P
  *
  * The mouse only peeks: the tooltip closes when it moves away. A click or a touch holds
  * the bus until one outside, or Escape. In both the tooltip goes along with the bus, and
- * closes when it leaves the screen or its trip ends.
+ * closes when it leaves the screen or its trip ends. While the panel covers the bus the
+ * tooltip hides, and it comes back with the bus.
  *
  * @param routesUrl Where `routes.json` is, from the page.
- * @param legend What the tooltip does not go over, in the top right corner.
+ * @returns What to call when the surroundings change.
  */
 export function startTooltip(
   map: MapLibreMap,
   replay: Replay,
   routesUrl: string,
-  legend: HTMLElement,
-): void {
+  { panelBox, legend, onEmptyClick }: Surroundings,
+): () => void {
   const { buses, clock } = replay;
   const box = document.createElement("div");
   box.id = "bus-tip";
@@ -209,7 +244,11 @@ export function startTooltip(
     rows[name].className = name;
     box.append(rows[name]);
   }
-  document.body.append(box);
+  // As big as the screen without its notch and rounded corners.
+  const room = document.createElement("div");
+  room.id = "tip-room";
+  room.append(box);
+  document.body.append(room);
 
   /** The bus that the tooltip follows: a trip, and the file that it is in. */
   let followed: { trips: HourTrips; trip: number } | null = null;
@@ -269,6 +308,11 @@ export function startTooltip(
     const { clientWidth: width, clientHeight: height } = map.getContainer();
     const place = map.project([buses.positions[bus * 2]!, buses.positions[bus * 2 + 1]!]);
     if (place.x < 0 || place.y < 0 || place.x > width || place.y > height) return close();
+    const panel = panelBox();
+    if (isInside(place, panel)) {
+      box.hidden = true;
+      return;
+    }
 
     const { trips, trip } = followed;
     const tip = describeBus(trips, trip, buses.points[bus]!, clock.time, routes);
@@ -279,7 +323,10 @@ export function startTooltip(
       shown = text;
       size = { width: box.offsetWidth, height: box.offsetHeight };
     }
-    const { x, y } = placeTip(place, size, { width, height }, legend.getBoundingClientRect());
+    const { x, y } = placeTip(place, size, room.getBoundingClientRect(), [
+      panel,
+      legend.getBoundingClientRect(),
+    ]);
     box.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
   };
 
@@ -299,7 +346,11 @@ export function startTooltip(
   map.on("click", ({ point, originalEvent }: MapMouseEvent) => {
     const isTouch = (originalEvent as PointerEvent).pointerType === "touch";
     const bus = nearestBus(buses, map, point, isTouch ? TOUCH_RADIUS_PX : MOUSE_RADIUS_PX);
-    if (bus < 0) return close();
+    if (bus < 0) {
+      close();
+      onEmptyClick();
+      return;
+    }
     isHeld = true;
     open(bus);
   });
@@ -316,4 +367,5 @@ export function startTooltip(
     }
     update();
   });
+  return update;
 }

@@ -3,8 +3,8 @@
 #corner {
   position: fixed;
   z-index: 2;
-  top: 16px;
-  right: 16px;
+  top: var(--edge-top);
+  right: var(--edge-right);
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -82,10 +82,9 @@
   border-top: 1px solid #1f2d47;
 }
 
-/* Under the attribution of the map, which on phones is at the top. */
-@media (max-width: 640px) {
+/* Under the attribution of the map, which on a phone standing is at the top. */
+@media (max-width: 640px) and (min-height: 500.1px), (max-width: 640px) and (orientation: portrait) {
   #corner {
-    top: 28px;
-    right: 8px;
+    top: calc(env(safe-area-inset-top) + 28px);
   }
 }
