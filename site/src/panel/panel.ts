@@ -2,9 +2,10 @@ import "./panel.css";
 import type { Indicators } from "../replay/indicators";
 import type { Replay } from "../replay/replay";
 import type { Manifest } from "../replay/timeline";
+import { BusCount, type CountText } from "./bus-count";
 import { DayAxis } from "./day-axis";
 import { byId, createElement, setText } from "./dom";
-import { formatCount, formatHour, NO_DATA } from "./format";
+import { formatHour, NO_DATA } from "./format";
 import { createIndicators, type IndicatorsView } from "./indicators";
 import { RunTime } from "./run-time";
 import { startSections } from "./sections";
@@ -20,17 +21,22 @@ export function startPanel(
   indicators: Promise<Indicators>,
 ): void {
   const { clock, end, buses } = replay;
-  const busCount = byId("bus-count", HTMLElement);
+  const busHedge = byId("bus-hedge", HTMLElement);
+  const busValue = byId("bus-count", HTMLElement);
   const list = byId("indicators", HTMLElement);
   const hourStatus = byId("hour-status", HTMLElement);
-  const updateTimeBar = startTimeBar(clock, new RunTime(manifest), new DayAxis(manifest, end));
+  const runTime = new RunTime(manifest);
+  const updateTimeBar = startTimeBar(clock, runTime, new DayAxis(manifest, end));
+  const busCount = new BusCount();
   const isOpen = startSections();
   let view: IndicatorsView | null = null;
   let shownHour = clock.segment.hour;
 
   const update = (): void => {
     updateTimeBar();
-    setText(busCount, busText());
+    const { hedge, value } = busText();
+    setText(busHedge, hedge);
+    setText(busValue, value);
     const { hour } = clock.segment;
     view?.show(hour);
     if (hour === shownHour) return;
@@ -42,13 +48,14 @@ export function startPanel(
   /** The new hour for who hears it, with only what the panel is showing. */
   const hourText = (hour: number): string => {
     if (view && isOpen("statistics")) return view.spoken();
-    const count = replay.trips ? ` Ônibus em circulação agora, ${busText()}.` : "";
-    return `${formatHour(hour)}.${count}`;
+    if (!replay.trips) return `${formatHour(hour)}.`;
+    const { hedge, value } = busText();
+    return `${formatHour(hour)}. Ônibus em circulação agora, ${`${hedge} ${value}`.trim()}.`;
   };
 
-  const busText = (): string => {
-    if (replay.trips) return formatCount(buses.count);
-    return replay.hour.state === "failed" ? NO_DATA : "carregando";
+  const busText = (): CountText => {
+    if (replay.trips) return busCount.write(buses.count);
+    return { hedge: "", value: replay.hour.state === "failed" ? NO_DATA : "carregando" };
   };
 
   indicators.then(
@@ -64,6 +71,7 @@ export function startPanel(
     },
   );
 
+  setText(byId("run-dates", HTMLElement), runTime.dates(end));
   update();
   replay.onFrame(update);
   byId("panel", HTMLElement).hidden = false;

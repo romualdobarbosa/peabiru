@@ -10,7 +10,6 @@ export class RunTime {
    */
   readonly #origin: number;
   readonly #time: Intl.DateTimeFormat;
-  readonly #weekday: Intl.DateTimeFormat;
   readonly #date: Intl.DateTimeFormat;
 
   constructor({ time_origin, time_zone: timeZone }: Pick<Manifest, "time_origin" | "time_zone">) {
@@ -21,11 +20,10 @@ export class RunTime {
       hour: "2-digit",
       minute: "2-digit",
     });
-    this.#weekday = new Intl.DateTimeFormat("pt-BR", { timeZone, weekday: "short" });
     this.#date = new Intl.DateTimeFormat("pt-BR", {
       timeZone,
-      day: "2-digit",
-      month: "2-digit",
+      day: "numeric",
+      month: "long",
       year: "numeric",
     });
   }
@@ -46,11 +44,24 @@ export class RunTime {
     return `${Number(hour)}h${minute === "00" ? "" : minute}`;
   }
 
-  /** The date as in "sex, 18/12/2026". */
-  date(time: number): string {
-    const moment = this.#moment(time);
-    const weekday = this.#weekday.format(moment).replace(".", "");
-    return `${weekday}, ${this.#date.format(moment)}`;
+  /**
+   * The days of a run that ends before the second `end`, to go after a verb: "em 18 de
+   * dezembro de 2026", or "entre 21 e 22 de dezembro de 2026" if it goes past midnight.
+   */
+  dates(end: number): string {
+    const first = this.#longDate(0);
+    const last = this.#longDate(end - 1);
+    if (first === last) return `em ${first}`;
+    // What the two dates have in common, the month and the year or only the year, goes once.
+    const [day, month, year] = first.split(" de ");
+    const [, lastMonth, lastYear] = last.split(" de ");
+    if (year !== lastYear) return `entre ${first} e ${last}`;
+    return `entre ${month === lastMonth ? day : `${day} de ${month}`} e ${last}`;
+  }
+
+  /** The first of a month is an ordinal, which `Intl` does not write. */
+  #longDate(time: number): string {
+    return this.#date.format(this.#moment(time)).replace(/^1 /, "1º ");
   }
 
   #moment(time: number): Date {

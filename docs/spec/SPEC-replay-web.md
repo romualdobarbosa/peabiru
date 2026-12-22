@@ -31,7 +31,7 @@ Todo texto das páginas passa pela `voz-romualdo`.
 
 ## O que o painel mostra
 
-O relógio, a data e os ônibus em circulação ficam sempre à vista. Os outros indicadores ficam em "Estatísticas".
+O relógio e os ônibus em circulação ficam sempre à vista. Os outros indicadores ficam em "Estatísticas". A data não fica à vista: o texto de "Como funciona" diz em que dia, ou entre quais dias, a gravação foi feita, a partir do `manifest.json` (emenda de 2026-12-22).
 
 Os números saem das tabelas por hora do gold, que guardam um valor por linha-sentido e hora. O painel mostra a cidade inteira, então junta as linhas somando as partes e dividindo no fim, nunca tirando a média da coluna já calculada (`SPEC-gold`).
 
@@ -39,8 +39,8 @@ Exemplo, às 14h: a linha A rodou 10 km em 60 min (10 km/h) e a linha B, 1 km em
 
 | Indicador | Origem | Muda com |
 |---|---|---|
-| Relógio e data do replay, em horário de São Paulo | `instants` do `replay_trips` | cada quadro |
-| Ônibus em circulação agora | viagens ativas no instante | cada quadro |
+| Relógio do replay, em horário de São Paulo | `instants` do `replay_trips` | cada quadro |
+| Ônibus em circulação agora, arredondado pra centena (emenda de 2026-12-22, ver as decisões) | viagens ativas no instante | a centena |
 | Velocidade média na cidade | `route_speed_hourly`: soma de `distance_m` sobre soma de `duration_secs` | a hora |
 | Velocidade dentro e fora de corredor | `corridor_speed_hourly` | a hora |
 | Espera média no ponto, com a planejada ao lado | `route_wait_hourly`, pelas somas | a hora |
@@ -188,9 +188,10 @@ O comando `export-replay` fica em Python, em `src/peabiru/replay/`, com os teste
 - Na virada da hora, o aviso falado diz o que está à vista (emenda de 2026-12-22): com as estatísticas abertas, a velocidade e a espera médias da hora. Com elas fechadas, a hora e os ônibus em circulação.
 - Gráficos e barra de tempo na ordem do dia, de 0h a 24h em São Paulo, e não na ordem da coleta (emenda de 2026-12-22, pedida pelo Romualdo). Quem entra começa na hora do próprio relógio, então o começo da coleta não diz nada pra ele.
   - A hora que a coleta parte em duas (as 17h, de 17:05 a 17:05) aparece uma vez só. Hora sem dado fica vazia, nunca zero.
-  - O relógio continua correndo na ordem da coleta, em loop. À meia-noite o cursor passa do fim da barra pro começo, e a data mostrada é a do instante, então ela muda também às 17:05, quando o loop fecha.
+  - O relógio continua correndo na ordem da coleta, em loop. À meia-noite o cursor passa do fim da barra pro começo. A data do instante não aparece mais (emenda de 2026-12-22).
   - Pulo pra uma hora que a coleta não tem vai pro ponto com dados mais perto na barra. O trecho com dados é o mais grosso da barra. Segundo que existe nas duas pontas da coleta vale na primeira.
   - No teclado, Home vai pra 0h e End pro último segundo do dia. As setas param nas pontas da barra.
+- Ônibus em circulação arredondados pra centena mais próxima, como "cerca de 8.700" (emenda de 2026-12-22, pedida pelo Romualdo). O número exato muda a cada quadro e piscava. A centena mostrada só troca quando a contagem se afasta mais de 70 dela, pra não alternar na fronteira entre duas, e por isso um pulo no tempo chega na hora ao valor certo. Abaixo de 100 fica "menos de 100", e zero é zero. O aviso falado da virada da hora usa o mesmo texto.
 - Legenda e crédito no canto superior direito (emenda de 2026-12-22). A legenda usa as cores do próprio código: o degradê com "Lento" e "Fluindo" nas pontas, "Fim de linha/garagem", "Calculando velocidade" e "Corredor de ônibus", os mesmos termos da dica do ônibus. "Calculando velocidade" é o cinza, de ônibus com menos de 30 s de medida nos últimos 3 minutos: começo de viagem, saída do terminal ou depois de um salto. Que a cor compara com a média da cidade na hora fica explicado em "Como funciona". O crédito cita, numa frase só, o Olho Vivo, da SPTrans, como fonte dos dados dos ônibus e o GeoSampa como fonte dos corredores, sem sugerir vínculo. O mapa de fundo não é do GeoSampa e tem a própria atribuição. Os dois deixam o ponteiro passar pro mapa, e a dica do ônibus desvia deles. A atribuição do mapa continua embaixo à direita no computador e no topo no celular, com a legenda logo abaixo.
 - Barra de tempo presa embaixo do painel, igual no computador e no celular. No celular, o painel abre embaixo e some ao toque, deixando só o mapa.
 - Metrô e CPTM só como orientação, dos próprios tiles, sem número nem cor oficial.

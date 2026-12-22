@@ -9,7 +9,7 @@
 
 :root {
   /* Where the panel ends, from the left of the window. */
-  --panel-right: 336px;
+  --panel-right: 352px;
 }
 
 @media (max-width: 640px) {

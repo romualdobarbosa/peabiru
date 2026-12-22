@@ -142,6 +142,17 @@ Arquivos: `site/`, `docs/spec/SPEC-replay-web.md`. Depende de: W10b.
 
 Arquivos: `src/peabiru/replay/`, `tests/replay/`. Depende de: W2.
 
+### - [x] W10e: Ajustes da tela inicial (S)
+
+Pedida pelo Romualdo em 2026-12-22, no Checkpoint 2.
+
+- [x] "Peabiru" maior e centralizado no topo do painel, com a frase centralizada embaixo.
+- [x] Ônibus em circulação arredondados pra centena, como "cerca de 8.700", sem piscar nem alternar na fronteira entre duas centenas.
+- [x] Relógio à mesma distância do botão de pausar e do primeiro botão de velocidade, sem tremer quando o minuto muda.
+- [x] A linha da data sai da tela. O texto de "Como funciona" diz quando a gravação foi feita, a partir do `manifest.json`, também quando ela cruza a meia-noite.
+
+Arquivos: `site/index.html`, `site/src/panel/`, `site/src/main.css`, `docs/spec/SPEC-replay-web.md`. Depende de: W10c.
+
 ### Checkpoint 2
 
 - [ ] Revisão com o Romualdo no navegador, com a amostra.

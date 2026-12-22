@@ -15,14 +15,27 @@ describe("RunTime", () => {
     expect(sample.clock(2751)).toBe("14:00");
   });
 
-  it("gives the date, which changes at midnight in São Paulo", () => {
+  it("turns the day at midnight in São Paulo", () => {
     const midnight = 6 * HOUR + 55 * 60;
-    expect(sample.date(0)).toBe("sex, 18/12/2026");
     expect(day.clock(midnight - 1)).toBe("23:59");
-    expect(day.date(midnight - 1)).toBe("seg, 21/12/2026");
     expect(day.clock(midnight)).toBe("00:00");
-    expect(day.date(midnight)).toBe("ter, 22/12/2026");
     expect(day.clock(24 * HOUR)).toBe("17:05");
+  });
+
+  it("gives the day of a run, or the two days if it goes past midnight", () => {
+    const midnight = 6 * HOUR + 55 * 60;
+    expect(sample.dates(7190)).toBe("em 18 de dezembro de 2026");
+    expect(day.dates(midnight)).toBe("em 21 de dezembro de 2026");
+    expect(day.dates(midnight + 1)).toBe("entre 21 e 22 de dezembro de 2026");
+    expect(day.dates(24 * HOUR)).toBe("entre 21 e 22 de dezembro de 2026");
+  });
+
+  it("says the month and the year of both days when they are not the same", () => {
+    const from = (time_origin: string) => new RunTime({ time_origin, time_zone }).dates(24 * HOUR);
+    expect(from("2026-11-30T20:05:00Z")).toBe("entre 30 de novembro e 1º de dezembro de 2026");
+    expect(from("2026-12-31T20:05:00Z")).toBe(
+      "entre 31 de dezembro de 2026 e 1º de janeiro de 2027",
+    );
   });
 
   it("gives a time that can be read aloud", () => {

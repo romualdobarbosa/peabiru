@@ -21,7 +21,6 @@ export function startTimeBar(
   const play = byId("play", HTMLButtonElement);
   const seek = byId("seek", HTMLInputElement);
   const clockText = byId("clock", HTMLElement);
-  const dateText = byId("date", HTMLElement);
   const speeds = [...byId("speeds", HTMLElement).querySelectorAll("button")];
   const speedNote = byId("speed-note", HTMLElement);
   seek.max = String(DAY_SECONDS);
@@ -59,7 +58,6 @@ export function startTimeBar(
     if (minute !== shownMinute) {
       shownMinute = minute;
       setText(clockText, runTime.clock(time));
-      setText(dateText, `${runTime.date(time)}, horário de São Paulo`);
     }
     const isOften = isPlaying && !isHeld && document.activeElement === seek;
     if (minute !== spokenMinute && (!isOften || performance.now() - spokenAtMs > SPEAK_EVERY_MS)) {

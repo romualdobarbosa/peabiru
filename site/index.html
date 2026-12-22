@@ -16,7 +16,10 @@
           <h1>Peabiru</h1>
           <p>Os ônibus de São Paulo andando no mapa</p>
         </header>
-        <p class="buses"><span>Ônibus em circulação agora</span> <strong id="bus-count"></strong></p>
+        <p class="buses">
+          <span>Ônibus em circulação agora</span>
+          <span><small id="bus-hedge"></small> <strong id="bus-count"></strong></span>
+        </p>
         <div class="section-buttons">
           <button id="about-button" type="button" aria-expanded="false" aria-controls="about">
             Como funciona
@@ -33,8 +36,8 @@
         <section id="about" aria-labelledby="about-button" hidden>
           <p>
             Este site mostra os ônibus municipais de São Paulo, os da SPTrans, andando pela cidade.
-            Os intermunicipais ficam de fora. Eu gravei as posições deles num dia e o mapa repete
-            essa gravação, não é ao vivo.
+            Os intermunicipais ficam de fora. Eu gravei as posições deles
+            <span id="run-dates">num dia</span> e o mapa repete essa gravação, não é ao vivo.
           </p>
           <p>
             Cada ponto é um ônibus, e a cor compara a velocidade dele com a média da cidade naquela
@@ -76,7 +79,6 @@
           </div>
         </div>
         <p id="speed-note"></p>
-        <p id="date"></p>
         <div class="seek">
           <div id="seek-data" aria-hidden="true"></div>
           <input id="seek" type="range" min="0" step="1" value="0" aria-label="Hora do replay" />
