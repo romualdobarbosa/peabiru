@@ -80,7 +80,7 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 
 - [ ] Intervalos acima de 2 h no meio das linhas: puxam a espera da tarde pra cima. Descobrir se é falha de serviço ou de rastreamento (`evidencias/pipeline-24h-2026-12-22.md`)
 - [ ] 60 linhas fora do gold das 24 h por encaixe ruim no corte, mesmo com a segunda chance. Ver o motivo das maiores (`2079-10`, `6913-21`, `714C-10`)
-- [ ] Conferir a `606C-10`, a mais lenta das 24 h com 2,9 km/h, antes de citar no site
+- [x] Conferir a `606C-10`, a mais lenta das 24 h com 2,9 km/h, antes de citar no site (2026-12-23: não vale, o sentido 1 tem 366 m. O ranking só usa linhas de 5 km ou mais)
 - [ ] `export-gold` levou 51 min nas 24 h, contra 6 na amostra. Ver o que demora antes da coleta de janeiro
 - [ ] Gravação do bronze lenta na VM: na e2-small, cada upsert em `readings` espera ~190 ms o storage engine e o snapshot passou de 3 s pra 15 a 18 s em meia hora (2026-12-21, `planos/plantao-coleta.md`). Antes da coleta de janeiro: medir disco (pd-standard tem poucas IOPS) contra CPU, e ver se o upsert com filtro completo, o índice `2dsphere` durante a coleta ou o index filter que some no reinício pedem mudança no coletor
 
