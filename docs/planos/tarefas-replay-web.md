@@ -223,8 +223,19 @@ Escrita junto com o README, em português e inglês, pela `voz-romualdo`. Todo n
 
 Pedida pelo Romualdo em 2026-12-22. Precisa do gold da coleta de 24 h.
 
-- [ ] Perguntas respondidas com os dados do dia, como um dashboard curto: corredor ajuda mesmo? Periferia e centro, e as outras duplas de linhas do ADR 0007.
-- [ ] As perguntas e os recortes são fechados com o Romualdo antes de construir. Todo número com origem em `docs/evidencias/`.
+Perguntas fechadas com o Romualdo em 2026-12-22:
+
+1. "Quanto mais eu espero, menos falta?" A página abre com o paradoxo da espera do ônibus. A pessoa escolhe a linha e há quantos minutos já espera, e vê quanto ainda falta em média, pelos intervalos medidos no dia. A conta é por linha, porque juntar linhas de frequência diferente exagera o efeito.
+2. Por que você sempre pega o intervalo ruim? A espera se os ônibus viessem espaçados por igual contra a espera média medida, e a parcela de ônibus colados.
+3. Corredor ajuda mesmo? Velocidade dentro e fora de corredor por hora, com a `6450-10` e a `172R-10` de exemplo.
+4. Duelos de linhas, as outras quatro duplas do ADR 0007: `5105-10` e `2730-10`, `6200-10` e `5300-10`, `3459-10` e `4313-10`, `6000-10` e `576C-10`. O texto diz que o duelo mostra diferença e não prova a causa.
+5. Curiosidades do dia: a hora mais lenta, a linha mais lenta e a mais rápida, e quantas voltas na Terra a frota deu.
+
+Ficam de fora: previsto contra real (a coleta não gravou previsões) e centro e periferia da cidade toda (pede um modelo novo por distrito).
+
+- [x] As perguntas e os recortes são fechados com o Romualdo antes de construir.
+- [ ] As cinco perguntas respondidas com os dados do dia, como um dashboard curto. Todo número com origem em `docs/evidencias/`.
+- [ ] Ficha técnica do curta "O Paradoxo da Espera do Ônibus" conferida antes de citar com crédito.
 
 ### - [ ] W15: Publicação (M)
 
