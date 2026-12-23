@@ -210,8 +210,8 @@ Arquivos: `site/src/replay/`, `docs/evidencias/`. Depende de: W13.
 
 ### Checkpoint 3
 
-- [ ] Critérios de sucesso do spec que dependem só da amostra marcados.
-- [ ] Revisão com o Romualdo.
+- [x] Critérios de sucesso do spec que dependem só da amostra marcados.
+- [x] Revisão com o Romualdo. Aprovado em 2026-12-22. O teste em celular de verdade fica pra depois da publicação.
 
 ## Depois do README e da coleta de 24 h
 

@@ -161,9 +161,9 @@ O comando `export-replay` fica em Python, em `src/peabiru/replay/`, com os teste
 
 ## Critérios de sucesso
 
-- [ ] `export-replay` sobre a amostra gera os arquivos e o manifesto, e as leituras decodificadas batem com o `replay_trips` dentro do meio passo da quantização.
+- [x] `export-replay` sobre a amostra gera os arquivos e o manifesto, e as leituras decodificadas batem com o `replay_trips` dentro do meio passo da quantização.
 - [ ] O replay roda as 24 h em loop sem erro no console, e a troca de hora não deixa buraco nem trilha cortada.
-- [ ] Os números do painel batem com a mesma conta feita em DuckDB sobre o gold.
+- [x] Os números do painel batem com a mesma conta feita em DuckDB sobre o gold. (na amostra, 2026-12-22, `evidencias/replay-2026-12-22.md`)
 - [ ] O site inteiro baixa no máximo 100 MB nas 24 h, e a primeira tela aparece antes de baixar as horas seguintes.
 - [ ] Funciona no celular, com o painel recolhível.
 - [ ] Nenhum texto afirma o que não rodou, e todo número da página de explicação tem origem em `docs/evidencias/`.
