@@ -11,7 +11,7 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 3. [x] Preparar a coleta (2026-12-21, `evidencias/ensaio-vm-2026-12-21.md`): VM sem gasto, reinício, imagem do coletor, monitoramento, termos de uso da API e escolha do dia, com um ensaio curto
 4. [x] Primeira coleta em 2026-12-21, de 12 a 24 h (`coleta-2026-12-21`, de 17:05 de 21/12 a 17:05:37 de 22/12, duração atingida, 16.546.212 leituras; `finish.sh` ok, VM destruída e restore conferido em 22/12 (`data/dump/` e `data/export/`). bucket esvaziado e infra destruída no mesmo dia. Pipeline das 24 h até o site pronto em 2026-12-22, `evidencias/pipeline-24h-2026-12-22.md`. Custo: R$ 5,31, `evidencias/custo-coleta-2026-12-23.md`), pra provar o pipeline de ponta a ponta. Semana de Natal: o README diz isso, e os números valem só pra esse dia
    Enquanto a coleta roda: spec e construção do `replay-web` (site inteiro) e o README, prontos pra um recrutador ver
-   - [ ] Conferir de novo o faturamento do `peabiru-coleta` por volta de 2026-12-26, com todos os serviços, e corrigir o README se mudar
+   - [ ] Conferir de novo o faturamento do `peabiru-coleta` por volta de 2026-12-26 e corrigir o README se mudar
 5. [ ] Coleta de 24 h num dia útil comum de janeiro, que substitui os números do README
    Antes dela, do plantão de 2026-12-21 (`evidencias/plantao-coleta-2026-12-21.md`, "O que a coleta ensinou"):
    - [ ] Começar na e2-medium com o cache do Mongo de 2 GB no `compose.vm.yaml` (hoje diz 1 GB; na coleta foi por `setParameter`), ou reduzir os índices de `readings`
