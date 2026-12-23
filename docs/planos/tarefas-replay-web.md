@@ -182,12 +182,31 @@ Pedida pelo Romualdo em 2026-12-22, depois de usar a busca.
 
 Arquivos: `site/src/panel/`, `site/src/main.ts`, `site/src/style/map-style.ts`, `docs/spec/SPEC-replay-web.md`. Depende de: W11 e W12.
 
-### - [ ] W13: Conferência no navegador (S)
+### - [x] W13: Conferência no navegador (S)
 
-- [ ] Chrome DevTools: sem erro no console, quadros por segundo no pico, tamanho baixado, e a primeira tela antes das horas seguintes.
-- [ ] Números em `docs/evidencias/replay-<data>.md`.
+- [x] Chrome DevTools: sem erro no console, quadros por segundo no pico, tamanho baixado, e a primeira tela antes das horas seguintes.
+- [x] Números em `docs/evidencias/replay-<data>.md`.
 
 Arquivos: `docs/evidencias/`. Depende de: W11 e W12.
+
+### - [ ] W13b: Ônibus parados no começo da coleta (S)
+
+Defeito achado na W13.
+
+- [ ] Ônibus parado desde antes do começo da coleta aparece no mapa e na contagem desde o primeiro segundo. A contagem bate com a do gold nos horários da evidência.
+- [ ] A amostra do site foi exportada de novo, e os números estão em `docs/evidencias/`.
+
+Arquivos: `src/peabiru/replay/`, `tests/replay/`, `docs/evidencias/`. Depende de: W13.
+
+### - [ ] W13c: Trilha e virada mais leves (S)
+
+Defeitos achados na W13.
+
+- [ ] A camada da trilha recebe só os trechos perto do horário atual, sem mudar o que se vê.
+- [ ] `carryHeadings` sai do quadro da virada.
+- [ ] Antes e depois medidos, com e sem placa de vídeo, em `docs/evidencias/`.
+
+Arquivos: `site/src/replay/`, `docs/evidencias/`. Depende de: W13.
 
 ### Checkpoint 3
 

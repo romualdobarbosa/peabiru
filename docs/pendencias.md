@@ -111,15 +111,17 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [ ] Trocar a constante `RUN_ID` de `site/src/main.ts` quando entrar a coleta de 24 h
 - [ ] Conferir no navegador, com a coleta de 24 h, a hora 17 em duas partes e a volta do loop. Na amostra só há teste com dados inventados pra hora partida
 - [ ] Conferir nas 24 h se a cor muda de forma visível na virada da hora, quando a velocidade da cidade troca de degrau. Na amostra as horas são parecidas e não dá pra ver (W8)
-- [ ] Na W13, medir de novo o tempo por quadro e olhar o quadro da virada da hora, que travou entre 36 e 86 ms na W8
-- [ ] A velocidade da cidade somada no site às 14h dá 13,75 km/h, contra 13,33 do gold. Falta achar a causa dos 3% (W8)
+- [x] (2026-12-22) Na W13, medir de novo o tempo por quadro e olhar o quadro da virada da hora, que travou entre 36 e 86 ms na W8. Deu de 33 a 59 ms, e a causa é `carryHeadings` (`evidencias/replay-2026-12-22.md`)
+- [ ] Tirar `carryHeadings` do quadro da virada: leva de 13 a 27 ms, e uns 100 ms com o processador 4 vezes mais lento (W13)
+- [ ] Ônibus parado desde antes do começo da coleta some do mapa e da contagem até voltar a andar: `cut_window` descarta a primeira leitura da parada. Na amostra faltam 2.464 dos 9.217 às 13:15 e 445 dos 9.085 às 14:30. Corrigir antes de exportar as 24 h (W13)
+- [x] (2026-12-22) A velocidade da cidade somada no site às 14h dá 13,75 km/h, contra 13,33 do gold. Falta achar a causa dos 3% (W8). Achada na W13: tempo parado que ficou fora da soma, parte pelo jeito de somar por hora e parte pelo defeito do `cut_window`, no item acima
 - [x] (2026-12-22) O centro inicial do mapa não desconta a largura do painel, e parte da zona oeste abre atrás dele (W9). Feito na W11, com `padding` em `map.ts`
 - [ ] Conferir o painel recolhível num celular de verdade, iPhone e Android: áreas seguras, toque no polegar da barra, resposta ao apertar os botões e barra de endereço do navegador. Na W11 só houve emulação no Chrome
 - [ ] No mesmo celular de verdade, conferir a busca com o teclado virtual aberto (campo e resultados à vista, sem zoom no iPhone) e com o VoiceOver e o TalkBack. Na W12 o teclado foi simulado só pela altura da tela
 - [x] Legenda das cores dos ônibus: decidida em 2026-12-22, junto do crédito (W10b)
 - [x] (2026-12-22) Destinos com maiúscula errada, como vêm do GTFS: "Jd. âNgela", "Cid. Kemel Ii", "Cem. Da Saudade". Uns 80 dos 672 da amostra. Arrumar no `export-replay` (W10d)
 - [x] Crédito do GeoSampa pelos corredores: decidido em 2026-12-22, na mesma frase do da SPTrans (W10c)
-- [ ] Sem placa de vídeo (desenho por software), a página para de responder ao aproximar o mapa, quando entram as trilhas. Visto no Chrome headless em 2026-12-22. Medir na W13 e decidir se vale um modo sem trilha
+- [ ] Sem placa de vídeo (desenho por software), a página para de responder ao aproximar o mapa, quando entram as trilhas. Visto no Chrome headless em 2026-12-22. Medir na W13 e decidir se vale um modo sem trilha. Medido: a trilha leva o quadro de uns 0,3 s pra mais de 7 s, porque a camada desenha a hora inteira a cada quadro. Falta decidir, e a sugestão é mandar só os trechos perto do horário atual antes de pensar num modo sem trilha
 - [ ] Nos 3 primeiros minutos da coleta quase todos os ônibus ficam na cor "sem dados". Nas 24 h isso cai logo depois das 17:05. Ver se incomoda (W10b)
 - [ ] Link pras licenças do estilo do mapa (CC BY 4.0) e da Inter na página "como funciona". Os textos já estão em `site/public/licenses/`
 
