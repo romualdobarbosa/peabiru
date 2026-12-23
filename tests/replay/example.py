@@ -218,6 +218,7 @@ def write_gold(gold_dir: pathlib.Path, run_id: str = RUN_ID) -> pathlib.Path:
         "trip_key": [1],
         "headway_secs": [600.0],
         "is_out_of_service": [False],
+        "is_near_terminal": [False],
     }
     wait = {
         "headway_count": [1],

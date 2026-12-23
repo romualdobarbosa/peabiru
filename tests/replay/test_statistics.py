@@ -32,12 +32,14 @@ def _headways(*rows: tuple) -> pd.DataFrame:
             "is_out_of_service",
         ],
     )
-    return table.assign(local_date=DAY)
+    return table.assign(local_date=DAY, is_near_terminal=False)
 
 
 def _wait(headways: pd.DataFrame, scheduled: float = 600.0) -> pd.DataFrame:
     """The hourly table that the gold would make of the headways."""
-    used = headways[~headways["is_out_of_service"]]
+    used = headways[
+        ~headways["is_out_of_service"] & ~headways["is_near_terminal"]
+    ]
     rows = []
     for (line, hour), group in used.groupby(["route_id", "hour"]):
         secs = group["headway_secs"]
@@ -124,6 +126,26 @@ def test_night_and_out_of_service_stay_out_of_the_remaining_wait():
     assert line["even_secs"] == 300
 
 
+def test_near_a_terminal_stays_out_of_the_remaining_wait():
+    headways = _headways(
+        *_buses("1000-10", 8, [600.0] * 5),
+        *_buses("1000-10", 8, [9000.0] * 5, first=10),
+    )
+    headways["is_near_terminal"] = headways["headway_secs"] == 9000
+    (line,) = _statistics(headways)["lines"]
+    assert line["buses"] == 5
+    assert line["remaining_secs"][0] == 300
+
+
+def test_tables_that_count_other_headways_are_refused():
+    headways = _headways(*_buses("1000-10", 8, [600.0] * 5))
+    wait = _wait(headways)
+    headways.loc[0, "is_near_terminal"] = True
+    speed = _speed(("1000-10", 8, 1000.0, 360.0))
+    with pytest.raises(ValueError, match="1000-10 has 4 and 5"):
+        statistics.statistics(headways, wait, speed, *WINDOW)
+
+
 def test_even_wait_is_measured_inside_each_hour_and_line():
     rows = [
         *_buses("1000-10", 8, [60.0, 1140.0]),
@@ -162,7 +184,8 @@ def test_compared_lines_without_data_are_null():
 
 @pytest.mark.skipif(not SAMPLE.is_dir(), reason="needs the local gold")
 def test_sample_agrees_with_duckdb(tmp_path):
-    headways = pd.read_parquet(SAMPLE / "headways.parquet")
+    # From before is_near_terminal, in both tables.
+    headways = statistics._read_headways(SAMPLE / "headways.parquet")
     window = (
         dt.datetime(2026, 12, 18, 16, 14, tzinfo=dt.UTC),
         dt.datetime(2026, 12, 18, 18, 14, tzinfo=dt.UTC),

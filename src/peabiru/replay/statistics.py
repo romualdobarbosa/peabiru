@@ -11,6 +11,9 @@ the gold (docs/adr/0014). It is by line, with both directions, and only for
 headways that end in ``DAYTIME``: to mix lines, or the night with the rush
 hour, makes a long wait a sign of a rare bus, and exaggerates the effect.
 
+Same headways. The ones out of service or near a terminal are left out, as in
+``route_wait_hourly``. The two tables have to agree on how many each line has.
+
 Few cases. One late bus leaves a long headway at every stop ahead of it, so
 the number of headways says little. A value needs ``MIN_BUSES`` buses that
 ended a headway longer than ``t``.
@@ -30,6 +33,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
+import pyarrow.parquet as pq
 
 from peabiru.replay import indicators
 
@@ -62,6 +66,7 @@ _HEADWAY_COLUMNS = [
     "headway_secs",
     "is_out_of_service",
 ]
+_NEAR_TERMINAL = "is_near_terminal"
 
 
 def write_statistics(
@@ -79,12 +84,11 @@ def write_statistics(
         out_path: The file to write, in a folder that exists.
 
     Raises:
+        ValueError: If the tables do not agree on the headways of a line.
         OSError: If a table is missing or writing fails.
     """
     content = statistics(
-        pd.read_parquet(
-            gold_dir / "headways.parquet", columns=_HEADWAY_COLUMNS
-        ),
+        _read_headways(gold_dir / "headways.parquet"),
         pd.read_parquet(gold_dir / "route_wait_hourly.parquet"),
         pd.read_parquet(gold_dir / "route_speed_hourly.parquet"),
         window_start,
@@ -135,6 +139,19 @@ def statistics(
     }
 
 
+def _read_headways(path: pathlib.Path) -> pd.DataFrame:
+    """Reads the headways, also of a gold from before ``is_near_terminal``.
+
+    There ``route_wait_hourly`` counted the ones near a terminal too.
+    """
+    if _NEAR_TERMINAL in pq.read_schema(path).names:
+        return pd.read_parquet(
+            path, columns=[*_HEADWAY_COLUMNS, _NEAR_TERMINAL]
+        )
+    headways = pd.read_parquet(path, columns=_HEADWAY_COLUMNS)
+    return headways.assign(**{_NEAR_TERMINAL: False})
+
+
 def remaining_wait(
     headway_secs: np.ndarray, waited_secs: float
 ) -> float | None:
@@ -165,8 +182,14 @@ def _is_daytime(table: pd.DataFrame) -> pd.Series:
 
 def _lines(headways: pd.DataFrame, wait: pd.DataFrame) -> list[dict[str, Any]]:
     """Returns the remaining wait of the lines that have enough buses."""
-    used = headways[_is_daytime(headways) & ~headways["is_out_of_service"]]
-    waits = dict(list(wait[_is_daytime(wait)].groupby("route_id")))
+    used = headways[
+        _is_daytime(headways)
+        & ~headways["is_out_of_service"]
+        & ~headways[_NEAR_TERMINAL]
+    ]
+    day_wait = wait[_is_daytime(wait)]
+    _check_counts(used, day_wait)
+    waits = dict(list(day_wait.groupby("route_id")))
     lines = []
     for line, rows in used.groupby("route_id"):
         secs = rows["headway_secs"].to_numpy()
@@ -189,6 +212,23 @@ def _lines(headways: pd.DataFrame, wait: pd.DataFrame) -> list[dict[str, Any]]:
             }
         )
     return lines
+
+
+def _check_counts(used: pd.DataFrame, wait: pd.DataFrame) -> None:
+    """Makes sure that both tables count the same headways in each line."""
+    here = used.groupby("route_id").size().to_dict()
+    there = wait.groupby("route_id")["headway_count"].sum().to_dict()
+    wrong = sorted(
+        line
+        for line in here.keys() | there.keys()
+        if here.get(line, 0) != there.get(line, 0)
+    )
+    if wrong:
+        line = wrong[0]
+        raise ValueError(
+            f"headways and route_wait_hourly do not agree in {len(wrong)} "
+            f"lines; {line} has {here.get(line, 0)} and {there.get(line, 0)}"
+        )
 
 
 def _waits(wait: pd.DataFrame) -> dict[str, float | None]:

@@ -46,7 +46,7 @@ function startWait({ lines, daytime }: Statistics, names: Names): void {
   );
   fill(
     "wait-hours",
-    `Vale pra quem chega no ponto sem olhar o horário, das ${daytime[0]}h às ${daytime[1]}h.`,
+    `Vale pra quem chega no ponto sem olhar o horário, das ${daytime[0]}h às ${daytime[1]}h. Os pontos perto das pontas da linha ficam de fora.`,
   );
 
   const address = new URLSearchParams(location.search);
