@@ -14,6 +14,7 @@ The positions come from Olho Vivo, the public API of SPTrans, the company that m
 | Bus positions | 16,546,212 | [collection log](docs/evidencias/plantao-coleta-2026-12-21.md) |
 | Time with no data in the 24 hours | 5 min 54 s | [collection log](docs/evidencias/plantao-coleta-2026-12-21.md) |
 | Positions quarantined by the quality rules | 36,709 (0.22%) | [pipeline run](docs/evidencias/pipeline-24h-2026-12-22.md) |
+| Cost of the virtual machine, rehearsals included | R$ 5.31 | [billing](docs/evidencias/custo-coleta-2026-12-23.md) |
 | Average speed | 15.8 km/h | [pipeline run](docs/evidencias/pipeline-24h-2026-12-22.md) |
 | Average wait at a stop | 14.5 min, against 11.0 planned | [pipeline run](docs/evidencias/pipeline-24h-2026-12-22.md) |
 | Most buses running at once | 10,278, at 8:27 | [statistics](docs/evidencias/estatisticas-2026-12-23.md) |

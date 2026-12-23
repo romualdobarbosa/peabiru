@@ -9,8 +9,9 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 1. [x] Sentido errado na API e espera da `3459-10` sentido 1: investigar, o Romualdo aprova a regra, e só então a silver muda
 2. [x] Terminar o gold, G6 a G9 (2026-12-20). O G9 roda já com a regra do sentido
 3. [x] Preparar a coleta (2026-12-21, `evidencias/ensaio-vm-2026-12-21.md`): VM sem gasto, reinício, imagem do coletor, monitoramento, termos de uso da API e escolha do dia, com um ensaio curto
-4. [ ] Primeira coleta em 2026-12-21, de 12 a 24 h (`coleta-2026-12-21`, de 17:05 de 21/12 a 17:05:37 de 22/12, duração atingida, 16.546.212 leituras; `finish.sh` ok, VM destruída e restore conferido em 22/12 (`data/dump/` e `data/export/`). bucket esvaziado e infra destruída no mesmo dia. Pipeline das 24 h até o site pronto em 2026-12-22, `evidencias/pipeline-24h-2026-12-22.md`. Falta: o custo real em `evidencias/`, em 23/12), pra provar o pipeline de ponta a ponta. Semana de Natal: o README diz isso, e os números valem só pra esse dia
+4. [x] Primeira coleta em 2026-12-21, de 12 a 24 h (`coleta-2026-12-21`, de 17:05 de 21/12 a 17:05:37 de 22/12, duração atingida, 16.546.212 leituras; `finish.sh` ok, VM destruída e restore conferido em 22/12 (`data/dump/` e `data/export/`). bucket esvaziado e infra destruída no mesmo dia. Pipeline das 24 h até o site pronto em 2026-12-22, `evidencias/pipeline-24h-2026-12-22.md`. Custo: R$ 5,31, `evidencias/custo-coleta-2026-12-23.md`), pra provar o pipeline de ponta a ponta. Semana de Natal: o README diz isso, e os números valem só pra esse dia
    Enquanto a coleta roda: spec e construção do `replay-web` (site inteiro) e o README, prontos pra um recrutador ver
+   - [ ] Conferir de novo o faturamento do `peabiru-coleta` por volta de 2026-12-26, com todos os serviços, e corrigir o README se mudar
 5. [ ] Coleta de 24 h num dia útil comum de janeiro, que substitui os números do README
    Antes dela, do plantão de 2026-12-21 (`evidencias/plantao-coleta-2026-12-21.md`, "O que a coleta ensinou"):
    - [ ] Começar na e2-medium com o cache do Mongo de 2 GB no `compose.vm.yaml` (hoje diz 1 GB; na coleta foi por `setParameter`), ou reduzir os índices de `readings`
@@ -131,7 +132,7 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 
 ## Textos e fechamento
 
-- [ ] Conferir o significado de Peabiru no Dicionário de Tupi Antigo (Eduardo Navarro) antes do README
+- [ ] Conferir o significado de Peabiru no Dicionário de Tupi Antigo (Eduardo Navarro). Pesquisado em 2026-12-23 sem achar o verbete: as fontes concordam que "pe" é caminho e divergem no resto ("gramado amassado", "caminho batido"), então o site diz que o nome ainda se discute
 - [ ] Descrição do repositório no GitHub (passa pela `voz-romualdo`)
 - [x] (2026-12-23) README em inglês, com TL;DR e a seção de números com a origem de cada um (passa pela `voz-romualdo`)
 - [ ] Mandar o `.md` do projeto pra `~/ai_sys/resume_studio/updates/`

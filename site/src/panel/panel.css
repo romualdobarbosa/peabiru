@@ -49,6 +49,7 @@
 
 #panel header {
   text-align: center;
+  text-wrap: balance;
 }
 
 #panel h1 {

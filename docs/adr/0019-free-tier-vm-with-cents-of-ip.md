@@ -23,3 +23,7 @@ The collection gets its own project, `peabiru-coleta`, with the billing account.
 ## Amendment 2026-12-21: e2-small for the collection
 
 The rehearsal showed the e2-micro cannot keep up: storing each snapshot took 50 to 70 s instead of a few seconds, so the collector saved one snapshot a minute instead of one every 10 s (`docs/evidencias/ensaio-vm-2026-12-21.md`). The collection runs on an e2-small (US$ 0.01675 per hour), which stores a snapshot in 3 to 4 s. With the IP, a 24-hour run costs about US$ 0.52, still under the US$ 1 cap; the owner approved it and raised the budget alert to R$ 6. The machine type is a Terraform variable and stays `e2-micro` by default. The VM no longer exports: it dumps MongoDB to the bucket and the export runs on the local machine.
+
+## Amendment 2026-12-23: the real cost
+
+Compute Engine charged R$ 5.31 to the project, rehearsals included (`docs/evidencias/custo-coleta-2026-12-23.md`). The e2-small ran out of memory two hours in, and the owner had already authorized one move to an e2-medium (US$ 0.03351 per hour). The next 24-hour collection should start on that size, so it will cost about the same.
