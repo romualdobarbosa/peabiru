@@ -78,3 +78,25 @@ Medido em DuckDB sobre `readings.parquet` da silver, com a regra antiga de veloc
 Com o corte em 15 ou em 60 min, as 2h dariam 23,7 ou 21,5.
 
 Limite: ônibus parado com o GPS pulando mais de 20 m escapa da regra. O `64421`, da `576C-10`, ficou entre 2.943 e 2.973 m do traçado da 1h às 4h, e por isso a linha aparece com 0 km/h à 1h e às 2h no gráfico. Quantos casos assim há na cidade não foi medido.
+
+## Onde estavam os 707 parados das 2h41
+
+Cada ônibus entra na primeira categoria em que couber:
+
+| Lugar | Ônibus |
+|---|---|
+| Até 300 m de uma garagem com o número achado no mapa | 44 |
+| Até 250 m de um terminal | 130 |
+| Até 400 m de uma garagem localizada só pela rua | 151 |
+| Na ponta da linha (500 m, ou 10% nas curtas) | 299 |
+| Nenhum desses | 83 |
+
+São 624 de 707, 88%. Dos 83 que sobram, 22 estão a 415 m do ponto achado pra garagem da MobiBrasil na Av. Eng. George Corbisier, 10 na Av. do Cursino, a mesma avenida da garagem da Via Sudeste, e 10 num grupo encostado no Terminal Santo Amaro. Só 15 estavam sozinhos no lugar.
+
+Fontes:
+
+- Garagens: tabela do ICCT com 46 endereços, https://theicct.org/wp-content/uploads/2026/04/B-Table-of-depots-with-addresses.pdf. Não achei lista oficial da SPTrans.
+- Terminais: camada `geoportal:terminal_onibus` do GeoSampa, 50 pontos.
+- Posição dos endereços: Nominatim, do OpenStreetMap. Seis não foram achados, e a maioria só pela rua, então a distância até essas garagens é aproximada.
+
+A API não diz se havia motorista, nem por que o ônibus estava parado.
