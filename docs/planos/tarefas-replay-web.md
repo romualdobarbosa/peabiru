@@ -198,13 +198,13 @@ Defeito achado na W13.
 
 Arquivos: `src/peabiru/replay/`, `tests/replay/`, `docs/evidencias/`. Depende de: W13.
 
-### - [ ] W13c: Trilha e virada mais leves (S)
+### - [x] W13c: Trilha e virada mais leves (S)
 
 Defeitos achados na W13.
 
-- [ ] A camada da trilha recebe só os trechos perto do horário atual, sem mudar o que se vê.
-- [ ] `carryHeadings` sai do quadro da virada.
-- [ ] Antes e depois medidos, com e sem placa de vídeo, em `docs/evidencias/`.
+- [x] A camada da trilha recebe só os trechos perto do horário atual, sem mudar o que se vê.
+- [x] `carryHeadings` sai do quadro da virada.
+- [x] Antes e depois medidos, com e sem placa de vídeo, em `docs/evidencias/`.
 
 Arquivos: `site/src/replay/`, `docs/evidencias/`. Depende de: W13.
 

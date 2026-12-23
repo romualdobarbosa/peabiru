@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { carryHeadings } from "../replay/headings";
+import { carryHeadings, headingsToCarry } from "../replay/headings";
 import { type Point, makeTrips } from "./make-trips";
 
 const LON = -46.65;
@@ -70,7 +70,7 @@ describe("carryHeadings", () => {
   it("keeps a bus that stands at the turn pointing to where it was", () => {
     const after = makeTrips([[[3500, LON, LAT + 0.1], [3650, LON, LAT + 0.2]], stand]);
     expect([...after.headings].slice(2).map(Math.round)).toEqual([0, 0, 0, 90]);
-    carryHeadings(before(), after, TURN);
+    carryHeadings(after, headingsToCarry(before(), after, TURN));
     expect([...after.headings].map(Math.round)).toEqual([0, 0, 90, 90, 0, 90]);
   });
 
@@ -78,7 +78,25 @@ describe("carryHeadings", () => {
     const after = makeTrips([stand, stand.map(([s, lon, lat]): Point => [s, lon + 0.01, lat])]);
     after.routes[0] = 5;
     const headings = [...after.headings];
-    carryHeadings(before(), after, TURN);
+    carryHeadings(after, headingsToCarry(before(), after, TURN));
     expect([...after.headings]).toEqual(headings);
+  });
+
+  it("changes nothing until it is told to", () => {
+    const after = makeTrips([stand]);
+    const headings = [...after.headings];
+    headingsToCarry(before(), after, TURN);
+    expect([...after.headings]).toEqual(headings);
+  });
+
+  it("tells apart two buses of a route at the same second", () => {
+    const other = stand.map(([s, lon, lat]): Point => [s, lon + 0.01, lat]);
+    const from = makeTrips([
+      [[3000, LON - STEP, LAT], ...stand.slice(0, 2)],
+      [[3000, LON + 0.01, LAT + STEP], ...other.slice(0, 2)],
+    ]);
+    const after = makeTrips([other, stand]);
+    carryHeadings(after, headingsToCarry(from, after, TURN));
+    expect([...after.headings].map(Math.round)).toEqual([180, 180, 0, 90, 90, 90, 0, 90]);
   });
 });

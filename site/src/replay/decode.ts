@@ -5,6 +5,7 @@
 
 import { trailColorsOf } from "./color";
 import { headingsOf } from "./headings";
+import { type Slices, sliceTrails } from "./slices";
 import { measureTrips } from "./speed";
 
 const MAGIC = "PBTR";
@@ -30,7 +31,7 @@ export interface Bounds {
  * A trip is a row of the file. A path is a stretch of a trip without a break in the
  * trail, so it is what the layer draws as a line. Each array has its own buffer.
  */
-export interface HourTrips {
+export interface HourTrips extends Slices {
   /** First point of each trip, and the number of points at the end. */
   tripStarts: Uint32Array<ArrayBuffer>;
   /** Position of the route of each trip in `routes.json`. */
@@ -151,6 +152,7 @@ export function decodeTrips(
     ...measured,
     headings: headingsOf(trips),
     trailColors: trailColorsOf(measured, cityKmh),
+    ...sliceTrails(trips),
   };
 }
 

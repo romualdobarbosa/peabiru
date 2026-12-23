@@ -7,13 +7,29 @@ import { BusFrame, tripRange } from "./buses";
 import { ReplayClock } from "./clock";
 import { paintBuses } from "./color";
 import type { HourTrips } from "./decode";
-import { carryHeadings } from "./headings";
+import { type Carried, carryHeadings, headingsToCarry } from "./headings";
 import { type HourState, HourStore } from "./hours";
 import type { Indicators } from "./indicators";
 import { busLayers, DIM, LIT, type Look, PLAIN, trailData, trailLayer } from "./layers";
 import { loadTrips } from "./load-trips";
+import { SLICE_SECONDS, sliceOf, trailsOfSlice } from "./slices";
 import { type Manifest, readTimeline, type Segment, startTime } from "./timeline";
-import { endedTrails, type RouteTrails, TRAIL_SECONDS, trailsOfRoutes } from "./trails";
+import {
+  endedTrails,
+  type RouteTrails,
+  TRAIL_SECONDS,
+  trailOpacity,
+  trailsOfRoutes,
+} from "./trails";
+
+type TrailData = ReturnType<typeof trailData>;
+
+const NO_TRAILS = trailData({
+  pathStarts: new Uint32Array(1),
+  positions: new Float32Array(0),
+  seconds: new Float32Array(0),
+  trailColors: new Uint8Array(0),
+});
 
 /** The replay, as the panel, the tooltip and the search see it. */
 export interface Replay {
@@ -69,14 +85,16 @@ export function startReplay(
   map.addControl(overlay);
   const listeners: (() => void)[] = [];
 
-  /** The data of the trails of each hour in memory, which goes with it. */
-  const allTrails = new WeakMap<RouteTrails, ReturnType<typeof trailData>>();
-  let ended: { turn: number; trails: RouteTrails } | null = null;
+  /** The slices of trails that the last frame had: the one that shows and the next. */
+  let slices: { from: HourTrips; slice: number; data: TrailData }[] = [];
+  let ended: { turn: number; trails: RouteTrails; data: TrailData } | null = null;
+  /** What the next hour takes from the one that is playing, found before the turn. */
+  let carry: { from: HourTrips; to: HourTrips; carried: Carried[] } | null = null;
   /** What stands out. Its trails are found once for each choice and hour. */
   let highlighted: {
     routes: readonly number[];
     buses: BusFrame;
-    trails: WeakMap<RouteTrails, ReturnType<typeof trailData>>;
+    trails: WeakMap<RouteTrails, TrailData>;
   } | null = null;
   let segment: Segment | null = null;
   let trips: HourTrips | undefined;
@@ -85,24 +103,54 @@ export function startReplay(
   let lastFrameMs = performance.now();
   let drawn = "";
 
-  /** The trails of an hour, and over them those that stand out. */
-  const trailLayers = (id: string, trails: RouteTrails, isVisible: boolean): Layer[] => {
-    const layer = (name: string, data: ReturnType<typeof trailData>, look: Look): Layer =>
-      trailLayer(name, data, clock.time, map.getZoom(), isVisible, TRAILS_BEFORE, look);
-    let data = allTrails.get(trails);
-    if (!data) allTrails.set(trails, (data = trailData(trails)));
-    if (!highlighted) return [layer(id, data, PLAIN)];
-    let lit = highlighted.trails.get(trails);
-    if (!lit) {
-      lit = trailData(trailsOfRoutes(trails, highlighted.routes));
-      highlighted.trails.set(trails, lit);
+  const trails = (id: string, data: TrailData, isVisible: boolean, look: Look): Layer =>
+    trailLayer(id, data, clock.time, map.getZoom(), isVisible, TRAILS_BEFORE, look);
+
+  /** The trails that stand out, if any, which are few and have the whole hour. */
+  const litTrails = (id: string, from: RouteTrails | undefined, isVisible: boolean) => {
+    if (!highlighted || !from) return null;
+    let data = highlighted.trails.get(from);
+    if (!data) {
+      data = trailData(trailsOfRoutes(from, highlighted.routes));
+      highlighted.trails.set(from, data);
     }
-    return [layer(id, data, DIM), layer(`lit-${id}`, lit, LIT)];
+    return trails(`lit-${id}`, data, isVisible, LIT);
   };
 
-  const hourTrails = (file: string, isVisible: boolean): Layer[] => {
-    const loaded = store.get(file);
-    return loaded ? trailLayers(file, loaded, isVisible) : [];
+  /**
+   * The slice of the trails that is playing, and the next one, hidden, so that its data is
+   * already on the GPU when it shows.
+   */
+  const sliceLayers = ({ file, end }: Segment, next: Segment): Layer[] => {
+    const slice = sliceOf(clock.time);
+    const isLast = (slice + 1) * SLICE_SECONDS >= end;
+    const wanted = [
+      { file, slice },
+      isLast ? { file: next.file, slice: sliceOf(next.start) } : { file, slice: slice + 1 },
+    ];
+    // In the city view there are none, and nothing to prepare.
+    const isNear = trailOpacity(map.getZoom()) > 0;
+    const before = slices;
+    slices = [];
+    return wanted.flatMap(({ file, slice }, i) => {
+      const from = isNear && store.get(file);
+      // In a run that fits in a slice, the next one is the same.
+      if (!from || slices.some((had) => had.from === from && had.slice === slice)) return [];
+      const had = before.find((had) => had.from === from && had.slice === slice);
+      const own = had ?? { from, slice, data: trailData(trailsOfSlice(from, slice)) };
+      slices.push(own);
+      // The copy takes a while, so the next one goes to the GPU only in the next frame.
+      if (!had && i > 0) return [];
+      return trails(`${file}-${slice}`, own.data, i === 0, highlighted ? DIM : PLAIN);
+    });
+  };
+
+  /** What to carry from an hour to the next. It finds it only once. */
+  const carriedTo = (from: HourTrips, to: HourTrips, turn: number): Carried[] => {
+    if (carry?.from !== from || carry.to !== to) {
+      carry = { from, to, carried: headingsToCarry(from, to, turn) };
+    }
+    return carry.carried;
   };
 
   /** Takes the trips of the part that is playing, if it or its data changed. */
@@ -112,8 +160,9 @@ export function startReplay(
     if (current !== segment) {
       const turn = current.start;
       const before = segment?.end === turn ? trips : undefined;
-      ended = before ? { turn, trails: endedTrails(before, turn) } : null;
-      if (before && loaded) carryHeadings(before, loaded, turn);
+      const left = before && endedTrails(before, turn);
+      ended = left ? { turn, trails: left, data: trailData(left) } : null;
+      if (before && loaded) carryHeadings(loaded, carriedTo(before, loaded, turn));
     }
     segment = current;
     trips = loaded;
@@ -136,10 +185,17 @@ export function startReplay(
     const isFading = ended && time >= ended.turn && time < ended.turn + TRAIL_SECONDS;
     overlay.setProps({
       layers: [
-        hourTrails(segment!.file, true),
-        // Hidden, so that its data is already on the GPU at the turn.
-        nextSegment.file !== segment!.file && hourTrails(nextSegment.file, false),
-        isFading && trailLayers("ended", ended!.trails, true),
+        // The first layer of trails takes over 100 ms to prepare its program. This one does
+        // it as the page opens, and not when the map comes closer or the hour turns.
+        trails("none", NO_TRAILS, false, PLAIN),
+        sliceLayers(segment!, nextSegment),
+        litTrails(segment!.file, trips, true),
+        nextSegment.file !== segment!.file &&
+          litTrails(nextSegment.file, store.get(nextSegment.file), false),
+        isFading && [
+          trails("ended", ended!.data, true, highlighted ? DIM : PLAIN),
+          litTrails("ended", ended!.trails, true),
+        ],
         busLayers("buses", buses, zoom, highlighted ? DIM : PLAIN),
         highlighted && busLayers("lit-buses", highlighted.buses, zoom, LIT),
       ],
@@ -153,6 +209,10 @@ export function startReplay(
     const { segment: current, nextSegment } = clock;
     enterSegment(current);
     store.want([current.file, nextSegment.file], nowMs);
+    // Before the turn, because it takes too long for its frame.
+    const next = store.get(nextSegment.file);
+    if (trips && next && nextSegment.start === current.end) carriedTo(trips, next, current.end);
+    else carry = null;
 
     const awaited = clock.waitingFor ?? current;
     hour = { hour: awaited.hour, state: store.state(awaited.file) };

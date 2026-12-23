@@ -1,6 +1,7 @@
 import type { HourTrips } from "../replay/decode";
 import { trailColorsOf } from "../replay/color";
 import { headingsOf } from "../replay/headings";
+import { sliceTrails } from "../replay/slices";
 import { measureTrips } from "../replay/speed";
 
 /** A point: second, longitude, latitude and, if it has any, the flags. */
@@ -31,5 +32,10 @@ export function makeTrips(rows: Point[][], cityKmh: number | null = null): HourT
     flags: Uint8Array.from(points.map(([, , , flags = 0]) => flags)),
   };
   const measured = { ...trips, ...measureTrips(trips) };
-  return { ...measured, headings: headingsOf(trips), trailColors: trailColorsOf(measured, cityKmh) };
+  return {
+    ...measured,
+    headings: headingsOf(trips),
+    trailColors: trailColorsOf(measured, cityKmh),
+    ...sliceTrails(trips),
+  };
 }

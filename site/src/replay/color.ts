@@ -1,5 +1,6 @@
 import type { BusFrame } from "./buses";
 import { AT_TERMINAL, type HourTrips, TRAIL_BREAK } from "./decode";
+import type { Slices } from "./slices";
 import { isTerminalStretch, windowSpeedKmh } from "./speed";
 
 type Rgba = readonly [red: number, green: number, blue: number, alpha: number];
@@ -64,7 +65,7 @@ export function isAtTerminal(
  * the stretch that begins there, which is what `TripsLayer` paints with it.
  */
 export function trailColorsOf(
-  trips: Omit<HourTrips, "headings" | "trailColors">,
+  trips: Omit<HourTrips, "headings" | "trailColors" | keyof Slices>,
   cityKmh: number | null,
 ): Uint8Array<ArrayBuffer> {
   const { tripStarts, seconds, flags } = trips;

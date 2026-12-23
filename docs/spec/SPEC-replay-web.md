@@ -110,6 +110,7 @@ A viagem que atravessa o começo ou o fim da janela ganha um ponto exatamente al
 ## Mapa
 
 - `TripsLayer` do deck.gl pros ônibus, sobre MapLibre GL JS.
+  - Emenda de 2026-12-22, W13c. A trilha vai pra camada em fatias de 2 minutos do dia, e não a hora inteira, porque a placa refaz a cada quadro tudo o que recebe. O worker acha os trechos de cada fatia, com folga pros 75 s da trilha, e a página copia a fatia seguinte antes de ela aparecer. Na visão de cidade nenhuma é preparada. O que se vê é igual.
 - Mapa base: OpenFreeMap, que serve tiles no padrão OpenMapTiles, gratuito e sem chave, com a atribuição OpenMapTiles e OpenStreetMap visível (decidido em 2026-12-22). Os tiles vêm do servidor deles e não contam no limite de 25 MB por arquivo do Cloudflare Pages. Visual decidido em 2026-12-22: proposta A, "noturno azulado", de `docs/pesquisas/replay-web-mapa-base-e-fontes.md` (estilo `dark` editado, fundo `#0B1220`, trilha âmbar `#F5A524`). Fonte da interface: Inter.
 - Metrô e CPTM desenhados como orientação, discretos (decidido em 2026-12-17). Vêm dos próprios tiles.
 - Corredores de ônibus do `reference.json` como camada fina, ligada ao indicador de corredor.
