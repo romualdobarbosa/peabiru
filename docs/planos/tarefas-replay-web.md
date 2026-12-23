@@ -234,6 +234,7 @@ Perguntas fechadas com o Romualdo em 2026-12-22:
 Ficam de fora: previsto contra real (a coleta não gravou previsões) e centro e periferia da cidade toda (pede um modelo novo por distrito).
 
 - [x] As perguntas e os recortes são fechados com o Romualdo antes de construir.
+- [x] A página e o `statistics.json` prontos e testados com a amostra de 2 h (2026-12-22). A pergunta 1 usa só os intervalos das 6h às 20h, porque juntar a madrugada com o pico exagera o efeito como juntar linhas.
 - [ ] As cinco perguntas respondidas com os dados do dia, como um dashboard curto. Todo número com origem em `docs/evidencias/`.
 - [ ] Ficha técnica do curta "O Paradoxo da Espera do Ônibus" conferida antes de citar com crédito.
 

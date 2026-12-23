@@ -32,7 +32,12 @@ needs_sample = pytest.mark.skipif(
     not (SAMPLE / "corridors.parquet").is_file(),
     reason=f"needs the local gold, with corridors, out of git: {SAMPLE}",
 )
-JSON_FILES = ["indicators.json", "reference.json", "routes.json"]
+JSON_FILES = [
+    "indicators.json",
+    "reference.json",
+    "routes.json",
+    "statistics.json",
+]
 
 
 def _manifest(directory: pathlib.Path) -> dict:

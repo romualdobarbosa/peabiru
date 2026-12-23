@@ -14,11 +14,7 @@ import { loadIndicators } from "./replay/indicators";
 import { type Replay, startReplay } from "./replay/replay";
 import type { Manifest } from "./replay/timeline";
 import { startTooltip } from "./replay/tooltip";
-
-/** The folder of the collection run in `public/data/`. */
-const RUN_ID = "amostra-2026-12-18";
-const DATA_URL = `${import.meta.env.BASE_URL}data/${RUN_ID}/`;
-const ROUTES_URL = `${DATA_URL}routes.json`;
+import { DATA_URL, ROUTES_URL } from "./run";
 
 const legend = startLegend();
 const drawer = startDrawer();

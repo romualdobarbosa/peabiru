@@ -14,7 +14,7 @@ O site nunca consulta o BigQuery nem a API. Tudo sai dos arquivos do `export-gol
 |---|---|---|
 | `/` | português | Mapa em tela cheia com o replay, painel flutuante e controles de tempo |
 | `/como-funciona/` | português e inglês, com botão de troca | O pipeline da coleta ao site, os números com origem, os limites dos dados e o link pro repositório |
-| `/estatisticas/` | português | Perguntas respondidas com os dados do dia. Por enquanto só diz que está sendo escrita, as análises vêm com a coleta de 24 h (emenda de 2026-12-22) |
+| `/estatisticas/` | português | Perguntas respondidas com os dados do dia. As cinco perguntas estão na tarefa W14b, e os números saem do `statistics.json` (emenda de 2026-12-22) |
 
 A página de explicação nos dois idiomas é exceção ao ADR 0016 ("nenhum documento em dois idiomas"), aprovada em 2026-12-22 e registrada como emenda nele. Vale só pra ela, porque é a porta de entrada do recrutador estrangeiro. O texto em inglês reaproveita o README onde der, pra não divergir.
 
@@ -60,6 +60,7 @@ Um comando novo, `peabiru export-replay <run_id>`, lê `data/gold/<run_id>/` e g
 | `trips-HH.bin.gz` | viagens que rodam na hora `HH`, em binário (formato abaixo) |
 | `routes.json` | tabela de `route_id` e sentido pra índice, usada no binário e no destaque. O destino sai com maiúsculas e espaços corrigidos, e o gold não muda (emenda de 2026-12-22) |
 | `indicators.json` | os indicadores da hora já somados, 24 entradas |
+| `statistics.json` | os números da página de estatísticas: a espera que falta por linha e minuto já esperado, a espera da cidade, as linhas dos duelos e as curiosidades. As regras estão na docstring de `src/peabiru/replay/statistics.py` (emenda de 2026-12-22) |
 | `reference.json` | os corredores de ônibus da tabela `corridors` do gold, simplificados. Metrô e CPTM vêm dos tiles do mapa |
 
 A janela da coleta vem do `manifest.json` do gold, e os corredores, da tabela `corridors`. O comando não lê mais nada fora de `data/gold/<run_id>/`.

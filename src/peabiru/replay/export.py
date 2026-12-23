@@ -7,6 +7,7 @@
   format of ``peabiru.replay.binary``. Every hour that the run touches has a
   file, even without trips.
 - ``indicators.json``: ``peabiru.replay.indicators``.
+- ``statistics.json``: ``peabiru.replay.statistics``.
 - ``reference.json``: ``peabiru.replay.reference``.
 - ``routes.json``: every route direction of the gold, sorted by route and
   direction. The binary files refer to them by position, from zero. The
@@ -47,12 +48,14 @@ from peabiru.replay import indicators
 from peabiru.replay import names
 from peabiru.replay import reference
 from peabiru.replay import shapes
+from peabiru.replay import statistics
 from peabiru.replay import trips as trips_lib
 from peabiru.silver import build
 
 MANIFEST_FILE = "manifest.json"
 ROUTES_FILE = "routes.json"
 INDICATORS_FILE = "indicators.json"
+STATISTICS_FILE = "statistics.json"
 REFERENCE_FILE = "reference.json"
 
 _TRIPS_TABLE = "replay_trips"
@@ -64,6 +67,7 @@ _TABLES = (
     "route_speed_hourly",
     "corridor_speed_hourly",
     "route_wait_hourly",
+    "headways",
     _CORRIDORS_TABLE,
 )
 
@@ -133,12 +137,20 @@ def export_replay(
         indicators.write_indicators(
             source_dir, window_start, window_end, partial / INDICATORS_FILE
         )
+        statistics.write_statistics(
+            source_dir, window_start, window_end, partial / STATISTICS_FILE
+        )
         reference.write_reference(
             source_dir / f"{_CORRIDORS_TABLE}.parquet", partial / REFERENCE_FILE
         )
         files += [
             _describe(partial / name)
-            for name in (INDICATORS_FILE, REFERENCE_FILE, ROUTES_FILE)
+            for name in (
+                INDICATORS_FILE,
+                REFERENCE_FILE,
+                ROUTES_FILE,
+                STATISTICS_FILE,
+            )
         ]
         manifest = {
             "run_id": run_id,

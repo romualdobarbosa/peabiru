@@ -212,8 +212,17 @@ def write_gold(gold_dir: pathlib.Path, run_id: str = RUN_ID) -> pathlib.Path:
     }
     routes = pa.table(dict(zip(names, columns, strict=True)) | shapes)
     hour = {"local_date": [dt.date(2026, 12, 21)], "hour": [18]}
+    line = {"route_id": ["1000-10"]}
     speed = {"distance_m": [1000.0], "duration_secs": [300.0]}
+    headway = {
+        "trip_key": [1],
+        "headway_secs": [600.0],
+        "is_out_of_service": [False],
+    }
     wait = {
+        "headway_count": [1],
+        "bunched_count": [0],
+        "gap_count": [0],
         "headway_sum_secs": [600.0],
         "headway_sq_sum": [360_000.0],
         "scheduled_product_sum": [360_000.0],
@@ -222,9 +231,10 @@ def write_gold(gold_dir: pathlib.Path, run_id: str = RUN_ID) -> pathlib.Path:
     tables = {
         "replay_trips": trips,
         "route_directions": routes,
-        "route_speed_hourly": pa.table(hour | speed),
+        "route_speed_hourly": pa.table(line | hour | speed),
         "corridor_speed_hourly": pa.table(no_corridor | hour | speed),
-        "route_wait_hourly": pa.table(hour | wait),
+        "route_wait_hourly": pa.table(line | hour | wait),
+        "headways": pa.table(line | hour | headway),
     }
     for name, table in tables.items():
         pq.write_table(table, directory / f"{name}.parquet")

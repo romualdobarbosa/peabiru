@@ -1,0 +1,261 @@
+:root {
+  --control: #16223a;
+  --line: #1f2d47;
+  --edge: #5a6f92;
+  --text: #e6ebf2;
+  --soft: #a9b8cd;
+  --now: #f5a524;
+
+  color-scheme: dark;
+}
+
+#answers > section {
+  margin-top: 56px;
+}
+
+h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+  line-height: 1.25;
+}
+
+h3 {
+  margin: 32px 0 0;
+  font-size: 16px;
+}
+
+.note,
+small {
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.controls {
+  display: grid;
+  gap: 4px;
+  margin-top: 20px;
+}
+
+#wait-line,
+button {
+  min-height: 44px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--control);
+  color: var(--text);
+  font: inherit;
+}
+
+#wait-line {
+  width: 100%;
+  min-width: 0;
+  padding: 4px 12px;
+}
+
+button {
+  padding: 4px 16px;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  :is(#wait-line, button):hover {
+    border-color: var(--soft);
+  }
+}
+
+:is(#wait-line, #wait-minutes, button):focus-visible {
+  outline: 2px solid var(--now);
+  outline-offset: 2px;
+}
+
+/* Room for two lines on a phone, so that the chart stays under the finger that slides. */
+#wait-answer {
+  min-height: 3.9em;
+  margin: 24px 0 0;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+#wait-change {
+  min-height: 3.2em;
+  margin: 4px 0 12px;
+}
+
+#wait-name {
+  min-height: 1.45em;
+  margin: 4px 0 0;
+}
+
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 8px 0;
+}
+
+/* The two ends of the slider are the two ends of the plot. */
+.wait-chart {
+  margin: 0 10px;
+}
+
+.wait-chart .chart-plot {
+  height: 160px;
+  cursor: pointer;
+}
+
+.wait-chart .ticks,
+.wait-chart .chart {
+  margin: 0;
+}
+
+.wait-stem,
+.wait-dot {
+  position: absolute;
+  pointer-events: none;
+}
+
+.wait-stem {
+  inset-block: 0;
+  border-left: 1px solid var(--now);
+  transform: translateX(-50%);
+}
+
+.wait-dot {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #0b1220;
+  border-radius: 50%;
+  background: var(--now);
+  transform: translate(-50%, -50%);
+}
+
+#wait-minutes {
+  display: block;
+  width: calc(100% + 20px);
+  height: 44px;
+  margin: 0 -10px;
+  accent-color: var(--now);
+  appearance: none;
+  background: linear-gradient(var(--edge), var(--edge)) center / calc(100% - 20px) 2px no-repeat;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+#wait-minutes::-webkit-slider-thumb {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  appearance: none;
+  background: var(--now);
+}
+
+#wait-minutes::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--now);
+}
+
+.share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 16px 0;
+}
+
+/* No hour is playing here. */
+.chart-now,
+.tick-now {
+  display: none;
+}
+
+:is(#corridor-chart, .duel) .chart {
+  margin: 0;
+}
+
+:is(#corridor-chart, .duel) .chart-plot {
+  height: 80px;
+}
+
+.bar {
+  margin-top: 12px;
+}
+
+.bar p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+}
+
+.bar span:not([class]) {
+  display: block;
+  height: 10px;
+  border-radius: 0 4px 4px 0;
+  background: var(--soft);
+}
+
+.bar span#city-average-bar {
+  background: var(--now);
+}
+
+table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+th,
+td {
+  padding: 8px 8px 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+th[scope="row"] {
+  color: var(--soft);
+  font-size: 13px;
+}
+
+th .key {
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+th small {
+  display: block;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 24px;
+  margin: 16px 0 0;
+}
+
+.facts dt {
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.facts strong {
+  display: block;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.3;
+}

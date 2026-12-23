@@ -1,3 +1,4 @@
+import "./chart.css";
 import { scaleTop, type Slot, stepPath } from "./chart-data";
 import { createElement } from "./dom";
 import { formatHour, formatMeasure, NO_DATA } from "./format";
