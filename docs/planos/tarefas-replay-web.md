@@ -240,10 +240,10 @@ Ficam de fora: previsto contra real (a coleta não gravou previsões) e centro e
 - [x] As cinco perguntas respondidas com os dados do dia, como um dashboard curto. Todo número com origem em `docs/evidencias/`.
 - [x] Ficha técnica do curta "O Paradoxo da Espera do Ônibus" conferida antes de citar com crédito (2026-12-22). Pela descrição do vídeo no canal do autor (https://www.youtube.com/watch?v=Ibow_K7fqF0): de Christian Caselli, desenhos de Gabriel Renner e narração de Chico Serra. O ano, 2007, vem do IMDb.
 
-### - [ ] W15: Publicação (M)
+### - [x] W15: Publicação (M)
 
 Antes, com o Romualdo: conta no Cloudflare Pages e aprovação do workflow (mudança de CI).
 
-- [ ] Os arquivos da coleta de 24 h vão como anexo de uma GitHub Release datada.
-- [ ] O workflow baixa a release, roda o build com `npm ci --ignore-scripts` e publica.
-- [ ] No ar, o `.gz` abre certo e o site inteiro baixa no máximo 100 MB.
+- [x] Os arquivos da coleta de 24 h vão como anexo de uma GitHub Release datada.
+- [x] O workflow baixa a release, roda o build com `npm ci --ignore-scripts` e publica.
+- [x] No ar, o `.gz` abre certo e o site inteiro baixa no máximo 100 MB (2026-12-23: 64.217.308 bytes em <https://peabiru.pages.dev/>. O Cloudflare serve o `.bin.gz` como `application/gzip`, sem mexer: o `trips-08.bin.gz` baixado tem o SHA-256 do manifesto).

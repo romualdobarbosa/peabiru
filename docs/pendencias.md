@@ -29,7 +29,7 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [x] Criar o projeto no GCP pro BigQuery sandbox, sem cartão (2026-12-20: `peabiru-sampa`, sem conta de cobrança)
 - [x] Pra VM da coleta: conferir custo e região antes de ligar qualquer cobrança (2026-12-21: projeto `peabiru-coleta` com conta de cobrança e orçamento de R$ 2; `peabiru-sampa` segue sem cobrança)
 - [x] Criar a conta no Grafana Cloud (plano grátis) (2026-12-21)
-- [ ] Criar a conta no Cloudflare Pages (domínio decidido em 2026-12-22: o grátis, `*.pages.dev`)
+- [x] (2026-12-23) Criar a conta no Cloudflare Pages: no ar em <https://peabiru.pages.dev/> (domínio decidido em 2026-12-22: o grátis, `*.pages.dev`)
 
 ## Decisões
 
@@ -134,6 +134,7 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 ## Textos e fechamento
 
 - [ ] Conferir o significado de Peabiru no Dicionário de Tupi Antigo (Eduardo Navarro). Pesquisado em 2026-12-23 sem achar o verbete: as fontes concordam que "pe" é caminho e divergem no resto ("gramado amassado", "caminho batido"), então o site diz que o nome ainda se discute
+- [ ] Site publicado: endereço que não existe abre o mapa com código 200, porque falta um `404.html`
 - [ ] Descrição do repositório no GitHub (passa pela `voz-romualdo`)
 - [x] (2026-12-23) README em inglês, com TL;DR e a seção de números com a origem de cada um (passa pela `voz-romualdo`)
 - [ ] Mandar o `.md` do projeto pra `~/ai_sys/resume_studio/updates/`

@@ -168,7 +168,7 @@ O comando `export-replay` fica em Python, em `src/peabiru/replay/`, com os teste
 - [ ] O site inteiro baixa no máximo 100 MB nas 24 h, e a primeira tela aparece antes de baixar as horas seguintes.
 - [ ] Funciona no celular, com o painel recolhível.
 - [ ] Nenhum texto afirma o que não rodou, e todo número da página de explicação tem origem em `docs/evidencias/`.
-- [ ] Publicado no Cloudflare Pages a partir de uma GitHub Release.
+- [x] (2026-12-23) Publicado no Cloudflare Pages a partir de uma GitHub Release.
 
 ## Fora do escopo
 

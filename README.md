@@ -2,6 +2,8 @@
 
 For 24 hours I recorded the positions São Paulo's city buses report, and built a map that plays the day back. On the way there, the data goes through a pipeline that measures how fast the buses ran and how long people waited at the stops.
 
+**See it running at [peabiru.pages.dev](https://peabiru.pages.dev/).** The map is in Portuguese, and the [explanation of how it works](https://peabiru.pages.dev/como-funciona/?lang=en) is also in English.
+
 It is a data engineering portfolio project. The recording ran on a Google Cloud VM from 17:05 on December 21 to 17:05 on December 22, 2026. That is Christmas week, so the numbers describe that day and shouldn't be read as a normal São Paulo weekday.
 
 The positions come from Olho Vivo, the public API of SPTrans, the company that manages the city's buses. This project has no affiliation with SPTrans.
