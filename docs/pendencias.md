@@ -134,7 +134,7 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 ## Textos e fechamento
 
 - [ ] Conferir o significado de Peabiru no Dicionário de Tupi Antigo (Eduardo Navarro). Pesquisado em 2026-12-23 sem achar o verbete: as fontes concordam que "pe" é caminho e divergem no resto ("gramado amassado", "caminho batido"), então o site diz que o nome ainda se discute
-- [ ] Site publicado: endereço que não existe abre o mapa com código 200, porque falta um `404.html`
+- [x] (2026-12-23) Site publicado: endereço que não existe abria o mapa com código 200. Resolvido com `site/404.html`
 - [x] (2026-12-23) Descrição do repositório no GitHub (passa pela `voz-romualdo`)
 - [x] (2026-12-23) README em inglês, com TL;DR e a seção de números com a origem de cada um (passa pela `voz-romualdo`)
 - [ ] Mandar o `.md` do projeto pra `~/ai_sys/resume_studio/updates/`
