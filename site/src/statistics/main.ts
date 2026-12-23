@@ -106,7 +106,7 @@ function startWait({ lines, daytime }: Statistics, names: Names): void {
   if (change) {
     fill(
       "wait-city",
-      `Olhando ${formatCount(change.lines)} linhas, em ${formatCount(change.shorter)} falta mesmo menos depois de ${CITY_WAITED} minutos no ponto. Só que, em metade delas, os ${CITY_WAITED} minutos esperados tiram no máximo ${formatMeasure(change.medianGain / 60, "min")} do que falta.`,
+      `Em ${formatCount(change.shorter)} das ${formatCount(change.lines)} linhas que deu pra medir, falta mesmo menos depois de ${CITY_WAITED} minutos no ponto. Só que, em metade das linhas, esses ${CITY_WAITED} minutos tiram no máximo ${formatMeasure(change.medianGain / 60, "min")} do que falta.`,
     );
   }
 }
@@ -137,7 +137,7 @@ function showCorridors(indicators: Indicators): void {
   const { faster, hours } = text.corridorHours(indicators.hours);
   fill(
     "corridor-text",
-    `Das ${hours} horas do dia com medida, em ${faster} o ônibus andou mais rápido dentro do corredor do que fora.`,
+    `Em ${faster} das ${hours} horas medidas, o ônibus andou mais rápido dentro do corredor do que fora.`,
   );
 }
 
