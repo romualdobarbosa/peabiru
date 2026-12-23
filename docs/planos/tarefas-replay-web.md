@@ -235,6 +235,7 @@ Ficam de fora: previsto contra real (a coleta não gravou previsões) e centro e
 
 - [x] As perguntas e os recortes são fechados com o Romualdo antes de construir.
 - [x] A página e o `statistics.json` prontos e testados com a amostra de 2 h (2026-12-22). A pergunta 1 usa só os intervalos das 6h às 20h, porque juntar a madrugada com o pico exagera o efeito como juntar linhas.
+- [ ] Botão "de dia / de madrugada" na pergunta 1, com uma conta separada pra cada período (aprovado pelo Romualdo em 2026-12-22, o curta se passa de madrugada). Antes, medir nas 24 h quantas linhas têm ônibus suficientes na madrugada e escolher as horas dela.
 - [ ] As cinco perguntas respondidas com os dados do dia, como um dashboard curto. Todo número com origem em `docs/evidencias/`.
 - [x] Ficha técnica do curta "O Paradoxo da Espera do Ônibus" conferida antes de citar com crédito (2026-12-22). Pela descrição do vídeo no canal do autor (https://www.youtube.com/watch?v=Ibow_K7fqF0): de Christian Caselli, desenhos de Gabriel Renner e narração de Chico Serra. O ano, 2007, vem do IMDb.
 
