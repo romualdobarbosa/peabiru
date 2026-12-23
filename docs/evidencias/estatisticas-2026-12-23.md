@@ -30,39 +30,42 @@ Espera média de 14,5 min, contra 11,9 se os mesmos ônibus viessem espaçados p
 
 ## Pergunta 3, corredor
 
-Mais rápido dentro que fora em todas as 24 horas. Continua assim sem os ônibus parados (abaixo).
+Mais rápido dentro que fora em todas as 24 horas. Já era assim antes de tirar os ônibus parados (abaixo).
 
 ## Pergunta 4, duelos
 
-| Linha | Velocidade (km/h) | Sem os parados (km/h) | Espera (min) | Colados |
+| Linha | Velocidade (km/h) | Com os parados, regra antiga | Espera (min) | Colados |
 |---|---|---|---|---|
-| `6450-10` | 18,9 | 19,0 | 6,5 | 11% |
-| `172R-10` | 12,8 | 13,5 | 6,8 | 10% |
+| `6450-10` | 19,0 | 18,9 | 6,5 | 11% |
+| `172R-10` | 13,5 | 12,8 | 6,8 | 10% |
 | `5105-10` | 35,0 | 35,0 | 3,4 | 2% |
-| `2730-10` | 15,0 | 15,3 | 6,8 | 6% |
-| `6200-10` | 18,7 | 21,1 | 5,0 | 8% |
-| `5300-10` | 16,7 | 18,4 | 6,3 | 9% |
-| `3459-10` | 17,8 | 17,9 | 11,8 | 15% |
-| `4313-10` | 17,6 | 17,8 | 10,0 | 14% |
-| `6000-10` | 19,2 | 20,6 | 4,1 | 17% |
-| `576C-10` | 10,1 | 12,2 | 10,0 | 17% |
+| `2730-10` | 15,3 | 15,0 | 6,8 | 6% |
+| `6200-10` | 21,1 | 18,7 | 5,0 | 8% |
+| `5300-10` | 18,4 | 16,7 | 6,3 | 9% |
+| `3459-10` | 17,9 | 17,8 | 11,8 | 15% |
+| `4313-10` | 17,8 | 17,6 | 10,0 | 14% |
+| `6000-10` | 20,6 | 19,2 | 4,1 | 17% |
+| `576C-10` | 12,2 | 10,1 | 10,0 | 17% |
+
+No gráfico por hora, uma hora com menos de 30 min de ônibus rodando fica sem valor.
 
 A dupla `3459-10` e `4313-10` foi escolhida como lenta e rápida pela amostra de 2 h (14,9 contra 16,8 km/h). No dia inteiro as duas quase empatam.
 
 ## Pergunta 5, curiosidades
 
-- Hora mais lenta: 17h, 12,80 km/h. As 16h têm 12,82, então é quase empate.
-- Distância: 1.721.091 km, 42 voltas de 40.075 km. É um piso, porque a velocidade do gold não conta as pontas das linhas nem os saltos.
-- Linha mais rápida: `5109-10`, 37,8 km/h, entre as 950 com 5 km ou mais em cada sentido e 10 h de movimento.
-- A linha mais lenta ficou fora da página, pelo motivo abaixo.
+- Hora mais lenta: 17h, 13,1 km/h. As 16h têm 13,2 e as 18h, 13,3, então a diferença é pequena.
+- Distância: 1.721.090 km, 42 voltas de 40.075 km. É um piso, porque a velocidade do gold não conta as pontas das linhas nem os saltos.
+- Ranking entre as 949 linhas com 5 km ou mais em cada sentido e 10 h de movimento.
+- Mais rápida: `5109-10`, 37,8 km/h.
+- Mais lenta: `502J-22`, 8,2 km/h em 38,2 h. Só rodou da tarde em diante. As 14 viagens inteiras do sentido 0, com 11 ônibus, levaram 74 min na mediana, num traçado de 11,6 km. Depois vêm a `8060-10` e a `6050-10`, com 9,3.
 
 ## Ônibus parados no meio da linha
 
-Há ônibus parados por horas no mesmo ponto do traçado, longe das pontas, ainda com o letreiro da linha. O gold conta esse tempo como lentidão. A `519L-10` seria a mais lenta, com 4,4 km/h, e fica em 0,0 das 5h às 16h.
+Há ônibus parados por horas no mesmo ponto do traçado, longe das pontas, ainda com o letreiro da linha. O gold contava esse tempo como lentidão. A `519L-10` era a mais lenta, com 4,4 km/h, e ficava em 0,0 das 5h às 16h. Em 2026-12-23 o Romualdo decidiu tirar esse tempo da velocidade (commit 33b6f41), e o gold novo dá os valores medidos aqui.
 
-Medido em DuckDB sobre `readings.parquet` da silver, com a regra de velocidade do gold (sem o corte, dá os mesmos 12,93 km/h das 2h e 15,19 do dia). Parado é ficar 30 min ou mais sem andar 20 m entre uma leitura e a seguinte.
+Medido em DuckDB sobre `readings.parquet` da silver, com a regra antiga de velocidade do gold (sem o corte, dá os mesmos 12,93 km/h das 2h e 15,19 do dia). Parado é ficar 30 min ou mais sem andar 20 m entre uma leitura e a seguinte.
 
-| Hora | Gold (km/h) | Sem os parados (km/h) | Parte do tempo |
+| Hora | Regra antiga (km/h) | Sem os parados (km/h) | Parte do tempo |
 |---|---|---|---|
 | Dia inteiro | 15,2 | 15,8 | 3,6% |
 | 1h | 18,1 | 23,0 | 21,6% |
@@ -70,4 +73,6 @@ Medido em DuckDB sobre `readings.parquet` da silver, com a regra de velocidade d
 | 3h | 14,4 | 22,3 | 35,4% |
 | 17h | 12,8 | 13,1 | 2,1% |
 
-Com o corte em 15 ou em 60 min, as 2h dariam 23,7 ou 21,5. Se o gold deve tirar esse tempo é decisão em aberto.
+Com o corte em 15 ou em 60 min, as 2h dariam 23,7 ou 21,5.
+
+Limite: ônibus parado com o GPS pulando mais de 20 m escapa da regra. O `64421`, da `576C-10`, ficou entre 2.943 e 2.973 m do traçado da 1h às 4h, e por isso a linha aparece com 0 km/h à 1h e às 2h no gráfico. Quantos casos assim há na cidade não foi medido.

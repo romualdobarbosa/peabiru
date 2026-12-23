@@ -216,11 +216,13 @@ function showFacts({ fleet }: Statistics, { hours }: Indicators, names: Names): 
   const slowest = text.slowestHour(hours);
   fill("fact-hour", slowest ? formatHour(slowest.hour) : "sem dado");
   fill("fact-hour-text", formatMeasure(slowest?.speed_kmh ?? null, "km/h"));
-  const { fastest } = fleet;
-  fill("fact-fastest", fastest?.id ?? "sem dado");
-  if (fastest) {
-    const speed = formatMeasure(fastest.speed_kmh, "km/h");
-    fill("fact-fastest-text", [speed, nameOf(names, fastest.id)].filter(Boolean).join(", "));
+  for (const end of ["slowest", "fastest"] as const) {
+    const line = fleet[end];
+    fill(`fact-${end}`, line?.id ?? "sem dado");
+    if (line) {
+      const speed = formatMeasure(line.speed_kmh, "km/h");
+      fill(`fact-${end}-text`, [speed, nameOf(names, line.id)].filter(Boolean).join(", "));
+    }
   }
   fill("fact-laps", text.earthLaps(fleet.distance_km));
   fill("fact-laps-text", `voltas na Terra, com ${formatCount(fleet.distance_km)} km rodados`);

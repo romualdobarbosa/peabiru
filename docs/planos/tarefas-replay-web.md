@@ -219,7 +219,7 @@ Arquivos: `site/src/replay/`, `docs/evidencias/`. Depende de: W13.
 
 Escrita junto com o README, em português e inglês, pela `voz-romualdo`. Todo número com origem em `docs/evidencias/`.
 
-### - [ ] W14b: Página de estatísticas (M)
+### - [x] W14b: Página de estatísticas (M)
 
 Pedida pelo Romualdo em 2026-12-22. Precisa do gold da coleta de 24 h.
 
@@ -236,8 +236,8 @@ Ficam de fora: previsto contra real (a coleta não gravou previsões) e centro e
 - [x] As perguntas e os recortes são fechados com o Romualdo antes de construir.
 - [x] A página e o `statistics.json` prontos e testados com a amostra de 2 h (2026-12-22). A pergunta 1 usa só os intervalos das 6h às 20h, porque juntar a madrugada com o pico exagera o efeito como juntar linhas.
 - [x] Botão "de dia / de madrugada" na pergunta 1, com uma conta separada pra cada período (2026-12-23). Dia das 6h às 20h, madrugada da 0h às 4h.
-- [ ] "A linha mais lenta" na página. Espera a decisão sobre os ônibus parados no meio da linha (`docs/evidencias/estatisticas-2026-12-23.md`).
-- [ ] As cinco perguntas respondidas com os dados do dia, como um dashboard curto. Todo número com origem em `docs/evidencias/`.
+- [x] "A linha mais lenta" na página, com o gold sem os ônibus parados (2026-12-23).
+- [x] As cinco perguntas respondidas com os dados do dia, como um dashboard curto. Todo número com origem em `docs/evidencias/`.
 - [x] Ficha técnica do curta "O Paradoxo da Espera do Ônibus" conferida antes de citar com crédito (2026-12-22). Pela descrição do vídeo no canal do autor (https://www.youtube.com/watch?v=Ibow_K7fqF0): de Christian Caselli, desenhos de Gabriel Renner e narração de Chico Serra. O ano, 2007, vem do IMDb.
 
 ### - [ ] W15: Publicação (M)

@@ -52,6 +52,8 @@ MIN_BUSES = 5
 #: Less time on the move than this does not make a line the slowest or fastest.
 MIN_RANKED_SECS = 36_000
 MIN_RANKED_M = 5_000
+#: Less time on the move than this does not give the speed of a line in an hour.
+MIN_HOUR_SECS = 1_800
 #: The pairs of docs/adr/0007.
 COMPARED_LINES = (
     "6450-10",
@@ -301,7 +303,10 @@ def _compared(wait: pd.DataFrame, speed: pd.DataFrame) -> dict[str, Any]:
     return _waits(wait) | {
         "speed_kmh": _speed_kmh(speed),
         "hourly_speed_kmh": [
-            _speed_kmh(by_hour[hour]) if hour in by_hour else None
+            _speed_kmh(by_hour[hour])
+            if hour in by_hour
+            and by_hour[hour]["duration_secs"].sum() >= MIN_HOUR_SECS
+            else None
             for hour in range(24)
         ],
     }

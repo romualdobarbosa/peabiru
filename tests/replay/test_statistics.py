@@ -226,6 +226,14 @@ def test_slowest_and_fastest_need_time_on_the_move_and_length():
     }
 
 
+def test_an_hour_with_little_time_has_no_speed():
+    speed = _speed(
+        ("6450-10", 3, 0.0, 1_700.0), ("6450-10", 8, 10_000.0, 1_800.0)
+    )
+    hourly = _statistics(speed=speed)["compared"]["6450-10"]["hourly_speed_kmh"]
+    assert (hourly[3], hourly[8]) == (None, 20.0)
+
+
 def test_compared_lines_without_data_are_null():
     line = _statistics()["compared"]["6450-10"]
     assert line["speed_kmh"] is None
