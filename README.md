@@ -94,3 +94,11 @@ The tests run with `uv run pytest` at the root and `npm test` in `site/`.
 ## Credits
 
 Bus positions, routes and timetables come from SPTrans. Bus corridors, subprefectures and districts come from [GeoSampa](https://geosampa.prefeitura.sp.gov.br/), the city's map portal, under CC BY-SA 4.0. The base map is from [OpenFreeMap](https://openfreemap.org/), © [OpenMapTiles](https://www.openmaptiles.org/), with data from [OpenStreetMap](https://www.openstreetmap.org/copyright).
+
+## License
+
+The code is under the [MIT license](LICENSE). **It does not cover the data.**
+
+- Positions, routes and timetables belong to SPTrans. They are free, but its access conditions forbid renting, sublicensing or selling them. That includes the replay files made from them.
+- The bus corridors, subprefectures and districts from GeoSampa stay under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- The map style and the Inter typeface keep their own licenses, in [`site/public/licenses/`](site/public/licenses/).

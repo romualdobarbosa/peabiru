@@ -24,7 +24,7 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [x] Criar o repositório no GitHub (2026-12-17)
 - [x] Fazer o login da API Olho Vivo funcionar (2026-12-18: login `true` e `/Posicao` com 2.045 linhas e 9.663 veículos às 11:39)
 - [x] (2026-12-23) Achar os termos de uso da API Olho Vivo: estão no formulário de cadastro, e proíbem alugar, sublicenciar ou vender os dados (`pesquisas/publicacao-termos-dos-dados.md`)
-- [ ] Romualdo: abrir o formulário de cadastro da SPTrans e conferir se as condições de hoje são as mesmas da cópia de 2025
+- [x] (2026-12-23) Romualdo abriu as condições de acesso no site da SPTrans: são as mesmas da cópia de 2025
 - [x] (2026-12-23) Confirmar URL de download e licença do GTFS da SPTrans: mesma área e mesmas condições da API, sem licença separada. Os valores de `src/peabiru/reference/gtfs.py` ficam como estão
 - [x] Criar o projeto no GCP pro BigQuery sandbox, sem cartão (2026-12-20: `peabiru-sampa`, sem conta de cobrança)
 - [x] Pra VM da coleta: conferir custo e região antes de ligar qualquer cobrança (2026-12-21: projeto `peabiru-coleta` com conta de cobrança e orçamento de R$ 2; `peabiru-sampa` segue sem cobrança)

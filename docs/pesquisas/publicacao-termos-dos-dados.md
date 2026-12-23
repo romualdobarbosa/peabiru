@@ -12,7 +12,7 @@ O resto diz que a SPTrans não garante dados sem erro nem o site sempre no ar, e
 
 - Fonte mais recente lida: [cadastro de pessoa física, cópia de 2025-04-28](http://web.archive.org/web/20250428221628/https://www.sptrans.com.br/desenvolvedores/cadastro-desenvolvedores/registro-desenvolvedores-pf/).
 - O mesmo trecho estava na antiga página de termos em [2016](http://web.archive.org/web/20161102130231/http://www.sptrans.com.br:80/desenvolvedores/Termos.aspx) e [2018](http://web.archive.org/web/20180927112935/http://www.sptrans.com.br/desenvolvedores/Termos.aspx). Em 2019 ela já dava 404.
-- O site da SPTrans recusa acesso automático (403), então a versão de hoje não foi lida. Falta o Romualdo abrir o formulário e comparar.
+- O site da SPTrans recusa acesso automático (403), então o Romualdo abriu as condições no navegador em 2026-12-23. São iguais às da cópia de 2025.
 - "Neste sítio" inclui o GTFS, que é baixado da mesma área. Não achei licença separada pra ele, nem o GTFS no [portal de dados abertos](https://dados.prefeitura.sp.gov.br/) da prefeitura (busca por "gtfs" sem resultado).
 
 O que isso muda aqui:
