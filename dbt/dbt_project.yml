@@ -22,6 +22,10 @@ vars:
   terminal_cut_m: 500
   terminal_cut_share: 0.10
   max_speed_kmh: 120
+  # A bus that stays this long without moving stand_step_m between readings is
+  # parked, not slow, and its time is left out of the speed.
+  stand_min_s: 1800
+  stand_step_m: 20
   repeated_passage_s: 1200
   # Above this share of repeated passages the build fails.
   max_repeated_share: 0.02

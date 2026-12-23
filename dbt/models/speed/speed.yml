@@ -4,7 +4,8 @@ models:
   - name: speed_movements
     description: >
       The movements that the speeds look at: the ones away from both ends of the
-      shape. The ones above the speed limit are still here, marked, so that each
+      shape and out of stands, `stand_min_s` or more without moving
+      `stand_step_m` between readings. A bus parked for hours is not slow. The ones above the speed limit are still here, marked, so that each
       table can count them. Ephemeral.
     columns:
       - name: is_too_fast
@@ -15,7 +16,8 @@ models:
 
   - name: route_speed_hourly
     description: >
-      Speed of the buses by route direction and hour, terminals left out.
+      Speed of the buses by route direction and hour, terminals and long
+      stands left out.
     data_tests:
       - unique:
           name: route_speed_hourly_one_per_key
@@ -69,8 +71,8 @@ models:
 
   - name: corridor_speed_hourly
     description: >
-      Speed of the buses by corridor and hour, terminals left out, with one more
-      row per hour for what is outside every corridor. Movements that go into or
+      Speed of the buses by corridor and hour, terminals and long stands left out,
+      with one more row per hour for what is outside every corridor. Movements that go into or
       out of a corridor, or from one to another, are in no row.
     data_tests:
       - unique:
@@ -139,17 +141,17 @@ unit_tests:
       - input: ref('movements')
         format: sql
         rows: |
-          select 'A' as route_id, 0 as direction_id, 499.0 as from_distance_m, 700.0 as to_distance_m, 201.0 as distance_m, 30.0 as duration_secs
+          select 1 as trip_key, timestamp_seconds(1) as to_at, 'A' as route_id, 0 as direction_id, 499.0 as from_distance_m, 700.0 as to_distance_m, 201.0 as distance_m, 30.0 as duration_secs
           union all
-          select 'A', 0, 500.0, 710.0, 210.0, 30.0
+          select 2, timestamp_seconds(2), 'A', 0, 500.0, 710.0, 210.0, 30.0
           union all
-          select 'A', 0, 700.0, 499.0, -201.0, 30.0
+          select 3, timestamp_seconds(3), 'A', 0, 700.0, 499.0, -201.0, 30.0
           union all
-          select 'A', 0, 9300.0, 9501.0, 201.0, 30.0
+          select 4, timestamp_seconds(4), 'A', 0, 9300.0, 9501.0, 201.0, 30.0
           union all
-          select 'A', 0, 9320.0, 9500.0, 180.0, 30.0
+          select 5, timestamp_seconds(5), 'A', 0, 9320.0, 9500.0, 180.0, 30.0
           union all
-          select 'A', 0, 9501.0, 9300.0, -201.0, 30.0
+          select 6, timestamp_seconds(6), 'A', 0, 9501.0, 9300.0, -201.0, 30.0
     expect:
       rows:
         - {from_distance_m: 500, to_distance_m: 710}
@@ -167,13 +169,13 @@ unit_tests:
       - input: ref('movements')
         format: sql
         rows: |
-          select 'short' as route_id, 0 as direction_id, 199.0 as from_distance_m, 400.0 as to_distance_m, 201.0 as distance_m, 30.0 as duration_secs
+          select 1 as trip_key, timestamp_seconds(1) as to_at, 'short' as route_id, 0 as direction_id, 199.0 as from_distance_m, 400.0 as to_distance_m, 201.0 as distance_m, 30.0 as duration_secs
           union all
-          select 'short', 0, 200.0, 410.0, 210.0, 30.0
+          select 2, timestamp_seconds(2), 'short', 0, 200.0, 410.0, 210.0, 30.0
           union all
-          select 'short', 0, 1600.0, 1801.0, 201.0, 30.0
+          select 3, timestamp_seconds(3), 'short', 0, 1600.0, 1801.0, 201.0, 30.0
           union all
-          select 'short', 0, 1620.0, 1800.0, 180.0, 30.0
+          select 4, timestamp_seconds(4), 'short', 0, 1620.0, 1800.0, 180.0, 30.0
     expect:
       rows:
         - {from_distance_m: 200, to_distance_m: 410}
@@ -191,19 +193,57 @@ unit_tests:
       - input: ref('movements')
         format: sql
         rows: |
-          select 'A' as route_id, 0 as direction_id, 1000.0 as from_distance_m, 2000.0 as to_distance_m, 1000.0 as distance_m, 30.0 as duration_secs
+          select 1 as trip_key, timestamp_seconds(1) as to_at, 'A' as route_id, 0 as direction_id, 1000.0 as from_distance_m, 2000.0 as to_distance_m, 1000.0 as distance_m, 30.0 as duration_secs
           union all
-          select 'A', 0, 1000.0, 2001.0, 1001.0, 30.0
+          select 2, timestamp_seconds(2), 'A', 0, 1000.0, 2001.0, 1001.0, 30.0
           union all
-          select 'A', 0, 3001.0, 2000.0, -1001.0, 30.0
+          select 3, timestamp_seconds(3), 'A', 0, 3001.0, 2000.0, -1001.0, 30.0
           union all
-          select 'A', 0, 3000.0, 2950.0, -50.0, 30.0
+          select 4, timestamp_seconds(4), 'A', 0, 3000.0, 2950.0, -50.0, 30.0
     expect:
       rows:
         - {from_distance_m: 1000, to_distance_m: 2000, is_too_fast: false}
         - {from_distance_m: 1000, to_distance_m: 2001, is_too_fast: true}
         - {from_distance_m: 3001, to_distance_m: 2000, is_too_fast: true}
         - {from_distance_m: 3000, to_distance_m: 2950, is_too_fast: false}
+
+  - name: a_stand_of_30_minutes_is_left_out
+    description: >
+      Trip 1 stays 1800 s in steps of 19 m, which are left out, and then moves
+      20 m, which counts. Trip 2 stays 1799 s, moves and stays 1000 s: no stand
+      is long enough.
+    model: speed_movements
+    given:
+      - input: source('silver', 'src_route_directions')
+        rows:
+          - {route_id: A, direction_id: 0, length_m: 10000}
+      # dbt only takes SQL fixtures for an ephemeral input.
+      - input: ref('movements')
+        format: sql
+        rows: |
+          select 1 as trip_key, timestamp_seconds(100) as to_at, 'A' as route_id, 0 as direction_id, 1000.0 as from_distance_m, 2000.0 as to_distance_m, 1000.0 as distance_m, 100.0 as duration_secs
+          union all
+          select 1, timestamp_seconds(1000), 'A', 0, 2000.0, 2019.0, 19.0, 900.0
+          union all
+          select 1, timestamp_seconds(1900), 'A', 0, 2019.0, 2000.0, -19.0, 900.0
+          union all
+          select 1, timestamp_seconds(2000), 'A', 0, 2000.0, 2020.0, 20.0, 100.0
+          union all
+          select 2, timestamp_seconds(1000), 'A', 0, 3000.0, 3000.0, 0.0, 1000.0
+          union all
+          select 2, timestamp_seconds(1799), 'A', 0, 3000.0, 3000.0, 0.0, 799.0
+          union all
+          select 2, timestamp_seconds(1900), 'A', 0, 3000.0, 4000.0, 1000.0, 101.0
+          union all
+          select 2, timestamp_seconds(2900), 'A', 0, 4000.0, 4000.0, 0.0, 1000.0
+    expect:
+      rows:
+        - {trip_key: 1, from_distance_m: 1000, to_distance_m: 2000, duration_secs: 100}
+        - {trip_key: 1, from_distance_m: 2000, to_distance_m: 2020, duration_secs: 100}
+        - {trip_key: 2, from_distance_m: 3000, to_distance_m: 3000, duration_secs: 1000}
+        - {trip_key: 2, from_distance_m: 3000, to_distance_m: 3000, duration_secs: 799}
+        - {trip_key: 2, from_distance_m: 3000, to_distance_m: 4000, duration_secs: 101}
+        - {trip_key: 2, from_distance_m: 4000, to_distance_m: 4000, duration_secs: 1000}
 
   - name: route_speed_is_total_distance_over_total_time
     description: >

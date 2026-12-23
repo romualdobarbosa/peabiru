@@ -253,6 +253,34 @@ def test_a_movement_over_midnight_is_of_the_day_of_its_second_reading():
         assert rows["distance_m"].tolist() == [100, 200, 400]
 
 
+def test_a_stand_of_30_minutes_is_left_out_of_the_speed():
+    # Steps of 19 m are standing and of 20 m are not. The stand has 1,800 s.
+    points = [(0, 1000), (100, 2000), (1000, 2019), (1900, 2000), (2000, 2020)]
+
+    result = expected.speeds(_run(_trip(points)))
+
+    for rows in (result.route_speed_hourly, result.corridor_speed_hourly):
+        assert rows["movement_count"].tolist() == [2]
+        assert rows["distance_m"].tolist() == [1020]
+        assert rows["duration_secs"].tolist() == [200]
+
+
+def test_a_stand_shorter_than_30_minutes_is_slowness():
+    points = [(0, 1000), (100, 2000), (1000, 2000), (1899, 2000), (2000, 3000)]
+
+    result = expected.speeds(_run(_trip(points))).route_speed_hourly
+
+    assert result["duration_secs"].tolist() == [2000]
+
+
+def test_two_short_stands_are_not_a_long_one():
+    points = [(0, 1000), (1000, 1000), (1100, 2000), (2100, 2000)]
+
+    result = expected.speeds(_run(_trip(points))).route_speed_hourly
+
+    assert result["duration_secs"].tolist() == [2100]
+
+
 def test_speed_keeps_the_same_hour_of_two_days_apart():
     result = expected.speeds(
         _run(
@@ -652,7 +680,8 @@ def test_sample_speed(sample: expected.Run):
     result = expected.speeds(sample)
 
     routes = result.route_speed_hourly
-    assert expected.speed_kmh(routes) == pytest.approx(13.39, abs=0.005)
+    # 13.39 before the long stands were left out, on 2026-12-23.
+    assert expected.speed_kmh(routes) == pytest.approx(13.78, abs=0.005)
     assert routes["too_fast_count"].sum() == 1214
     # What enters or leaves a corridor is only in the routes.
     assert (

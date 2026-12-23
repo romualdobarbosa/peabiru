@@ -37,6 +37,7 @@ O BigQuery só entra quando precisar dele. As regras são conferidas antes em Du
 2. **Movimento**: o par de leituras seguidas da mesma viagem, com a distância e o tempo. É um modelo intermediário, sem tabela própria.
 3. **Velocidade**: distância total dividida pelo tempo total, por linha-sentido e hora e por corredor e hora.
    - Ficam de fora os movimentos com alguma leitura a menos de `TERMINAL_CUT_M` de uma ponta do traçado, ou de `TERMINAL_CUT_SHARE` dele, o que for menor. Assim a espera no terminal não conta como lentidão.
+   - Ônibus parado `STAND_MIN_S` ou mais, com menos de `STAND_STEP_M` entre uma leitura e a seguinte, sai: é ônibus estacionado com o letreiro da linha, e não lentidão (aprovado em 2026-12-23). Uma parada real desse tamanho, como um acidente, sai junto.
    - Semáforo, ponto de parada e trânsito ficam.
    - Movimentos acima de `MAX_SPEED_KMH` saem e são contados, pra frente ou pra trás. Os outros recuos ficam, porque tirar só os negativos puxaria a média pra cima.
    - O movimento conta na hora local da segunda leitura, a mesma regra do intervalo.
@@ -87,6 +88,7 @@ Variáveis do projeto dbt, menos a da carga.
 |---|---|---|
 | `TERMINAL_CUT_M` e `TERMINAL_CUT_SHARE` | 500 e 10% | entre 300 e 500 m da chegada, 61% do tempo ainda é parado; é a tolerância da viagem completa |
 | `MAX_SPEED_KMH` | 120 | a mesma do salto impossível |
+| `STAND_MIN_S` e `STAND_STEP_M` | 1.800 e 20 | nas 24 h, 3,6% do tempo do dia e 43,5% às 2h; com 15 ou 60 min, as 2h mudam pouco (`docs/evidencias/estatisticas-2026-12-23.md`) |
 | `REPEATED_PASSAGE_S` | 1.200 | 0,7% das passagens da amostra |
 | `BUNCHED_SHARE` e `GAP_SHARE` | 25% e 200% do planejado | escolha, sem medição por trás; na amostra dão 8% de colados e 11% de buracos |
 | `MAX_REPEATED_SHARE` | 2% | proposta; acima disso o `dbt build` falha |

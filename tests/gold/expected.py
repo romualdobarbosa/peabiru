@@ -36,6 +36,8 @@ TIMEZONE = "America/Sao_Paulo"
 TERMINAL_CUT_M = 500
 TERMINAL_CUT_SHARE = 0.10
 MAX_SPEED_KMH = 120
+STAND_STEP_M = 20
+STAND_MIN_S = 1800
 REPEATED_PASSAGE_S = 1200
 BUNCHED_SHARE = 0.25
 GAP_SHARE = 2.0
@@ -185,7 +187,24 @@ def speeds(run: Run) -> Speeds:
                 m.*,
                 abs(to_m - from_m) * 3.6 > {MAX_SPEED_KMH} * secs
                     AS is_too_fast
-            FROM movements AS m
+            FROM (
+                SELECT
+                    *,
+                    -- A stand is a row of steps this short. It is found over
+                    -- the whole trip, before the cut of the terminals.
+                    is_still AND sum(secs) FILTER (is_still) OVER (
+                        PARTITION BY trip_id, steps_before
+                    ) >= {STAND_MIN_S} AS is_standing
+                FROM (
+                    SELECT
+                        *,
+                        abs(to_m - from_m) < {STAND_STEP_M} AS is_still,
+                        count(*) FILTER (abs(to_m - from_m) >= {STAND_STEP_M})
+                            OVER (PARTITION BY trip_id ORDER BY to_at)
+                            AS steps_before
+                    FROM movements
+                )
+            ) AS m
             JOIN route_directions AS d USING (route_id, direction_id)
             -- How far from each end the readings have to be.
             CROSS JOIN LATERAL (
@@ -196,6 +215,7 @@ def speeds(run: Run) -> Speeds:
             WHERE from_m >= cut_m AND to_m >= cut_m
                 AND d.length_m - from_m >= cut_m
                 AND d.length_m - to_m >= cut_m
+                AND NOT is_standing
         """)
 
         def hourly(keys: str, where: str) -> pd.DataFrame:
