@@ -27,6 +27,10 @@ hour of each route direction: half of the mean headway.
 Distance. The sum of ``route_speed_hourly``, which leaves out the ends of the
 lines and the jumps. The fleet ran at least this.
 
+Most and fewest buses. The trips under way at each whole minute of the run, as
+in the counter of the map. A bus that waits with the sign of a line on counts.
+In a tie, the first minute.
+
 Slowest and fastest. Only lines with ``MIN_RANKED_M`` in each direction. In the
 shorter ones the gold cuts less than 500 m of each end, and the wait at the
 terminal counts as traffic.
@@ -43,6 +47,7 @@ import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
 
+from peabiru.collector import explode
 from peabiru.replay import indicators
 
 #: Hours of the day of each period. The last one is not included.
@@ -89,12 +94,14 @@ class Tables:
         wait: The ``route_wait_hourly`` table.
         speed: The ``route_speed_hourly`` table.
         routes: The ``length_m`` of ``route_directions``.
+        trips: The start and the end of each one of ``replay_trips``.
     """
 
     headways: pd.DataFrame
     wait: pd.DataFrame
     speed: pd.DataFrame
     routes: pd.DataFrame
+    trips: pd.DataFrame
 
 
 def write_statistics(
@@ -123,6 +130,10 @@ def write_statistics(
             gold_dir / "route_directions.parquet",
             columns=["route_id", "length_m"],
         ),
+        trips=pd.read_parquet(
+            gold_dir / "replay_trips.parquet",
+            columns=["started_at", "ended_at"],
+        ),
     )
     content = statistics(tables, window_start, window_end)
     text = json.dumps(content, allow_nan=False, separators=(",", ":"))
@@ -143,7 +154,7 @@ def statistics(
         ``waited_minutes``, ``periods`` (the hours of each one and the
         remaining wait of its lines), ``city`` (the waits of the whole run),
         ``compared`` (the lines of the pairs) and ``fleet`` (distance, slowest
-        and fastest line).
+        and fastest line, and when there were most and fewest buses).
 
     Raises:
         ValueError: If ``headways`` and ``wait`` do not agree on how
@@ -174,7 +185,8 @@ def statistics(
             )
             for line in COMPARED_LINES
         },
-        "fleet": _fleet(speed, tables.routes),
+        "fleet": _fleet(speed, tables.routes)
+        | _busiest(tables.trips, window_start, window_end),
     }
 
 
@@ -330,6 +342,34 @@ def _fleet(speed: pd.DataFrame, routes: pd.DataFrame) -> dict[str, Any]:
         if name in ends
         else None
         for name in ("slowest", "fastest")
+    }
+
+
+def _busiest(
+    trips: pd.DataFrame, start: dt.datetime, end: dt.datetime
+) -> dict[str, dict[str, Any]]:
+    """Returns when the most and the fewest buses ran at the same time."""
+    minutes = pd.date_range(
+        pd.Timestamp(start.astimezone(dt.UTC)).ceil("min"),
+        pd.Timestamp(end.astimezone(dt.UTC)),
+        freq="min",
+    )
+    starts = pd.DatetimeIndex(trips["started_at"].sort_values())
+    ends = pd.DatetimeIndex(trips["ended_at"].sort_values())
+    buses = starts.tz_convert("UTC").searchsorted(
+        minutes, side="right"
+    ) - ends.tz_convert("UTC").searchsorted(minutes, side="left")
+    return {
+        name: {
+            "time": minutes[index]
+            .tz_convert(explode.SAO_PAULO)
+            .strftime("%H:%M"),
+            "buses": int(buses[index]),
+        }
+        for name, index in (
+            ("most", int(np.argmax(buses))),
+            ("fewest", int(np.argmin(buses))),
+        )
     }
 
 

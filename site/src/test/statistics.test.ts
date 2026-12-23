@@ -3,6 +3,7 @@ import type { HourIndicators } from "../replay/indicators";
 import type { LineWait } from "../statistics/data";
 import {
   answerText,
+  busesText,
   changeText,
   cityChange,
   cityText,
@@ -74,6 +75,12 @@ describe("the city", () => {
     expect(corridorText({ faster: 2, hours: 2 })).toContain("Em todas as 2 horas medidas");
     expect(slowestHour(hours)?.hour).toBe(2);
     expect(slowestHour([])).toBeNull();
+  });
+
+  it("rounds the buses as the map does", () => {
+    expect(busesText({ time: "08:27", buses: 10_278 })).toBe(
+      "cerca de 10.300 ônibus ao mesmo tempo, às 8h27",
+    );
   });
 
   it("gives only whole laps", () => {

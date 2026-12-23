@@ -58,6 +58,8 @@ A dupla `3459-10` e `4313-10` foi escolhida como lenta e rápida pela amostra de
 - Ranking entre as 949 linhas com 5 km ou mais em cada sentido e 10 h de movimento.
 - Mais rápida: `5109-10`, 37,8 km/h.
 - Mais lenta: `502J-22`, 8,2 km/h em 38,2 h. Só rodou da tarde em diante. As 14 viagens inteiras do sentido 0, com 11 ônibus, levaram 74 min na mediana, num traçado de 11,6 km. Depois vêm a `8060-10` e a `6050-10`, com 9,3.
+- Mais ônibus ao mesmo tempo: 10.278 às 8h27. Entre 8h27 e 8h47 a conta passa de 10.250, então o pico é a hora toda. Menos: 1.012 às 2h41, e o mesmo às 3h. É o número de viagens em andamento em cada minuto, como no contador do mapa, conferido em DuckDB sobre `replay_trips`.
+- Às 2h41, 707 dos 1.012 estavam parados: andaram menos de 100 m entre 15 min antes e 15 min depois, com pelo menos 25 min de leituras, contando as pontas da linha. Às 8h27 eram 714 dos 10.278.
 
 ## Ônibus parados no meio da linha
 

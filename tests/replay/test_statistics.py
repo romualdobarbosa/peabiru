@@ -72,7 +72,10 @@ def _statistics(headways=None, speed=None):
     if speed is None:
         speed = _speed(("1000-10", 8, 1000.0, 360.0))
     return statistics.statistics(
-        statistics.Tables(headways, _wait(headways), speed, _routes()), *WINDOW
+        statistics.Tables(
+            headways, _wait(headways), speed, _routes(), _trips()
+        ),
+        *WINDOW,
     )
 
 
@@ -82,6 +85,17 @@ def _routes() -> pd.DataFrame:
             "route_id": ["1000-10", "2000-10", "3000-10", "4000-10", "4000-10"],
             "length_m": [5_000.0, 9_000.0, 9_000.0, 9_000.0, 400.0],
         }
+    )
+
+
+def _trips() -> pd.DataFrame:
+    """One bus in all of the run, and two more from 08:00 to 08:10."""
+    start, end = WINDOW
+    eight = dt.datetime(2026, 12, 22, 11, 0, tzinfo=dt.UTC)
+    late = eight + dt.timedelta(minutes=10)
+    return pd.DataFrame(
+        [(start, end), (eight, late), (eight, late)],
+        columns=["started_at", "ended_at"],
     )
 
 
@@ -190,7 +204,7 @@ def test_tables_that_count_other_headways_are_refused():
     wait = _wait(headways)
     headways.loc[0, "is_near_terminal"] = True
     speed = _speed(("1000-10", 8, 1000.0, 360.0))
-    tables = statistics.Tables(headways, wait, speed, _routes())
+    tables = statistics.Tables(headways, wait, speed, _routes(), _trips())
     with pytest.raises(ValueError, match="1000-10 has 4 and 5"):
         statistics.statistics(tables, *WINDOW)
 
@@ -218,12 +232,20 @@ def test_slowest_and_fastest_need_time_on_the_move_and_length():
             ("4000-10", 8, 1_000.0, 36_000.0),
         )
     )
-    assert result["fleet"] == {
+    fleet = result["fleet"]
+    del fleet["most"], fleet["fewest"]
+    assert fleet == {
         "distance_km": 301,
         "ranked_lines": 2,
         "slowest": {"id": "1000-10", "speed_kmh": 10.0},
         "fastest": {"id": "2000-10", "speed_kmh": 20.0},
     }
+
+
+def test_most_and_fewest_buses_at_the_same_time():
+    fleet = _statistics()["fleet"]
+    assert fleet["most"] == {"time": "08:00", "buses": 3}
+    assert fleet["fewest"] == {"time": "17:05", "buses": 1}
 
 
 def test_an_hour_with_little_time_has_no_speed():
@@ -253,6 +275,7 @@ def test_sample_agrees_with_duckdb(tmp_path):
         pd.read_parquet(SAMPLE / "route_wait_hourly.parquet"),
         pd.read_parquet(SAMPLE / "route_speed_hourly.parquet"),
         pd.read_parquet(SAMPLE / "route_directions.parquet"),
+        pd.read_parquet(SAMPLE / "replay_trips.parquet"),
     )
     result = statistics.statistics(tables, *window)
     expected = duckdb.sql(

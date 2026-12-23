@@ -36,6 +36,12 @@ export interface Period {
   lines: LineWait[];
 }
 
+export interface BusCount {
+  /** In São Paulo, as in "08:27". */
+  time: string;
+  buses: number;
+}
+
 /** `statistics.json`, which `src/peabiru/replay/statistics.py` writes. */
 export interface Statistics {
   waited_minutes: number[];
@@ -47,6 +53,9 @@ export interface Statistics {
     ranked_lines: number;
     slowest: RankedLine | null;
     fastest: RankedLine | null;
+    /** When the most and the fewest buses were on the move at the same time. */
+    most: BusCount;
+    fewest: BusCount;
   };
 }
 

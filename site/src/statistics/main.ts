@@ -224,6 +224,10 @@ function showFacts({ fleet }: Statistics, { hours }: Indicators, names: Names): 
       fill(`fact-${end}-text`, [speed, nameOf(names, line.id)].filter(Boolean).join(", "));
     }
   }
+  for (const end of ["most", "fewest"] as const) {
+    fill(`fact-${end}`, formatHour(Number(fleet[end].time.split(":")[0])));
+    fill(`fact-${end}-text`, text.busesText(fleet[end]));
+  }
   fill("fact-laps", text.earthLaps(fleet.distance_km));
   fill("fact-laps-text", `voltas na Terra, com ${formatCount(fleet.distance_km)} km rodados`);
 }

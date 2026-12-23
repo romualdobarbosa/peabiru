@@ -190,6 +190,20 @@ def write_gold(gold_dir: pathlib.Path, run_id: str = RUN_ID) -> pathlib.Path:
             "trip_key": [key for key, _, _ in TRIPS],
             "route_id": [ROUTES[route][0] for _, route, _ in TRIPS],
             "direction_id": [ROUTES[route][1] for _, route, _ in TRIPS],
+            "started_at": pa.array(
+                [
+                    ORIGIN + dt.timedelta(seconds=points[0][0])
+                    for _, _, points in TRIPS
+                ],
+                utc,
+            ),
+            "ended_at": pa.array(
+                [
+                    ORIGIN + dt.timedelta(seconds=points[-1][0])
+                    for _, _, points in TRIPS
+                ],
+                utc,
+            ),
             "instants": pa.array(
                 [
                     [ORIGIN + dt.timedelta(seconds=p[0]) for p in points]

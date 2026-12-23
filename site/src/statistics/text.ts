@@ -1,6 +1,6 @@
 import { formatCount, formatMeasure } from "../panel/format";
 import type { HourIndicators } from "../replay/indicators";
-import type { LineWait } from "./data";
+import type { BusCount, LineWait } from "./data";
 
 const EARTH_KM = 40_075;
 
@@ -106,6 +106,14 @@ export function slowestHour(hours: HourIndicators[]): HourIndicators | null {
 /** Whole laps, as the distance is the least that the fleet ran. */
 export function earthLaps(distanceKm: number): string {
   return whole.format(Math.floor(distanceKm / EARTH_KM));
+}
+
+/** The count to the nearest hundred, as in the map, and the minute. */
+export function busesText({ time, buses }: BusCount): string {
+  const [hour, minute] = time.split(":");
+  const clock = `${Number(hour)}h${minute === "00" ? "" : minute}`;
+  const about = formatCount(Math.round(buses / 100) * 100);
+  return `cerca de ${about} ônibus ao mesmo tempo, ${Number(hour) < 2 ? "à" : "às"} ${clock}`;
 }
 
 export function percentText(share: number | null): string {
