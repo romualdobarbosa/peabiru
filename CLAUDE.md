@@ -30,7 +30,7 @@ uv run ruff format .          # formatação
 uv run pre-commit run -a      # todos os hooks
 ```
 
-O 3.12 foi escolhido por ser a versão mais nova suportada com folga por toda a stack prevista (Apache Beam, dbt, GeoPandas, pyproj). Só subir depois de conferir a compatibilidade de todas.
+O 3.12 foi escolhido por ser a versão mais nova suportada com folga por toda a stack (dbt, GeoPandas, pyproj). Só subir depois de conferir a compatibilidade de todas.
 
 ## Regras
 

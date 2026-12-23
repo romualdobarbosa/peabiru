@@ -18,7 +18,7 @@ Sucesso da V1: uma coleta de 24 h feita, indicadores do gold calculados sobre el
 | Coleta | httpx, pydantic, pymongo, redis-py, OpenTelemetry SDK com exportador OTLP, typer (CLI) |
 | Armazenamento | MongoDB 8 (raw e bronze), Redis 8 (posição atual), Cloud Storage, BigQuery |
 | GIS | GeoPandas, Shapely 2, pyproj, GeoParquet (pyarrow), DuckDB `spatial` |
-| Transformação | dbt-bigquery, Airflow em Docker |
+| Transformação | dbt-bigquery, com os comandos rodados na máquina local |
 | Infra | Docker Compose, Terraform (provider google), GitHub Actions com Workload Identity Federation |
 | Observabilidade | OpenTelemetry Collector, Grafana Cloud |
 | Site | Node 22, Vite, TypeScript, deck.gl, MapLibre GL JS, vitest, Cloudflare Pages |
@@ -49,7 +49,6 @@ src/peabiru/              pacote Python (nomes em inglês)
 tests/                    espelha src/peabiru/ (tests/collector/, tests/reference/)
 tests/fixtures/           respostas reais da API, anonimizadas se preciso
 dbt/                      projeto dbt (gold)
-airflow/                  DAGs e compose do Airflow
 infra/                    Terraform
 site/                     replay-web
 docker/                   Dockerfiles e config do OTel Collector
@@ -124,7 +123,6 @@ Ficam pra revisão humana, porque nenhuma ferramenta cobra bem: import de módul
 ## Fora do escopo da V1
 
 - Faixas exclusivas (`faixa_onibus`): pesa o spatial join e o DQ (ADR 0010).
-- Apache Beam/Dataflow: extra opcional (ADR 0008).
 - Looker Studio: extra opcional.
 - Map matching probabilístico (HMM, Valhalla): desproporcional pra V1 (ADR 0012).
 - Coleta contínua ou mapa ao vivo no site: custo sem ganho (ADR 0015).

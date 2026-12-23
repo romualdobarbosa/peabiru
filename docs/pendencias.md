@@ -96,7 +96,6 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [x] Plano e tarefas da `silver` (2026-12-18)
 - [x] Spec do `gold` (2026-12-20)
 - [x] Plano e tarefas do `gold` (2026-12-20)
-- [ ] Spec da `orquestracao`
 - [x] Spec do `replay-web` (2026-12-22, `spec/SPEC-replay-web.md`, protótipo local em `referencias/prototipo/`). Decidido em 2026-12-17: o foco continua nos ônibus, e as linhas de metrô e trem entram desenhadas como referência de orientação no mapa
 - [x] Plano e tarefas do `replay-web` (2026-12-22, `planos/plano-replay-web.md`)
 - [ ] Spec do `registro`
