@@ -38,6 +38,13 @@ SPLIT_FIT_DISTANCE_M = 20.0
 Same value as in docs/evidencias/sentido-unico-2026-12-18.md.
 """
 
+SPLIT_MOVED_M = 30.0
+"""How far a bus moves before it counts again, in the second chance of a cut.
+
+Only for routes below ``SPLIT_MIN_FIT``: a bus parked for hours with the wrong
+direction repeats the same reading hundreds of times (ADR 0017).
+"""
+
 SPLIT_MIN_SHARE = 0.05
 """The split point is never before this share of the shape..."""
 

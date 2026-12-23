@@ -15,7 +15,8 @@ from peabiru.gold import load
 
 DATA = pathlib.Path(__file__).parents[2] / "data"
 SAMPLE = DATA / "silver" / "amostra-2026-12-18"
-REFERENCE = DATA / "reference"
+# The GTFS of the sample. data/reference has the one of the latest collection.
+REFERENCE = DATA / "reference-2026-12-18"
 
 
 @pytest.fixture(scope="session")

@@ -16,7 +16,7 @@ Metrô e CPTM estão no GTFS, mas não na API. Saem sozinhos, porque a silver s�
 ## O que faz
 
 1. **Preparo**: converte o export pra Parquet, em lotes, e projeta as posições pra EPSG:31983.
-2. **Ponto de corte** (ADR 0017): estima o ponto de corte de cada linha de sentido único e gera os traçados e os pontos de parada das duas metades. Linha com poucas leituras ou encaixe ruim vai pra lista de excluídas, com o motivo.
+2. **Ponto de corte** (ADR 0017): estima o ponto de corte de cada linha de sentido único e gera os traçados e os pontos de parada das duas metades. Linha com encaixe ruim é avaliada de novo contando cada parada de um ônibus uma vez só, porque ônibus estacionado com o sentido errado repete a mesma leitura centenas de vezes (emenda de 2026-12-22). Linha com poucas leituras, ou que reprova nas duas contas, vai pra lista de excluídas, com o motivo.
 3. **Distância na rota** (ADR 0012): projeta cada leitura no traçado da linha-sentido. Se a coordenada serve a mais de um lugar do traçado, a escolha olha a sequência de leituras do trecho inteiro e fica com a que melhor avança numa velocidade possível (emenda de 2026-12-19 no ADR 0012).
 3b. **Sentido errado** (ADR 0018, emenda de 2026-12-20): a API às vezes informa o sentido errado de um veículo, e a posição vem encaixada no traçado desse sentido. Cada leitura é localizada também no traçado do outro sentido da linha. Num trecho (leituras seguidas do mesmo veículo, linha e sentido informado, sem buraco de mais de `TRIP_MAX_GAP_S` nem salto), uma busca de menor custo escolhe o sentido de cada leitura: custam os metros de recuo, os metros acima de 120 km/h, a distância além de `OFF_ROUTE_M` do outro traçado e `DIRECTION_FIX_SWITCH_M` por troca de sentido. Um trecho trocado só vale com avanço de pelo menos `DIRECTION_FIX_MIN_ADVANCE_M` no outro traçado, `DIRECTION_FIX_MIN_READINGS` leituras e velocidade média até `DIRECTION_FIX_MAX_SPEED_KMH`. Ele recebe o outro sentido e a distância na rota recalculada nele. Leitura trocada a mais de `OFF_ROUTE_M` do traçado certo vai pra quarentena como `off_route`. A regra roda antes da viagem, pra ela já nascer no sentido certo.
 4. **Salto impossível**: se o veículo salta e a leitura seguinte volta pra perto de onde ele estava, a leitura do meio vai pra quarentena. Se ele salta e fica no lugar novo, nada vai pra quarentena: começa outra viagem. Nos dois casos o salto é registrado em `jumps.parquet`.
@@ -74,6 +74,7 @@ Linha excluída pelo ponto de corte não é leitura ruim, então não entra na q
 | `TRIP_MAX_BACKWARD_M` | 500 | 0,6% dos pares recuam mais que isso |
 | `SPLIT_MIN_READINGS` | 20 por sentido | usado no teste do corte |
 | `SPLIT_MIN_FIT` | 95% | 150 de 158 linhas passam |
+| `SPLIT_MOVED_M` | 30 | só na segunda chance do corte (emenda de 2026-12-22 no ADR 0017) |
 | `OUTSIDE_CITY_M` | 2.000 | a leitura mais distante da amostra está a 957 m, em linhas que saem mesmo do município |
 | `CORRIDOR_MAX_DISTANCE_M` | 30 | a partir daí quase só aparecem outras ruas |
 | `CORRIDOR_MAX_GAP_M` | 50 | falha aceita dentro de um trecho, usada no teste |

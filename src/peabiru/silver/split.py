@@ -24,6 +24,13 @@ to be checked on. A high fit means that no reading contradicts the cut, not
 that the turn is exactly there. ``slack_m`` is what tells that: with few
 readings around the turn it can reach kilometers.
 
+Second chance. A bus parked for hours keeps reporting, and if the API has its
+direction wrong, each report counts against a good cut. A route that fits badly
+is judged again with each stand counted once: a reading only counts if the bus
+moved ``SPLIT_MOVED_M`` since its last one that did. The limits are the same.
+A route that passes this way keeps the cut and the fit of the second judgement.
+Routes that pass with all the readings are never judged again.
+
 Excluded routes. They are in the split points with the reason, and have no
 rows in the route directions nor in the stops. Their readings find no shape to
 be projected on, so they go on without distance along route and without trip.
@@ -32,6 +39,7 @@ reference layers, not the route directions returned here.
 """
 
 import dataclasses
+import math
 
 import geopandas as gpd
 import numpy as np
@@ -68,7 +76,8 @@ class SplitResult:
             by ``route_id``: ``shape_id``, ``readings_0`` and ``readings_1``
             (readings by direction), ``split_m`` (distance from the start of
             the shape), ``slack_m``, ``fit`` (share of readings that fit, in
-            the worst direction), ``excluded_reason`` (null if it was cut) and
+            the worst direction, with each stand counted once if the route
+            needed it), ``excluded_reason`` (null if it was cut) and
             the split point. A route excluded by ``POOR_FIT`` keeps the best
             cut found. For the other reasons there is none.
         route_directions: One row per route direction, sorted by ``route_id``
@@ -118,7 +127,8 @@ def split_routes(
     Args:
         readings: The staged readings of at least the routes in
             ``single_direction_routes``. Only ``route_id``, ``direction_id``,
-            ``x`` and ``y`` are used, and other routes are ignored.
+            ``vehicle_id``, ``captured_at``, ``x`` and ``y`` are used, and
+            other routes are ignored.
         shapes: The reference shapes, in EPSG:31983.
         route_directions: The reference route directions.
         stops: The reference stops.
@@ -166,10 +176,7 @@ def _split_points(
     rows = []
     for route in singles.itertuples():
         of_route = by_route.get(route.route_id, readings.iloc[:0])
-        outbound, inbound = (
-            of_route.loc[of_route["direction_id"] == direction, ["x", "y"]]
-            for direction in (0, 1)
-        )
+        outbound, inbound = _by_direction(of_route)
         split = None
         if route.geometry is None:
             reason = NO_SHAPE
@@ -178,9 +185,9 @@ def _split_points(
         elif min(len(outbound), len(inbound)) < settings.SPLIT_MIN_READINGS:
             reason = TOO_FEW_READINGS
         else:
-            split = _find_split(
-                route.geometry, outbound.to_numpy(), inbound.to_numpy()
-            )
+            split = _find_split(route.geometry, outbound, inbound)
+            if split.fit < settings.SPLIT_MIN_FIT:
+                split = _second_chance(route.geometry, of_route) or split
             reason = POOR_FIT if split.fit < settings.SPLIT_MIN_FIT else None
         rows.append(
             {
@@ -209,6 +216,59 @@ def _split_points(
     }
     table = pd.DataFrame(rows, columns=[*columns, "geometry"])
     return gpd.GeoDataFrame(table.astype(columns), geometry="geometry", crs=crs)
+
+
+def _by_direction(readings: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+    """The positions of direction 0 and of direction 1, of shape ``(n, 2)``."""
+    outbound, inbound = (
+        readings.loc[
+            readings["direction_id"] == direction, ["x", "y"]
+        ].to_numpy()
+        for direction in (0, 1)
+    )
+    return outbound, inbound
+
+
+def _second_chance(
+    line: shapely.LineString, readings: pd.DataFrame
+) -> _Split | None:
+    """Judges a route again with each stand of a bus counted once.
+
+    Args:
+        line: The shape of the round trip.
+        readings: All the readings of the route.
+
+    Returns:
+        The cut, or None if it still fits badly or if a direction is left with
+        fewer than ``SPLIT_MIN_READINGS`` readings.
+    """
+    outbound, inbound = _by_direction(_without_stands(readings))
+    if min(len(outbound), len(inbound)) < settings.SPLIT_MIN_READINGS:
+        return None
+    split = _find_split(line, outbound, inbound)
+    return split if split.fit >= settings.SPLIT_MIN_FIT else None
+
+
+def _without_stands(readings: pd.DataFrame) -> pd.DataFrame:
+    """Keeps a reading only if the bus moved since the last one kept.
+
+    The first reading of a vehicle, and the first after a change of direction,
+    are always kept.
+    """
+    readings = readings.sort_values(
+        ["vehicle_id", "captured_at", "direction_id", "x", "y"]
+    )
+    kept = np.zeros(len(readings), dtype=bool)
+    last_key, last_x, last_y = None, 0.0, 0.0
+    columns = ["vehicle_id", "direction_id", "x", "y"]
+    rows = readings[columns].itertuples(index=False, name=None)
+    for i, (vehicle_id, direction_id, x, y) in enumerate(rows):
+        key = (vehicle_id, direction_id)
+        moved_m = math.hypot(x - last_x, y - last_y)
+        if key != last_key or moved_m >= settings.SPLIT_MOVED_M:
+            kept[i] = True
+            last_key, last_x, last_y = key, x, y
+    return readings[kept]
 
 
 def _find_split(

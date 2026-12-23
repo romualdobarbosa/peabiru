@@ -40,7 +40,8 @@ TERMINAL = (-46.787131, -23.431924)
 
 DATA = pathlib.Path(__file__).parents[2] / "data"
 SAMPLE = DATA / "silver" / "amostra-2026-12-18"
-REFERENCE = DATA / "reference"
+# The GTFS of the sample. data/reference has the one of the latest collection.
+REFERENCE = DATA / "reference-2026-12-18"
 needs_sample = pytest.mark.skipif(
     not (SAMPLE.is_dir() and REFERENCE.is_dir()),
     reason=f"needs the local sample, out of git: {SAMPLE} and {REFERENCE}",

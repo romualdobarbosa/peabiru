@@ -61,6 +61,9 @@ def _readings(
         {
             "route_id": route_id,
             "direction_id": np.repeat([0, 1], [len(outbound), len(inbound)]),
+            "vehicle_id": "moving",
+            "captured_at": pd.Timestamp("2026-12-21T20:00Z")
+            + pd.to_timedelta(np.arange(len(along)) * 45, unit="s"),
             "x": shapely.get_x(points),
             "y": shapely.get_y(points),
         }
@@ -271,6 +274,72 @@ def test_route_that_fits_badly_is_excluded_with_its_fit():
     assert point["fit"] == pytest.approx(0.5, abs=0.05)
     assert result.route_directions.empty
     assert result.stops.empty
+
+
+def _parked(
+    coords: Coords, along: float, direction_id: int, count: int, vehicle_id: str
+) -> pd.DataFrame:
+    """A bus standing at one place, reporting always the same direction."""
+    reports = [along] * count
+    readings = (
+        _readings(coords, reports, [])
+        if direction_id == 0
+        else _readings(coords, [], reports)
+    )
+    return readings.assign(vehicle_id=vehicle_id)
+
+
+def test_a_parked_bus_with_the_wrong_direction_does_not_exclude_the_route():
+    moving = _readings(SAME_STREET, range(0, 1001, 40), range(1000, 2001, 40))
+    # Off the return half: 300 readings of one bus at the same place.
+    readings = pd.concat(
+        [moving, _parked(AROUND_BLOCK, 1150, 1, 300, "parked")],
+        ignore_index=True,
+    )
+    point = _only(_split_one(SAME_STREET, readings).split_points)
+    assert pd.isna(point["excluded_reason"])
+    assert point["split_m"] == pytest.approx(1000, abs=40)
+    assert point["fit"] >= settings.SPLIT_MIN_FIT
+    # The counts are still of all the readings.
+    assert point["readings_1"] == (readings["direction_id"] == 1).sum()
+
+
+def test_buses_that_move_off_the_half_still_exclude_the_route():
+    moving = _readings(SAME_STREET, range(0, 1001, 40), range(1000, 2001, 40))
+    # Ten readings 40 m apart, on a street that is not in the shape.
+    off = _readings([(500, 100), (500, 600)], [], range(0, 400, 40))
+    readings = pd.concat(
+        [moving, off.assign(vehicle_id="off")], ignore_index=True
+    )
+    point = _only(_split_one(SAME_STREET, readings).split_points)
+    assert point["excluded_reason"] == "poor_fit"
+    assert point["fit"] == pytest.approx(26 / 36)
+
+
+def test_a_route_that_fits_is_judged_by_all_its_readings():
+    # Counting each stand once would leave 1 reading in direction 0.
+    readings = pd.concat(
+        [
+            _parked(SAME_STREET, 200, 0, 30, "parked"),
+            _readings(SAME_STREET, [], range(1000, 2001, 40)),
+        ],
+        ignore_index=True,
+    )
+    point = _only(_split_one(SAME_STREET, readings).split_points)
+    assert pd.isna(point["excluded_reason"])
+    assert point["fit"] == 1.0
+
+
+def test_too_few_moving_readings_give_no_second_chance():
+    readings = pd.concat(
+        [
+            _readings(SAME_STREET, range(0, 1001, 40), range(1500, 2001, 100)),
+            _parked(AROUND_BLOCK, 1150, 1, 300, "parked"),
+        ],
+        ignore_index=True,
+    )
+    point = _only(_split_one(SAME_STREET, readings).split_points)
+    assert point["excluded_reason"] == "poor_fit"
 
 
 def test_fit_is_the_share_of_the_worst_direction():

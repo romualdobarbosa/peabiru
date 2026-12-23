@@ -439,6 +439,7 @@ def test_settings_match_the_spec():
         "TRIP_MAX_BACKWARD_M": 500,
         "SPLIT_MIN_READINGS": 20,
         "SPLIT_MIN_FIT": 0.95,
+        "SPLIT_MOVED_M": 30,
         "OUTSIDE_CITY_M": 2000,
         "CORRIDOR_MAX_DISTANCE_M": 30,
         "CORRIDOR_MAX_GAP_M": 50,
