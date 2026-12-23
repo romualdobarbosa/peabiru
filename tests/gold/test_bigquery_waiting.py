@@ -32,6 +32,7 @@ EXACT = {
         "hour",
         "scheduled_headway_secs",
         "is_out_of_service",
+        "is_near_terminal",
     ],
     "route_wait_hourly": ["headway_count", "bunched_count", "gap_count"],
 }

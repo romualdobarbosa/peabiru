@@ -47,6 +47,7 @@ O BigQuery só entra quando precisar dele. As regras são conferidas antes em Du
    - O intervalo planejado casa pela hora, e não pelo `end_secs`, que termina no minuto 59.
    - As duas metades de uma linha cortada usam o planejado da volta inteira (ADR 0017).
    - Se entre as duas passagens houver uma hora sem intervalo planejado, a linha não estava rodando: o intervalo é marcado e fica fora dos indicadores.
+   - Nos pontos a menos de `TERMINAL_CUT_M` de uma ponta do traçado, ou de `TERMINAL_CUT_SHARE` dele, o que for menor, o intervalo é marcado e fica fora dos indicadores. A viagem muitas vezes acaba antes dos últimos pontos, a passagem some e sobra um intervalo falso de horas (emenda de 2026-12-22 no ADR 0014).
 7. **Espera média**: quanto espera quem chega ao ponto a qualquer momento, sem olhar o horário. É a soma dos quadrados dos intervalos dividida pelo dobro da soma deles. Ao lado vai a espera planejada, com o mesmo peso. De apoio: a mediana do intervalo, a parcela de ônibus colados (menos de 25% do planejado) e a de buracos (mais do dobro).
 8. **Previsão × chegada**: cada previsão com a primeira passagem do veículo naquele ponto depois da consulta. O erro é a chegada menos a previsão: positivo quer dizer que o ônibus atrasou. Os resultados saem por linha e por antecedência (até 5 min, 5 a 10, 10 a 20, 20 a 40 e mais de 40).
    - Ponto que a linha-sentido visita duas vezes fica de fora, porque não dá pra saber a qual visita a previsão se refere.
@@ -59,7 +60,7 @@ O BigQuery só entra quando precisar dele. As regras são conferidas antes em Du
 | Tabela | Uma linha por |
 |---|---|
 | `stop_passages` | passagem, com a marca de repetida |
-| `headways` | intervalo, com o planejado e a marca de fora de operação |
+| `headways` | intervalo, com o planejado e as marcas de fora de operação e de perto da ponta |
 | `route_speed_hourly` | linha-sentido e hora |
 | `corridor_speed_hourly` | corredor e hora, mais uma linha por hora pra fora de corredor |
 | `route_wait_hourly` | linha-sentido e hora, com espera média, planejada e os apoios |

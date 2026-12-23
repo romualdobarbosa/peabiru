@@ -6,7 +6,7 @@ with in_service as (
             partition by route_id, direction_id, local_date, hour
         ) as median_headway_secs
     from {{ ref("headways") }}
-    where not is_out_of_service
+    where not is_out_of_service and not is_near_terminal
 ),
 
 sums as (

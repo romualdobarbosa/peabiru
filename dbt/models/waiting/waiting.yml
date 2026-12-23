@@ -111,12 +111,20 @@ models:
           has no scheduled headway. The route was not running, so the headway
           stays out of the indicators.
         data_tests: [not_null]
+      - name: is_near_terminal
+        description: >
+          Whether the stop is closer to an end of the shape than the cut of the
+          speed, 500 m or 10% of the shape, the smaller one. Trips often end
+          before the last stops, which leaves false headways of hours, so these
+          stay out of the indicators.
+        data_tests: [not_null]
 
   - name: route_wait_hourly
     description: >
       How long people wait, by route direction and hour, if they get to the stop
       at any moment, without checking the schedule (ADR 0014). Headways out of
-      service are left out, and an hour with no other headway has no row.
+      service or near a terminal are left out, and an hour with no other headway
+      has no row.
     data_tests:
       - unique:
           name: route_wait_hourly_one_per_key
@@ -325,6 +333,13 @@ unit_tests:
       The same stop_id at another position of the route has its own headways.
     model: headways
     given:
+      - input: source('silver', 'src_stops')
+        rows:
+          - {route_id: A, direction_id: 0, stop_sequence: 1, distance_along_m: 2000}
+          - {route_id: A, direction_id: 0, stop_sequence: 9, distance_along_m: 2000}
+      - input: source('silver', 'src_route_directions')
+        rows:
+          - {route_id: A, direction_id: 0, length_m: 10000}
       - input: source('silver', 'src_scheduled_headways')
         rows:
           - {route_id: A, direction_id: 0, hour: 13, headway_secs: 600}
@@ -344,6 +359,12 @@ unit_tests:
       the schedule of 13h, and the next one has the schedule of 14h.
     model: headways
     given:
+      - input: source('silver', 'src_stops')
+        rows:
+          - {route_id: A, direction_id: 0, stop_sequence: 1, distance_along_m: 2000}
+      - input: source('silver', 'src_route_directions')
+        rows:
+          - {route_id: A, direction_id: 0, length_m: 10000}
       - input: source('silver', 'src_scheduled_headways')
         rows:
           - {route_id: A, direction_id: 0, hour: 13, headway_secs: 600}
@@ -366,6 +387,12 @@ unit_tests:
       hour with no schedule, and 06:01 to the 22:30 of that day starts in one.
     model: headways
     given:
+      - input: source('silver', 'src_stops')
+        rows:
+          - {route_id: A, direction_id: 0, stop_sequence: 1, distance_along_m: 2000}
+      - input: source('silver', 'src_route_directions')
+        rows:
+          - {route_id: A, direction_id: 0, length_m: 10000}
       - input: source('silver', 'src_scheduled_headways')
         rows:
           - {route_id: A, direction_id: 0, hour: 22, headway_secs: 1200}
@@ -396,6 +423,16 @@ unit_tests:
       a route with no schedule at all is out of service.
     model: headways
     given:
+      - input: source('silver', 'src_stops')
+        rows:
+          - {route_id: none, direction_id: 0, stop_sequence: 1, distance_along_m: 2000}
+          - {route_id: split, direction_id: 0, stop_sequence: 1, distance_along_m: 2000}
+          - {route_id: split, direction_id: 1, stop_sequence: 1, distance_along_m: 2000}
+      - input: source('silver', 'src_route_directions')
+        rows:
+          - {route_id: none, direction_id: 0, length_m: 10000}
+          - {route_id: split, direction_id: 0, length_m: 10000}
+          - {route_id: split, direction_id: 1, length_m: 10000}
       - input: source('silver', 'src_scheduled_headways')
         rows:
           - {route_id: split, direction_id: 0, hour: 13, headway_secs: 600}
@@ -414,26 +451,81 @@ unit_tests:
         - {trip_key: 4, route_id: split, direction_id: 1, headway_secs: 900, scheduled_headway_secs: 600, is_out_of_service: false}
         - {trip_key: 6, route_id: none, direction_id: 0, headway_secs: 600, scheduled_headway_secs: null, is_out_of_service: true}
 
+  - name: headways_near_a_terminal_are_marked
+    description: >
+      The cut is 500 m in A, of 10 km, and 10%, 200 m, in a route of 2 km. A
+      stop exactly at the cut is not near the terminal.
+    model: headways
+    given:
+      - input: source('silver', 'src_stops')
+        rows:
+          - {route_id: A, direction_id: 0, stop_sequence: 1, distance_along_m: 499}
+          - {route_id: A, direction_id: 0, stop_sequence: 2, distance_along_m: 500}
+          - {route_id: A, direction_id: 0, stop_sequence: 3, distance_along_m: 9500}
+          - {route_id: A, direction_id: 0, stop_sequence: 4, distance_along_m: 9501}
+          - {route_id: short, direction_id: 0, stop_sequence: 1, distance_along_m: 199}
+          - {route_id: short, direction_id: 0, stop_sequence: 2, distance_along_m: 200}
+          - {route_id: short, direction_id: 0, stop_sequence: 3, distance_along_m: 1800}
+          - {route_id: short, direction_id: 0, stop_sequence: 4, distance_along_m: 1801}
+      - input: source('silver', 'src_route_directions')
+        rows:
+          - {route_id: A, direction_id: 0, length_m: 10000}
+          - {route_id: short, direction_id: 0, length_m: 2000}
+      - input: source('silver', 'src_scheduled_headways')
+        rows:
+          - {route_id: A, direction_id: 0, hour: 13, headway_secs: 600}
+          - {route_id: short, direction_id: 0, hour: 13, headway_secs: 600}
+      - input: ref('stop_passages')
+        rows:
+          - {trip_key: 1, route_id: A, direction_id: 0, stop_sequence: 1, passed_at: "2026-12-18 16:00:00+00", is_repeated: false}
+          - {trip_key: 2, route_id: A, direction_id: 0, stop_sequence: 1, passed_at: "2026-12-18 16:10:00+00", is_repeated: false}
+          - {trip_key: 1, route_id: A, direction_id: 0, stop_sequence: 2, passed_at: "2026-12-18 16:00:00+00", is_repeated: false}
+          - {trip_key: 2, route_id: A, direction_id: 0, stop_sequence: 2, passed_at: "2026-12-18 16:10:00+00", is_repeated: false}
+          - {trip_key: 1, route_id: A, direction_id: 0, stop_sequence: 3, passed_at: "2026-12-18 16:00:00+00", is_repeated: false}
+          - {trip_key: 2, route_id: A, direction_id: 0, stop_sequence: 3, passed_at: "2026-12-18 16:10:00+00", is_repeated: false}
+          - {trip_key: 1, route_id: A, direction_id: 0, stop_sequence: 4, passed_at: "2026-12-18 16:00:00+00", is_repeated: false}
+          - {trip_key: 2, route_id: A, direction_id: 0, stop_sequence: 4, passed_at: "2026-12-18 16:10:00+00", is_repeated: false}
+          - {trip_key: 1, route_id: short, direction_id: 0, stop_sequence: 1, passed_at: "2026-12-18 16:00:00+00", is_repeated: false}
+          - {trip_key: 2, route_id: short, direction_id: 0, stop_sequence: 1, passed_at: "2026-12-18 16:10:00+00", is_repeated: false}
+          - {trip_key: 1, route_id: short, direction_id: 0, stop_sequence: 2, passed_at: "2026-12-18 16:00:00+00", is_repeated: false}
+          - {trip_key: 2, route_id: short, direction_id: 0, stop_sequence: 2, passed_at: "2026-12-18 16:10:00+00", is_repeated: false}
+          - {trip_key: 1, route_id: short, direction_id: 0, stop_sequence: 3, passed_at: "2026-12-18 16:00:00+00", is_repeated: false}
+          - {trip_key: 2, route_id: short, direction_id: 0, stop_sequence: 3, passed_at: "2026-12-18 16:10:00+00", is_repeated: false}
+          - {trip_key: 1, route_id: short, direction_id: 0, stop_sequence: 4, passed_at: "2026-12-18 16:00:00+00", is_repeated: false}
+          - {trip_key: 2, route_id: short, direction_id: 0, stop_sequence: 4, passed_at: "2026-12-18 16:10:00+00", is_repeated: false}
+    expect:
+      rows:
+        - {trip_key: 2, route_id: A, stop_sequence: 1, headway_secs: 600, is_near_terminal: true}
+        - {trip_key: 2, route_id: A, stop_sequence: 2, headway_secs: 600, is_near_terminal: false}
+        - {trip_key: 2, route_id: A, stop_sequence: 3, headway_secs: 600, is_near_terminal: false}
+        - {trip_key: 2, route_id: A, stop_sequence: 4, headway_secs: 600, is_near_terminal: true}
+        - {trip_key: 2, route_id: short, stop_sequence: 1, headway_secs: 600, is_near_terminal: true}
+        - {trip_key: 2, route_id: short, stop_sequence: 2, headway_secs: 600, is_near_terminal: false}
+        - {trip_key: 2, route_id: short, stop_sequence: 3, headway_secs: 600, is_near_terminal: false}
+        - {trip_key: 2, route_id: short, stop_sequence: 4, headway_secs: 600, is_near_terminal: true}
+
   - name: average_wait_weighs_long_headways_more
     description: >
       A at 13h has headways of 120 and 1800 s and 600 scheduled. The wait is
       (120² + 1800²) / (2 * 1920) = 847.5 s, and the scheduled one 300. The
       median is halfway, 960. A at 14h has 150, 600, 1200 and 1250 with 600
       scheduled: exactly 25% is not bunched and exactly double is not a gap. The
-      one out of service counts nowhere, and alone at 15h it makes no row.
+      one near a terminal counts nowhere. The one out of
+      service neither, and alone at 15h it makes no row.
     model: route_wait_hourly
     given:
       - input: ref('headways')
         rows:
-          - {route_id: A, direction_id: 0, local_date: "2026-12-18", hour: 13, headway_secs: 120, scheduled_headway_secs: 600, is_out_of_service: false}
-          - {route_id: A, direction_id: 0, local_date: "2026-12-18", hour: 13, headway_secs: 1800, scheduled_headway_secs: 600, is_out_of_service: false}
-          - {route_id: A, direction_id: 0, local_date: "2026-12-18", hour: 13, headway_secs: 15000, scheduled_headway_secs: 600, is_out_of_service: true}
-          - {route_id: A, direction_id: 0, local_date: "2026-12-18", hour: 14, headway_secs: 150, scheduled_headway_secs: 600, is_out_of_service: false}
-          - {route_id: A, direction_id: 0, local_date: "2026-12-18", hour: 14, headway_secs: 600, scheduled_headway_secs: 600, is_out_of_service: false}
-          - {route_id: A, direction_id: 0, local_date: "2026-12-18", hour: 14, headway_secs: 1200, scheduled_headway_secs: 600, is_out_of_service: false}
-          - {route_id: A, direction_id: 0, local_date: "2026-12-18", hour: 14, headway_secs: 1250, scheduled_headway_secs: 600, is_out_of_service: false}
-          - {route_id: A, direction_id: 0, local_date: "2026-12-18", hour: 15, headway_secs: 9000, scheduled_headway_secs: null, is_out_of_service: true}
-          - {route_id: A, direction_id: 0, local_date: "2026-12-19", hour: 13, headway_secs: 600, scheduled_headway_secs: 600, is_out_of_service: false}
+          - {route_id: A, direction_id: 0, local_date: "2026-12-18", hour: 13, headway_secs: 120, scheduled_headway_secs: 600, is_out_of_service: false, is_near_terminal: false}
+          - {route_id: A, direction_id: 0, local_date: "2026-12-18", hour: 13, headway_secs: 1800, scheduled_headway_secs: 600, is_out_of_service: false, is_near_terminal: false}
+          - {route_id: A, direction_id: 0, local_date: "2026-12-18", hour: 13, headway_secs: 15000, scheduled_headway_secs: 600, is_out_of_service: true, is_near_terminal: false}
+          - {route_id: A, direction_id: 0, local_date: "2026-12-18", hour: 14, headway_secs: 150, scheduled_headway_secs: 600, is_out_of_service: false, is_near_terminal: false}
+          - {route_id: A, direction_id: 0, local_date: "2026-12-18", hour: 14, headway_secs: 600, scheduled_headway_secs: 600, is_out_of_service: false, is_near_terminal: false}
+          - {route_id: A, direction_id: 0, local_date: "2026-12-18", hour: 14, headway_secs: 1200, scheduled_headway_secs: 600, is_out_of_service: false, is_near_terminal: false}
+          - {route_id: A, direction_id: 0, local_date: "2026-12-18", hour: 14, headway_secs: 20000, scheduled_headway_secs: 600, is_out_of_service: false, is_near_terminal: true}
+          - {route_id: A, direction_id: 0, local_date: "2026-12-18", hour: 14, headway_secs: 1250, scheduled_headway_secs: 600, is_out_of_service: false, is_near_terminal: false}
+          - {route_id: A, direction_id: 0, local_date: "2026-12-18", hour: 15, headway_secs: 9000, scheduled_headway_secs: null, is_out_of_service: true, is_near_terminal: false}
+          - {route_id: A, direction_id: 0, local_date: "2026-12-19", hour: 13, headway_secs: 600, scheduled_headway_secs: 600, is_out_of_service: false, is_near_terminal: false}
     expect:
       rows:
         - {route_id: A, direction_id: 0, local_date: "2026-12-18", hour: 13, headway_count: 2, headway_sum_secs: 1920, headway_sq_sum: 3254400, scheduled_product_sum: 1152000, bunched_count: 1, gap_count: 1, median_headway_secs: 960, average_wait_secs: 847.5, scheduled_wait_secs: 300, bunched_share: 0.5, gap_share: 0.5}

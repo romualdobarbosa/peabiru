@@ -95,10 +95,12 @@ class Waits:
             ``passed_at`` and ``is_repeated``.
         headways: One row for each headway, at its second passage, with
             ``local_date``, ``hour``, ``scheduled_headway_secs`` (null if
-            that hour has none) and ``is_out_of_service``.
+            that hour has none), ``is_out_of_service`` and
+            ``is_near_terminal``.
         route_wait_hourly: By ``route_id``, ``direction_id``,
             ``local_date`` and ``hour``, without the headways out of
-            service. An hour with no headway left has no row.
+            service or near a terminal. An hour with no headway left has no
+            row.
             ``scheduled_product_sum`` is the sum of each headway times the
             scheduled one.
     """
@@ -280,7 +282,7 @@ def waits(run: Run) -> Waits:
                         ) AS gap_count,
                         median(headway_secs) AS median_headway_secs
                     FROM headways
-                    WHERE NOT is_out_of_service
+                    WHERE NOT is_out_of_service AND NOT is_near_terminal
                     GROUP BY route_id, direction_id, local_date, hour
                 )
                 ORDER BY route_id, direction_id, local_date, hour
@@ -401,6 +403,19 @@ def _create_headways(connection: duckdb.DuckDBPyConnection) -> None:
                 OR d.route_id IN (SELECT route_id FROM split_points)
             )
     """)
+    # The last reading of a trip is often short of the last stops, so their
+    # passages go missing and leave false headways of hours.
+    connection.execute(f"""
+        CREATE TABLE near_terminal AS
+        SELECT
+            route_id,
+            direction_id,
+            stop_sequence,
+            least(distance_along_m, length_m - distance_along_m)
+                < least({TERMINAL_CUT_M}, {TERMINAL_CUT_SHARE} * length_m)
+                AS is_near_terminal
+        FROM stops JOIN route_directions USING (route_id, direction_id)
+    """)
     connection.execute("""
         CREATE TABLE headways AS
         WITH measured AS (
@@ -443,7 +458,8 @@ def _create_headways(connection: duckdb.DuckDBPyConnection) -> None:
             hour(m.passed_at) AS hour,
             epoch(m.passed_at - m.previous_passed_at) AS headway_secs,
             s.headway_secs AS scheduled_headway_secs,
-            o.trip_id IS NOT NULL AS is_out_of_service
+            o.trip_id IS NOT NULL AS is_out_of_service,
+            n.is_near_terminal
         FROM measured AS m
         LEFT JOIN scheduled AS s
             ON s.route_id = m.route_id
@@ -451,5 +467,9 @@ def _create_headways(connection: duckdb.DuckDBPyConnection) -> None:
             AND s.hour = hour(m.passed_at)
         LEFT JOIN out_of_service AS o
             ON o.trip_id = m.trip_id AND o.stop_sequence = m.stop_sequence
+        JOIN near_terminal AS n
+            ON n.route_id = m.route_id
+            AND n.direction_id = m.direction_id
+            AND n.stop_sequence = m.stop_sequence
         WHERE m.previous_passed_at IS NOT NULL
     """)

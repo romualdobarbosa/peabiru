@@ -534,6 +534,49 @@ def test_average_wait_weighs_the_long_headways():
     ]
 
 
+def test_headways_near_a_terminal_are_flagged_and_left_out_of_the_wait():
+    # Route A has 10 km: the cut is 500 m, and both limits are inside.
+    trips = [
+        _trip([(start, 0), (start + 1000, 10_000)], vehicle_id=vehicle_id)
+        for start, vehicle_id in ((0, "v1"), (300, "v2"), (900, "v3"))
+    ]
+    stops = (499, 500, 9500, 9501)
+
+    result = expected.waits(_run(*trips, stops=stops, scheduled=ALL_DAY))
+
+    flags = result.headways.groupby("stop_sequence")["is_near_terminal"]
+    assert flags.agg(["all", "any"]).to_numpy().tolist() == [
+        [True, True],
+        [False, False],
+        [False, False],
+        [True, True],
+    ]
+    assert result.route_wait_hourly["headway_count"].sum() == 4
+
+
+def test_the_terminal_cut_of_a_short_route_is_a_share_of_it():
+    # 10% of 2 km is 200 m.
+    trips = [
+        _trip(
+            [(start, 0), (start + 200, 2000)],
+            vehicle_id=vehicle_id,
+            route_id="short",
+        )
+        for start, vehicle_id in ((0, "v1"), (300, "v2"))
+    ]
+
+    result = expected.waits(
+        _run(*trips, stops=(199, 200, 1800, 1801), scheduled=ALL_DAY)
+    )
+
+    assert result.headways["is_near_terminal"].tolist() == [
+        True,
+        False,
+        False,
+        True,
+    ]
+
+
 def test_wait_keeps_the_same_hour_of_two_days_apart():
     day = 24 * HOUR
     result = expected.waits(
@@ -646,12 +689,15 @@ def test_sample_wait(sample_waits: expected.Waits):
     assert explored["is_out_of_service"].sum() == 22
 
     rows = sample_waits.route_wait_hourly
-    assert rows["headway_count"].sum() == 415_109 - 22
+    # And, since 2026-12-22, the ones near a terminal (ADR 0014).
+    in_service = explored[~explored["is_out_of_service"]]
+    assert in_service["is_near_terminal"].sum() == 22_103
+    assert rows["headway_count"].sum() == 415_109 - 22 - 22_103
     assert expected.average_wait_secs(rows) / 60 == pytest.approx(
-        13.0, abs=0.05
+        12.93, abs=0.005
     )
     assert expected.scheduled_wait_secs(rows) / 60 == pytest.approx(
-        9.2, abs=0.05
+        9.24, abs=0.005
     )
 
 

@@ -29,6 +29,26 @@ service_hours as (
         array_agg(hour) as hours
     from {{ source("silver", "src_scheduled_headways") }}
     group by route_id, direction_id
+),
+
+-- Trips often end before the last stops of the route, or start after the first
+-- ones, so passages go missing there. The same cut as the speed.
+stops as (
+    select
+        stops.route_id,
+        stops.direction_id,
+        stops.stop_sequence,
+        least(
+            stops.distance_along_m,
+            directions.length_m - stops.distance_along_m
+        ) < least(
+            {{ var("terminal_cut_m") }},
+            {{ var("terminal_cut_share") }} * directions.length_m
+        ) as is_near_terminal
+    from {{ source("silver", "src_stops") }} as stops
+    inner join {{ source("silver", "src_route_directions") }} as directions
+        on stops.route_id = directions.route_id
+        and stops.direction_id = directions.direction_id
 )
 
 select
@@ -56,8 +76,13 @@ select
         )) as hour_start
         where extract(hour from hour_start at time zone "{{ var('timezone') }}")
             not in unnest(ifnull(service_hours.hours, []))
-    ) as is_out_of_service
+    ) as is_out_of_service,
+    stops.is_near_terminal
 from measured
+inner join stops
+    on measured.route_id = stops.route_id
+    and measured.direction_id = stops.direction_id
+    and measured.stop_sequence = stops.stop_sequence
 left join {{ source("silver", "src_scheduled_headways") }} as scheduled
     on measured.route_id = scheduled.route_id
     and measured.direction_id = scheduled.direction_id
