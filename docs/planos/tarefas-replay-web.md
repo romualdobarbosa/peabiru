@@ -189,12 +189,12 @@ Arquivos: `site/src/panel/`, `site/src/main.ts`, `site/src/style/map-style.ts`, 
 
 Arquivos: `docs/evidencias/`. Depende de: W11 e W12.
 
-### - [ ] W13b: Ônibus parados no começo da coleta (S)
+### - [x] W13b: Ônibus parados no começo da coleta (S)
 
 Defeito achado na W13.
 
-- [ ] Ônibus parado desde antes do começo da coleta aparece no mapa e na contagem desde o primeiro segundo. A contagem bate com a do gold nos horários da evidência.
-- [ ] A amostra do site foi exportada de novo, e os números estão em `docs/evidencias/`.
+- [x] Ônibus parado desde antes do começo da coleta aparece no mapa e na contagem desde o primeiro segundo. A contagem bate com a do gold nos horários da evidência.
+- [x] A amostra do site foi exportada de novo, e os números estão em `docs/evidencias/`.
 
 Arquivos: `src/peabiru/replay/`, `tests/replay/`, `docs/evidencias/`. Depende de: W13.
 

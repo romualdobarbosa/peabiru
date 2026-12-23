@@ -37,12 +37,82 @@ def _seconds(found: trips.Trips) -> dict[int, list[float]]:
     }
 
 
+def _line(*points: list[tuple[float, float, int]]) -> trips.Trips:
+    """Trips of ``(second, meters, flags)``, with the meters in every place."""
+    flat = np.array([p for trip in points for p in trip], dtype=float)
+    return trips.Trips(
+        offsets=np.cumsum([0, *(len(trip) for trip in points)]),
+        route_index=np.arange(len(points)),
+        seconds=flat[:, 0],
+        lons=flat[:, 1],
+        lats=-flat[:, 1],
+        distances_m=flat[:, 1] * 10,
+        flags=flat[:, 2].astype(np.uint8),
+    )
+
+
+def _points(found: trips.Trips) -> list[tuple[float, ...]]:
+    """``(second, meters, flags)`` of each point, as in ``_line``."""
+    assert found.lats.tolist() == (-found.lons).tolist()
+    assert found.distances_m.tolist() == pytest.approx(found.lons * 10)
+    columns = (found.seconds, found.lons, found.flags)
+    return list(zip(*(c.tolist() for c in columns), strict=True))
+
+
 def test_window_drops_points_outside_and_the_trips_left_empty():
-    before, inside, across = [1, 2], [10, 15], [5, 9.9, 10, 19.9, 20, 25]
-    found = trips.cut_window(_trips(before, inside, across), 10, 20)
+    before, inside, after = [1, 2], [10, 15, 19.9], [20, 25]
+    found = trips.cut_window(_trips(before, inside, after), 10, 20)
     # The start counts and the end does not, as in the hours.
-    assert _seconds(found) == {1: [10, 15], 2: [10, 19.9]}
-    assert found.lons.tolist() == [2, 3, 6, 7]
+    assert _seconds(found) == {1: [10, 15, 19.9]}
+    assert found.lons.tolist() == [2, 3, 4]
+
+
+def test_trip_on_its_way_at_the_edges_has_a_point_exactly_there():
+    whole = _line([(4, 0, 0), (8, 40, 0), (12, 80, 0), (18, 100, 0)])
+    whole = trips.join([whole, _line([(18, 0, 0), (28, 100, 0)])])
+    found = trips.cut_window(whole, 10, 20)
+    assert found.offsets.tolist() == [0, 3, 5]
+    assert _points(found) == [
+        (10, 60, 0),
+        (12, 80, 0),
+        (18, 100, 0),
+        (18, 0, 0),
+        (20, 20, 0),
+    ]
+
+
+def test_bus_that_stands_across_the_start_is_there_from_the_start():
+    # The gold has only the first and the last reading of a stand.
+    found = trips.cut_window(_line([(-900, 7, 0), (15, 7, 0)]), 10, 20)
+    assert _points(found) == [(10, 7, 0), (15, 7, 0)]
+
+
+def test_trip_with_readings_only_outside_both_edges_has_the_two_edges():
+    whole = _line([(0, 0, 0), (40, 40, 0)], [(0, 5, 0), (40, 5, 0)])
+    found = trips.cut_window(whole, 10, 20)
+    assert found.offsets.tolist() == [0, 2, 4]
+    assert _points(found) == [(10, 10, 0), (20, 20, 0), (10, 5, 0), (20, 5, 0)]
+
+
+def test_bus_that_jumps_across_an_edge_waits_where_it_was():
+    jump = trips.TRAIL_BREAK
+    start = [(8, 0, 0), (12, 90, jump), (15, 91, 0)]
+    end = [(15, 0, 0), (25, 90, jump)]
+    found = trips.cut_window(_line(start, end), 10, 20)
+    # The break stays on the reading after the jump. The other jump is only
+    # after the end.
+    assert _points(found) == [
+        (10, 0, 0),
+        (12, 90, jump),
+        (15, 91, 0),
+        (15, 0, 0),
+        (20, 0, 0),
+    ]
+
+
+def test_reading_exactly_at_an_edge_is_not_repeated():
+    found = trips.cut_window(_line([(5, 0, 0), (10, 5, 0), (20, 9, 0)]), 10, 20)
+    assert _points(found) == [(10, 5, 0), (20, 9, 0)]
 
 
 def test_hour_keeps_three_minutes_before_it_and_one_point_after():

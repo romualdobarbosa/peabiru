@@ -99,6 +99,14 @@ O site carrega a hora atual e a seguinte. As outras entram sob demanda, quando a
 
 O replay corta tudo fora da janela da coleta. Na amostra (13:14 às 15:14), 181 leituras de 31 ônibus chegaram com `ta` entre 9h e 13h: às 13:14:09 o `63561` (`6000-10`) veio com 09:13:45, dez segundos depois com 09:21, e assim por diante, como um rastreador que guardou as posições sem sinal e despejou tudo ao voltar. Se a silver deve tratar isso se decide depois de medir nas 24 h (`docs/pendencias.md`).
 
+A viagem que atravessa o começo ou o fim da janela ganha um ponto exatamente ali (emenda de 2026-12-22, W13b). Ele fica no caminho entre os dois pontos vizinhos, já com os vértices do traçado, no instante da borda. Sem ele, o ônibus que já estava parado quando a coleta começou só aparecia ao voltar a andar, porque o gold guarda só a primeira e a última leitura de uma parada.
+
+- As leituras de fora da janela continuam cortadas. O ponto da borda não é uma leitura, e nada no arquivo o distingue, como os vértices.
+- Se o ônibus saltou por cima da borda, o ponto fica onde ele esperava antes do salto, e a marca de quebra continua na leitura de depois.
+- Vale pra qualquer viagem do gold com leitura dos dois lados da borda. A silver já parte a viagem quando passa mais de 5 min sem leitura, então quem o gold não conta em circulação não ganha ponto.
+- A viagem com leituras só antes e depois da janela entra com os dois pontos de borda.
+- O ponto do fim fica no segundo em que o último intervalo acaba, que o relógio não alcança. É como o ponto de folga depois de cada hora.
+
 ## Mapa
 
 - `TripsLayer` do deck.gl pros ônibus, sobre MapLibre GL JS.

@@ -67,12 +67,11 @@ TRIPS = [
             (3390, -46.63, -23.58, 7000.0),
         ],
     ),
-    # Before the window, then on both sides of the two limits.
+    # On both sides of the two limits.
     (
         2,
         1,
         [
-            (-30, -46.70, -23.60, 0.0),
             (60, -46.70, -23.60, 0.0),
             (105, -46.701, -23.601, 199.9),
             (150, -46.702, -23.602, 200.0),

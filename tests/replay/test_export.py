@@ -14,8 +14,10 @@ import math
 import pathlib
 
 import duckdb
+import numpy as np
 import pyarrow.parquet as pq
 import pytest
+import shapely
 import typer.testing
 
 from peabiru import cli
@@ -80,6 +82,35 @@ def test_trip_across_the_turn_is_in_both_hours_with_slack(tmp_path):
         [3180, 3210, 3210, 3240, 3330, 3390],
         [1500, 71_700],
     ]
+
+
+def test_trips_that_cross_the_window_begin_and_end_at_its_edges(
+    tmp_path, monkeypatch
+):
+    day = 86_400
+    crossing = [
+        # Stands at a terminal from before the start.
+        (1, 0, [(-600, -46.59, -23.54, 0.0), (900, -46.59, -23.54, 0.0)]),
+        # Jumps across the start: it waits where it was.
+        (2, 0, [(-5, -46.60, -23.55, 1000.0), (40, -46.64, -23.59, 7000.0)]),
+        # Half of the way done at the end, 400 s after the last reading.
+        (
+            3,
+            1,
+            [
+                (day - 400 + 0.643, -46.70, -23.60, 0.0),
+                (day + 400 + 0.643, -46.706, -23.606, 2000.0),
+            ],
+        ),
+    ]
+    monkeypatch.setattr(example, "TRIPS", crossing)
+    stand, jump, end = _decode(example.export_example(tmp_path), 17)
+    assert (stand.seconds, stand.flags) == ([0, 900], [1, 1])
+    assert (jump.seconds, jump.flags) == ([0, 40], [0, 2])
+    assert jump.lons == pytest.approx([-46.60, -46.64], abs=1e-5)
+    # The second in which the last part ends, as a point after any hour.
+    assert (end.seconds, end.flags) == ([day - 399, day + 1], [1, 0])
+    assert end.lats == pytest.approx([-23.60, -23.603], abs=1e-5)
 
 
 def test_the_folder_has_the_files_and_the_manifest_covers_them(tmp_path):
@@ -304,9 +335,9 @@ def test_the_command_without_the_gold_is_a_clear_error(tmp_path):
     assert not (tmp_path / "site").exists()
 
 
-# Every reading in the window, with the flags as the speed model of the gold
-# has them: out of the ends below least(500, 0.10 * length_m) or above the
-# same at the other side, and too fast above 120 km/h along the route.
+# Every reading, in the window or not, with the flags as the speed model of
+# the gold has them: out of the ends below least(500, 0.10 * length_m) or above
+# the same at the other side, and too fast above 120 km/h along the route.
 _POINTS = """
 with points as (
     select
@@ -325,7 +356,7 @@ routes as (
         least(500, 0.10::double * length_m) as cut_m
     from read_parquet('{gold}/route_directions.parquet')
 ),
-in_window as (
+readings as (
     select
         trip_key,
         route_index,
@@ -337,7 +368,6 @@ in_window as (
         d,
         not (d >= cut_m and d <= length_m - cut_m) as is_terminal
     from points join routes using (route_id, direction_id)
-    where instant between '{start}'::timestamptz and '{end}'::timestamptz
 )
 select
     trip_key,
@@ -349,10 +379,49 @@ select
         abs(d - lag(d) over trip) * 3.6 > 120 * (secs - lag(secs) over trip),
         false
     )::int as flags
-from in_window
+from readings
 window trip as (partition by trip_key order by i)
 order by trip_key, i
 """
+
+
+def _find_expected(
+    trip: list[tuple], begin: int, stop: int, window_begin: float
+) -> tuple[list[tuple], int, int, bool, int] | None:
+    """Finds what the file of an hour should have of a trip, if anything.
+
+    Returns:
+        The trip, its first reading in the file, the one after the last, if it
+        has a point at the start of the window, that is not a reading, and how
+        many readings it has inside the hour.
+    """
+    seconds = [row[2] for row in trip]
+    cut = bisect.bisect_left(seconds, window_begin)
+    first = max(bisect.bisect_left(seconds, begin), cut)
+    last = bisect.bisect_left(seconds, stop)
+    if first == last and (first == 0 or last == len(trip)):
+        return None
+    slack = max(bisect.bisect_left(seconds, begin - 180), cut)
+    # It was already running when the window began, and the slack goes back to
+    # there.
+    has_edge = 0 < cut == slack
+    return trip, slack, last, has_edge, last - first
+
+
+def _is_on_the_way(
+    trip: decoder.DecodedTrip, before: tuple, after: tuple, line: list[tuple]
+) -> bool:
+    """Tells if a trip begins between two readings, or before their jump."""
+    first = np.array([trip.lons[0], trip.lats[0]])
+    ends = np.array([before[3:5], after[3:5]])
+    if after[5] & 2 or (ends[0] == ends[1]).all():
+        return np.abs(first - ends[0]).max() < 1e-5
+    # The trail is up to 15 m from the shape. The few readings that are not on
+    # the shape have a straight line, which is fine too.
+    meters = np.array([111_195 * math.cos(math.radians(-23.55)), 111_195])
+    here = shapely.Point(first * meters)
+    ways = [shapely.LineString(np.array(way) * meters) for way in (ends, line)]
+    return min(way.distance(here) for way in ways) < 17
 
 
 def _find_readings(
@@ -383,7 +452,7 @@ def test_sample_decodes_to_the_readings_of_the_gold_and_the_shape(tmp_path):
         SAMPLE.parent,
         tmp_path,
     ).directory
-    query = _POINTS.format(gold=SAMPLE, start=start, end=end)
+    query = _POINTS.format(gold=SAMPLE)
     rows = duckdb.sql(query).fetchall()
     trips = [list(g) for _, g in itertools.groupby(rows, key=lambda r: r[0])]
     shapes = duckdb.sql(
@@ -413,7 +482,11 @@ def test_sample_decodes_to_the_readings_of_the_gold_and_the_shape(tmp_path):
         {step(*vertex) for vertex in zip(lons, lats, strict=True)}
         for lons, lats in shapes
     ]
-    # Since 13:14:09, in São Paulo.
+    lines = [list(zip(*shape, strict=True)) for shape in shapes]
+    # Since 13:14:09, in São Paulo. The window begins 0.396 s later, and no
+    # reading is after its end.
+    window_begin, window_end = 0.396, 7190.643
+    assert max(row[2] for row in rows) < window_end
     hours = {13: (0, 2751), 14: (2751, 6351), 15: (6351, 7191)}
     assert {
         f["hour"]: tuple(f["intervals"][0].values())
@@ -422,24 +495,28 @@ def test_sample_decodes_to_the_readings_of_the_gold_and_the_shape(tmp_path):
     } == hours
     inside = 0
     added = 0
+    at_the_start = 0
     for hour, (begin, stop) in hours.items():
         expected = []
         for trip in trips:
-            seconds = [row[2] for row in trip]
-            first = bisect.bisect_left(seconds, begin)
-            last = bisect.bisect_left(seconds, stop)
-            if first == last and (first == 0 or last == len(trip)):
-                continue
-            inside += last - first
-            slack = bisect.bisect_left(seconds, begin - 180)
-            expected.append((trip, slack, last))
+            answer = _find_expected(trip, begin, stop, window_begin)
+            if answer is not None:
+                expected.append(answer)
+                inside += answer[-1]
         found = _decode(directory, hour)
         assert len(found) == len(expected)
-        for trip, (whole, slack, last) in zip(found, expected, strict=True):
+        for trip, answer in zip(found, expected, strict=True):
+            whole, slack, last, has_edge, _ = answer
             assert trip.route_index == whole[0][1]
             # The point before the slack and the one after the hour can be
             # vertices, so the reading there may not have come.
-            assert slack == 0 or trip.seconds[0] <= begin - 180
+            if has_edge:
+                line = lines[trip.route_index]
+                assert trip.seconds[0] == 0
+                assert _is_on_the_way(trip, *whole[slack - 1 : slack + 1], line)
+                at_the_start += begin == 0
+            else:
+                assert slack == 0 or trip.seconds[0] <= begin - 180
             assert last == len(whole) or trip.seconds[-1] >= stop
             readings = whole[slack:last]
             places = _find_readings(trip, readings, half)
@@ -451,5 +528,6 @@ def test_sample_decodes_to_the_readings_of_the_gold_and_the_shape(tmp_path):
                 step(trip.lons[i], trip.lats[i]) for i in others
             } <= vertices[trip.route_index]
     # Each reading of the window is inside one hour, and only one.
-    assert inside == len(rows)
+    assert inside == sum(row[2] >= window_begin for row in rows)
+    assert at_the_start == 9203
     assert added > 300_000

@@ -234,6 +234,7 @@ def _write_trips(
     trips = trips_lib.read_trips(
         gold_dir / f"{_TRIPS_TABLE}.parquet", routes, origin
     )
+    trips = shapes.follow_shapes(trips, shapes.read_shapes(routes))
     trips = trips_lib.cut_window(
         trips, trips_lib.seconds_since(origin, window_start), end
     )
@@ -241,7 +242,6 @@ def _write_trips(
         raise ExportError(
             f"{_TRIPS_TABLE} has no point from {window_start} to {window_end}"
         )
-    trips = shapes.follow_shapes(trips, shapes.read_shapes(routes))
     trips = trips_lib.mark_terminals(trips, routes["length_m"].to_numpy())
 
     files = []

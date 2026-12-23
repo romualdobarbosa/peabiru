@@ -3,9 +3,11 @@
 ``peabiru export-replay`` goes through these steps, in this order:
 
 1. ``read_trips`` reads ``replay_trips`` of the gold.
-2. ``cut_window`` drops the points outside the window of the run.
-3. ``peabiru.replay.shapes.follow_shapes`` adds the vertices of the shape
+2. ``peabiru.replay.shapes.follow_shapes`` adds the vertices of the shape
    between two readings, and marks the jumps.
+3. ``cut_window`` drops the points outside the window of the run, and puts one
+   at each edge that a trip crosses. It comes after the shapes so that this
+   point is on the street, and not on a straight line between two readings.
 4. ``mark_terminals`` marks the points at the ends of the line, the added ones
    too.
 5. ``cut_part`` takes the trips of one hour, once per part of the hour.
@@ -154,16 +156,46 @@ def read_columns(path: pathlib.Path, columns: list[str]) -> pa.Table:
 def cut_window(trips: Trips, begin: float, end: float) -> Trips:
     """Drops the points outside the window, and the trips left without any.
 
+    A trip that crosses an edge of the window gets a point exactly there, on
+    the line between the points around it. The gold has only the first and the
+    last reading of a stand, so without it a bus that already stood at the
+    start would show up only when it left. If the bus jumped across the edge,
+    the point is where it waited, before the jump.
+
     Args:
-        trips: The trips.
+        trips: The trips, with ``TRAIL_BREAK`` already set.
         begin: The first second of the window. A point exactly there stays.
-        end: Where it ends. A point exactly there goes.
+        end: Where it ends. A point exactly there goes, unless it is the one
+            that closes a trip that goes on.
 
     Returns:
         The trips with what is left of them.
     """
     first, last = _span(trips, begin, end)
-    return _take(trips, first, last, last > first)
+    counts = np.diff(trips.offsets)
+    next_seconds = trips.seconds[
+        np.minimum(trips.offsets[:-1] + first, len(trips.seconds) - 1)
+    ]
+    # With a point exactly at the start, there is nothing to add.
+    is_on_at_begin = (first > 0) & (first < counts) & (next_seconds > begin)
+    is_on_at_end = (last > 0) & (last < counts)
+    after = np.concatenate(
+        [
+            (trips.offsets[:-1] + first)[is_on_at_begin],
+            (trips.offsets[:-1] + last)[is_on_at_end],
+        ]
+    )
+    moments = np.repeat(
+        [float(begin), float(end)],
+        [np.count_nonzero(is_on_at_begin), np.count_nonzero(is_on_at_end)],
+    )
+    added = is_on_at_begin.astype(np.int64) + is_on_at_end
+    return _take(
+        _insert_between(trips, after, moments, added),
+        first,
+        last + added,
+        last + added > first,
+    )
 
 
 def mark_terminals(trips: Trips, lengths_m: np.ndarray) -> Trips:
@@ -281,6 +313,42 @@ def _span(
         return total[trips.offsets[1:]] - total[trips.offsets[:-1]]
 
     return count_before(begin), count_before(end)
+
+
+def _insert_between(
+    trips: Trips, after: np.ndarray, moments: np.ndarray, added: np.ndarray
+) -> Trips:
+    """Adds points on the way between two others.
+
+    Args:
+        trips: The trips.
+        after: The point after each new one, never the first of its trip. For
+            the same one, the new points go in the order given.
+        moments: When each new point is, in seconds.
+        added: How many new points each trip has.
+
+    Returns:
+        The trips with the new points, which have no flags.
+    """
+    before = after - 1
+    start = trips.seconds[before]
+    share = (moments - start) / (trips.seconds[after] - start)
+    # A bus waits at the point before a jump.
+    share[(trips.flags[after] & TRAIL_BREAK) > 0] = 0
+
+    def add(values: np.ndarray) -> np.ndarray:
+        way = values[after] - values[before]
+        return np.insert(values, after, values[before] + share * way)
+
+    return Trips(
+        offsets=trips.offsets + np.concatenate([[0], np.cumsum(added)]),
+        route_index=trips.route_index,
+        seconds=np.insert(trips.seconds, after, moments),
+        lons=add(trips.lons),
+        lats=add(trips.lats),
+        distances_m=add(trips.distances_m),
+        flags=np.insert(trips.flags, after, 0),
+    )
 
 
 def _take(

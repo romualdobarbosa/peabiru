@@ -58,8 +58,10 @@ then has the remainder; the multiple of 65536 that is missing is in
 
 Points. Most are readings. The others are vertices of the shape between two
 readings (``peabiru.replay.shapes``), with the time in proportion to the
-distance along the route. Nothing tells them apart, because the browser draws
-all of them the same way.
+distance along the route, and the points at the start and at the end of the
+window, for the trips that were already running or go on
+(``peabiru.replay.trips.cut_window``). Nothing tells them apart, because the
+browser draws all of them the same way.
 
 Flags. Bit 0: at an end of the line. Bit 1: the trail breaks, because the bus
 jumped from the point before to this one; the stretch that ends here is not

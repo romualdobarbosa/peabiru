@@ -76,6 +76,17 @@ def test_the_corners_between_two_readings_come_in_at_their_time():
     assert found.offsets.tolist() == [0, 4]
 
 
+def test_the_edge_of_the_window_is_on_the_street():
+    # At 45 s the bus is half way up the block, not on the straight line.
+    whole = _trips([(1000, 100, 0, 100), (1090, 700, 300, 1000)])
+    found = shapes.follow_shapes(whole, _shape(CORNERS))
+    assert _points(trips.cut_window(found, 1045, 1100)) == [
+        (1045, 400, 150, 550, 0),
+        (1060, 400, 300, 700, 0),
+        (1090, 700, 300, 1000, 0),
+    ]
+
+
 def test_a_step_back_takes_the_corners_in_the_other_order():
     whole = _trips([(0, 400, 300, 700), (45, 300, 0, 300)])
     found = shapes.follow_shapes(whole, _shape(CORNERS))
