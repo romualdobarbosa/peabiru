@@ -122,8 +122,8 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [x] (2026-12-22) Ônibus parado desde antes do começo da coleta some do mapa e da contagem até voltar a andar: `cut_window` descarta a primeira leitura da parada. Na amostra faltam 2.464 dos 9.217 às 13:15 e 445 dos 9.085 às 14:30. Corrigir antes de exportar as 24 h (W13). Corrigido na W13b: a viagem que atravessa a borda da janela ganha um ponto ali, e a contagem bate com a do gold (`evidencias/replay-2026-12-22.md`)
 - [x] (2026-12-22) A velocidade da cidade somada no site às 14h dá 13,75 km/h, contra 13,33 do gold. Falta achar a causa dos 3% (W8). Achada na W13: tempo parado que ficou fora da soma, parte pelo jeito de somar por hora e parte pelo defeito do `cut_window`, no item acima
 - [x] (2026-12-22) O centro inicial do mapa não desconta a largura do painel, e parte da zona oeste abre atrás dele (W9). Feito na W11, com `padding` em `map.ts`
-- [ ] Conferir o painel recolhível num celular de verdade, iPhone e Android: áreas seguras, toque no polegar da barra, resposta ao apertar os botões e barra de endereço do navegador. Na W11 só houve emulação no Chrome. Fica pra quando o site estiver publicado (Romualdo, 2026-12-22)
-- [ ] No mesmo celular de verdade, conferir a busca com o teclado virtual aberto (campo e resultados à vista, sem zoom no iPhone) e com o VoiceOver e o TalkBack. Na W12 o teclado foi simulado só pela altura da tela. Fica pra quando o site estiver publicado (Romualdo, 2026-12-22)
+- [x] (2026-12-23, o Romualdo testou no celular dele com o site no ar e deu certo. Um aparelho só) Conferir o painel recolhível num celular de verdade, iPhone e Android: áreas seguras, toque no polegar da barra, resposta ao apertar os botões e barra de endereço do navegador. Na W11 só houve emulação no Chrome. Fica pra quando o site estiver publicado (Romualdo, 2026-12-22)
+- [ ] (falta só o leitor de tela: em 2026-12-23 o Romualdo testou no celular dele e deu certo) No mesmo celular de verdade, conferir a busca com o teclado virtual aberto (campo e resultados à vista, sem zoom no iPhone) e com o VoiceOver e o TalkBack. Na W12 o teclado foi simulado só pela altura da tela. Fica pra quando o site estiver publicado (Romualdo, 2026-12-22)
 - [x] Legenda das cores dos ônibus: decidida em 2026-12-22, junto do crédito (W10b)
 - [x] (2026-12-22) Destinos com maiúscula errada, como vêm do GTFS: "Jd. âNgela", "Cid. Kemel Ii", "Cem. Da Saudade". Uns 80 dos 672 da amostra. Arrumar no `export-replay` (W10d)
 - [x] Crédito do GeoSampa pelos corredores: decidido em 2026-12-22, na mesma frase do da SPTrans (W10c)
@@ -137,4 +137,4 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [x] (2026-12-23) Site publicado: endereço que não existe abria o mapa com código 200. Resolvido com `site/404.html`
 - [x] (2026-12-23) Descrição do repositório no GitHub (passa pela `voz-romualdo`)
 - [x] (2026-12-23) README em inglês, com TL;DR e a seção de números com a origem de cada um (passa pela `voz-romualdo`)
-- [ ] Mandar o `.md` do projeto pra `~/ai_sys/resume_studio/updates/`
+- [x] (2026-12-23) Mandar o `.md` do projeto pra `~/ai_sys/resume_studio/updates/`
