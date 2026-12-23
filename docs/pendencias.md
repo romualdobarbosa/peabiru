@@ -9,7 +9,7 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 1. [x] Sentido errado na API e espera da `3459-10` sentido 1: investigar, o Romualdo aprova a regra, e só então a silver muda
 2. [x] Terminar o gold, G6 a G9 (2026-12-20). O G9 roda já com a regra do sentido
 3. [x] Preparar a coleta (2026-12-21, `evidencias/ensaio-vm-2026-12-21.md`): VM sem gasto, reinício, imagem do coletor, monitoramento, termos de uso da API e escolha do dia, com um ensaio curto
-4. [ ] Primeira coleta em 2026-12-21, de 12 a 24 h (`coleta-2026-12-21`, de 17:05 de 21/12 a 17:05:37 de 22/12, duração atingida, 16.546.212 leituras; `finish.sh` ok, VM destruída e restore conferido em 22/12 (`data/dump/` e `data/export/`). bucket esvaziado e infra destruída no mesmo dia. Falta: o custo real em `evidencias/` em 23/12, e o pipeline das 24 h até o site), pra provar o pipeline de ponta a ponta. Semana de Natal: o README diz isso, e os números valem só pra esse dia
+4. [ ] Primeira coleta em 2026-12-21, de 12 a 24 h (`coleta-2026-12-21`, de 17:05 de 21/12 a 17:05:37 de 22/12, duração atingida, 16.546.212 leituras; `finish.sh` ok, VM destruída e restore conferido em 22/12 (`data/dump/` e `data/export/`). bucket esvaziado e infra destruída no mesmo dia. Pipeline das 24 h até o site pronto em 2026-12-22, `evidencias/pipeline-24h-2026-12-22.md`. Falta: o custo real em `evidencias/`, em 23/12), pra provar o pipeline de ponta a ponta. Semana de Natal: o README diz isso, e os números valem só pra esse dia
    Enquanto a coleta roda: spec e construção do `replay-web` (site inteiro) e o README, prontos pra um recrutador ver
 5. [ ] Coleta de 24 h num dia útil comum de janeiro, que substitui os números do README
    Antes dela, do plantão de 2026-12-21 (`evidencias/plantao-coleta-2026-12-21.md`, "O que a coleta ensinou"):
@@ -68,16 +68,20 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [x] Reconstruir a imagem do coletor e testar antes da coleta de 24 h (2026-12-21, I2: protobuf 6.33.6 e python-dateutil 2.9.0 na imagem, comandos ok): o `dbt-bigquery` rebaixou o `protobuf` (7.37 pra 6.33) e o `python-dateutil` (4.0 pra 2.9) no `uv.lock`, e a imagem usa essas versões. Os testes passam, a imagem não foi construída
 - [x] Decidir como a coleta volta se a VM reiniciar (2026-12-21: unidade systemd sobe a coleta no boot e o `--resume` continua, `SPEC-infra-gcp`)
 - [x] Calibrar a regra do corredor: 30 m de distância e 300 m de extensão (2026-12-18, ver `evidencias/corredor-e-municipio-2026-12-18.md`)
-- [ ] Conferir na coleta de 24 h os limites de quarentena propostos no `SPEC-silver` (ADR 0013)
-- [ ] Medir de novo na coleta de 24 h, antes de confiar nos indicadores, os casos que abrem viagens falsas. Na amostra de 2 h: 593 recuos que voltam logo (como o veículo `16993`), 208 veículos contra o sentido informado, com 2.802 viagens, e 2 veículos que alternam entre duas linhas, dos quais só o `3117` abre viagens falsas. O `32244`, que faz ida e volta informando só um sentido, escapa da conta dos 208. Consultas em `evidencias/silver-2026-12-19.md`. Decidido em 2026-12-19 não criar regra antes disso
+- [x] Conferir na coleta de 24 h os limites de quarentena propostos no `SPEC-silver` (ADR 0013) (2026-12-22: todos dentro. `off_route` ficou em 0,090%, perto do limite de 0,1%, por causa das 23 linhas recuperadas no corte, `evidencias/pipeline-24h-2026-12-22.md`)
+- [ ] Medir de novo na coleta de 24 h, antes de confiar nos indicadores, os casos que abrem viagens falsas. Na amostra de 2 h: 593 recuos que voltam logo (como o veículo `16993`), 208 veículos contra o sentido informado, com 2.802 viagens, e 2 veículos que alternam entre duas linhas, dos quais só o `3117` abre viagens falsas. O `32244`, que faz ida e volta informando só um sentido, escapa da conta dos 208. Consultas em `evidencias/silver-2026-12-19.md`. Decidido em 2026-12-19 não criar regra antes disso. Medido em 2026-12-22 (`evidencias/pipeline-24h-2026-12-22.md`): 7.348 recuos, 64 veículos contra o sentido com 318 viagens, e os mesmos 2 que alternam. Falta decidir se pede regra
 - [x] Sentido errado na API: a silver corrige trechos com avanço de 1,5 km no outro traçado (2026-12-20, ADR 0018). Rever o mínimo na coleta de 24 h
 - [ ] Leituras que chegam horas depois do próprio `ta`: na amostra, 181 leituras de 31 ônibus com `ta` entre 9h e 13h chegaram a partir das 13:14, como rastreador despejando posições guardadas (`spec/SPEC-replay-web.md`). O replay corta; medir na coleta de 24 h antes de decidir se a silver trata
 - [ ] Posição congelada: o ônibus fica parado 20 min ou mais e reaparece quilômetros adiante (174 saltos na amostra, 121 compatíveis com ter rodado). Medir na coleta de 24 h antes de criar regra
 - [x] Rever se o sentido errado na API pode esperar a coleta de 24 h (2026-12-20: não espera, entra antes do G9). Na `3459-10`, pôr os ônibus no sentido certo leva a velocidade do sentido 1 de 5,6 pra 12,7 km/h e a espera do sentido 0 de 18,1 pra 8,9 min (`evidencias/gold-espera-2026-12-20.md`)
 - [x] Espera de 22,6 min na `3459-10` sentido 1: serviço ralo de verdade na janela, com 15 de 41 ônibus parados no terminal (2026-12-20, `evidencias/sentido-errado-2026-12-20.md`). Conferir de novo nas 24 h
 - [ ] Olhar o avanço por linha: no conjunto é de 97,4% nas linhas cortadas, mas 76 das 408 linhas-sentido cortadas e 198 das 1.679 normais ficam abaixo de 95% (`evidencias/silver-2026-12-19.md`)
-- [ ] Conferir na coleta de 24 h o casamento dos pontos de parada das previsões: 5 das 10 linhas finais (`172R-10`, `2730-10`, `6200-10`, `5300-10`, `576C-10`) ainda não foram medidas
+- [ ] Conferir na coleta de 24 h o casamento dos pontos de parada das previsões: 5 das 10 linhas finais (`172R-10`, `2730-10`, `6200-10`, `5300-10`, `576C-10`) ainda não foram medidas. A coleta de 2026-12-21 não tem previsões, então fica pra de janeiro
 
+- [ ] Intervalos acima de 2 h no meio das linhas: puxam a espera da tarde pra cima. Descobrir se é falha de serviço ou de rastreamento (`evidencias/pipeline-24h-2026-12-22.md`)
+- [ ] 60 linhas fora do gold das 24 h por encaixe ruim no corte, mesmo com a segunda chance. Ver o motivo das maiores (`2079-10`, `6913-21`, `714C-10`)
+- [ ] Conferir a `606C-10`, a mais lenta das 24 h com 2,9 km/h, antes de citar no site
+- [ ] `export-gold` levou 51 min nas 24 h, contra 6 na amostra. Ver o que demora antes da coleta de janeiro
 - [ ] Gravação do bronze lenta na VM: na e2-small, cada upsert em `readings` espera ~190 ms o storage engine e o snapshot passou de 3 s pra 15 a 18 s em meia hora (2026-12-21, `planos/plantao-coleta.md`). Antes da coleta de janeiro: medir disco (pd-standard tem poucas IOPS) contra CPU, e ver se o upsert com filtro completo, o índice `2dsphere` durante a coleta ou o index filter que some no reinício pedem mudança no coletor
 
 ## Planejamento
@@ -101,15 +105,15 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [x] De onde sai o traçado dos corredores do `reference.json`: da tabela `corridors` do gold (2026-12-22)
 - [x] Destino da volta nas linhas cortadas: o outro lado do nome da linha (2026-12-22). Preencheu 202 das 204
 - [x] Destino da volta das duas que sobraram: `271C-10` volta pra "Pq. Vl. Maria" e `874C-10` pra "Pq. Continental". `6082-10` e `606C-10` ficam como estão (2026-12-22). O gold da amostra ainda tem as duas nulas, até a próxima carga
-- [ ] Antes da carga da coleta de 24 h, rodar `peabiru reference gtfs` de novo com o GTFS dela: o `load` recusa a referência sem `route_long_name`
+- [x] Antes da carga da coleta de 24 h, rodar `peabiru reference gtfs` de novo com o GTFS dela: o `load` recusa a referência sem `route_long_name` (2026-12-22)
 - [x] Não inserir vértices entre dois pontos na mesma posição com distância diferente (2026-12-22, W3: vale pra todo trecho em que o caminho pelo traçado passa de 5 vezes a reta)
 - [ ] Rever na coleta de 24 h o limite de 5 vezes a reta: na amostra, 2.615 trechos ficam em linha reta, e alguns devem ser volta de verdade (`evidencias/replay-2026-12-22.md`)
-- [ ] Linha cortada que no GTFS só tem o sentido 1: o destino cairia na volta. Na referência de 2026-12-18 só a `502J-21` tem apenas esse sentido, e ela não está na silver da amostra. Conferir na coleta de 24 h
+- [x] Linha cortada que no GTFS só tem o sentido 1: o destino cairia na volta. Na referência de 2026-12-18 só a `502J-21` tem apenas esse sentido, e ela não está na silver da amostra. Conferir na coleta de 24 h (2026-12-22: não acontece. A `502J-21` ficou fora por encaixe ruim, e nenhum destino do gold está nulo)
 - [ ] `teste-previsoes-2026-12-18` ficou no contrato antigo da carga e sem a tabela `corridors`. Recarregar antes de rodar o `dbt build` ou o `export-gold` nele. Até lá, a parte dele no teste bigquery da exportação falha
 - [ ] Rodar o teste `test_loading_again_replaces_the_tables` (marca bigquery) com as colunas novas. Ele cria outro dataset e ainda não rodou nesta versão
 - [x] Crédito à SPTrans na tela do mapa: decidido em 2026-12-22, no canto superior direito, em fonte pequena (W10b)
-- [ ] Trocar a constante `RUN_ID` de `site/src/main.ts` quando entrar a coleta de 24 h
-- [ ] Conferir no navegador, com a coleta de 24 h, a hora 17 em duas partes e a volta do loop. Na amostra só há teste com dados inventados pra hora partida
+- [x] Trocar a constante `RUN_ID` de `site/src/main.ts` quando entrar a coleta de 24 h (2026-12-23, agora em `site/src/run.ts`)
+- [x] Conferir no navegador, com a coleta de 24 h, a hora 17 em duas partes e a volta do loop. Na amostra só há teste com dados inventados pra hora partida (2026-12-23, `evidencias/pipeline-24h-2026-12-22.md`)
 - [ ] Conferir nas 24 h se a cor muda de forma visível na virada da hora, quando a velocidade da cidade troca de degrau. Na amostra as horas são parecidas e não dá pra ver (W8)
 - [x] (2026-12-22) Na W13, medir de novo o tempo por quadro e olhar o quadro da virada da hora, que travou entre 36 e 86 ms na W8. Deu de 33 a 59 ms, e a causa é `carryHeadings` (`evidencias/replay-2026-12-22.md`)
 - [x] (2026-12-22) Tirar `carryHeadings` do quadro da virada: leva de 13 a 27 ms, e uns 100 ms com o processador 4 vezes mais lento (W13). Feito na W13c: o que muda é achado quando a hora seguinte chega, e na virada só é aplicado (`evidencias/replay-2026-12-22.md`)
@@ -122,7 +126,7 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [x] (2026-12-22) Destinos com maiúscula errada, como vêm do GTFS: "Jd. âNgela", "Cid. Kemel Ii", "Cem. Da Saudade". Uns 80 dos 672 da amostra. Arrumar no `export-replay` (W10d)
 - [x] Crédito do GeoSampa pelos corredores: decidido em 2026-12-22, na mesma frase do da SPTrans (W10c)
 - [x] (2026-12-22) Sem placa de vídeo (desenho por software), a página para de responder ao aproximar o mapa, quando entram as trilhas. Visto no Chrome headless em 2026-12-22. Medir na W13 e decidir se vale um modo sem trilha. Medido: a trilha leva o quadro de uns 0,3 s pra mais de 7 s, porque a camada desenha a hora inteira a cada quadro. Na W13c a camada passou a receber só os trechos perto do horário atual, e o quadro caiu pra uns 0,9 s. Ainda é um quadro por segundo. Falta decidir, e a sugestão é desligar a trilha quando os quadros passarem de um limite, o que deixaria o bairro em 0,2 a 0,3 s. Decidido pelo Romualdo em 2026-12-22: fica como está, é raro quem abre assim
-- [ ] Nos 3 primeiros minutos da coleta quase todos os ônibus ficam na cor "sem dados". Nas 24 h isso cai logo depois das 17:05. Ver se incomoda (W10b)
+- [x] Nos 3 primeiros minutos da coleta quase todos os ônibus ficam na cor "sem dados". Nas 24 h isso cai logo depois das 17:05. Ver se incomoda (W10b) (2026-12-23: às 17:08 quase nenhum ônibus está nessa cor)
 - [ ] Link pras licenças do estilo do mapa (CC BY 4.0) e da Inter na página "como funciona". Os textos já estão em `site/public/licenses/`
 
 ## Textos e fechamento
