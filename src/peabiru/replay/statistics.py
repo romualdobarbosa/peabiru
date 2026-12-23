@@ -7,24 +7,32 @@ the end, and what has no data is null.
 Remaining wait. For who comes to the stop at any moment and has already waited
 ``t``, the bus takes on average ``sum((x - t)^2) / (2 * sum(x - t))`` more, over
 the headways ``x`` longer than ``t``. With ``t = 0`` it is the average wait of
-the gold (docs/adr/0014). It is by line, with both directions, and only for
-headways that end in ``DAYTIME``: to mix lines, or the night with the rush
-hour, makes a long wait a sign of a rare bus, and exaggerates the effect.
+the gold (docs/adr/0014). It is by line, with both directions, and apart for
+the headways that end in each of the ``PERIODS``: to mix lines, or the night
+with the rush hour, makes a long wait a sign of a rare bus, and exaggerates
+the effect. Inside a period some of that is left.
 
 Same headways. The ones out of service or near a terminal are left out, as in
 ``route_wait_hourly``. The two tables have to agree on how many each line has.
 
 Few cases. One late bus leaves a long headway at every stop ahead of it, so
-the number of headways says little. A value needs ``MIN_BUSES`` buses that
-ended a headway longer than ``t``.
+the number of headways says little. The people who waited ``t`` are shared by
+the buses that they end up taking, each with a weight ``w = sum(x - t)``. A
+value needs ``MIN_BUSES`` effective buses, ``sum(w)^2 / sum(w^2)``: as many as
+the real ones when all weigh the same, and near one when a single gap decides.
 
 Even wait. What the wait would be with the same buses, evenly spaced in each
 hour of each route direction: half of the mean headway.
 
 Distance. The sum of ``route_speed_hourly``, which leaves out the ends of the
 lines and the jumps. The fleet ran at least this.
+
+Slowest and fastest. Only lines with ``MIN_RANKED_M`` in each direction. In the
+shorter ones the gold cuts less than 500 m of each end, and the wait at the
+terminal counts as traffic.
 """
 
+import dataclasses
 import datetime as dt
 import json
 import math
@@ -37,12 +45,13 @@ import pyarrow.parquet as pq
 
 from peabiru.replay import indicators
 
-#: Hours of the day of the remaining wait. The last one is not included.
-DAYTIME = (6, 20)
+#: Hours of the day of each period. The last one is not included.
+PERIODS = {"day": (6, 20), "night": (0, 4)}
 WAITED_MINUTES = tuple(range(31))
 MIN_BUSES = 5
 #: Less time on the move than this does not make a line the slowest or fastest.
 MIN_RANKED_SECS = 36_000
+MIN_RANKED_M = 5_000
 #: The pairs of docs/adr/0007.
 COMPARED_LINES = (
     "6450-10",
@@ -69,6 +78,23 @@ _HEADWAY_COLUMNS = [
 _NEAR_TERMINAL = "is_near_terminal"
 
 
+@dataclasses.dataclass(frozen=True)
+class Tables:
+    """What the statistics read from the gold.
+
+    Attributes:
+        headways: The ``headways`` table.
+        wait: The ``route_wait_hourly`` table.
+        speed: The ``route_speed_hourly`` table.
+        routes: The ``length_m`` of ``route_directions``.
+    """
+
+    headways: pd.DataFrame
+    wait: pd.DataFrame
+    speed: pd.DataFrame
+    routes: pd.DataFrame
+
+
 def write_statistics(
     gold_dir: pathlib.Path,
     window_start: dt.datetime,
@@ -87,55 +113,66 @@ def write_statistics(
         ValueError: If the tables do not agree on the headways of a line.
         OSError: If a table is missing or writing fails.
     """
-    content = statistics(
-        _read_headways(gold_dir / "headways.parquet"),
-        pd.read_parquet(gold_dir / "route_wait_hourly.parquet"),
-        pd.read_parquet(gold_dir / "route_speed_hourly.parquet"),
-        window_start,
-        window_end,
+    tables = Tables(
+        headways=_read_headways(gold_dir / "headways.parquet"),
+        wait=pd.read_parquet(gold_dir / "route_wait_hourly.parquet"),
+        speed=pd.read_parquet(gold_dir / "route_speed_hourly.parquet"),
+        routes=pd.read_parquet(
+            gold_dir / "route_directions.parquet",
+            columns=["route_id", "length_m"],
+        ),
     )
+    content = statistics(tables, window_start, window_end)
     text = json.dumps(content, allow_nan=False, separators=(",", ":"))
     out_path.write_text(text + "\n", encoding="utf-8")
 
 
 def statistics(
-    headways: pd.DataFrame,
-    route_wait: pd.DataFrame,
-    route_speed: pd.DataFrame,
-    window_start: dt.datetime,
-    window_end: dt.datetime,
+    tables: Tables, window_start: dt.datetime, window_end: dt.datetime
 ) -> dict[str, Any]:
     """Returns the content of ``statistics.json``.
 
     Args:
-        headways: The ``headways`` table.
-        route_wait: The ``route_wait_hourly`` table.
-        route_speed: The ``route_speed_hourly`` table.
+        tables: The tables of the gold.
         window_start: When the collection run began, with time zone.
         window_end: When it ended, with time zone.
 
     Returns:
-        ``daytime``, ``waited_minutes``, ``lines`` (the remaining wait of each
-        one), ``city`` (the waits of the whole run), ``compared`` (the lines
-        of the pairs) and ``fleet`` (distance, slowest and fastest line).
+        ``waited_minutes``, ``periods`` (the hours of each one and the
+        remaining wait of its lines), ``city`` (the waits of the whole run),
+        ``compared`` (the lines of the pairs) and ``fleet`` (distance, slowest
+        and fastest line).
+
+    Raises:
+        ValueError: If ``headways`` and ``wait`` do not agree on how
+            many headways a line has.
     """
     headways, wait, speed = (
         _inside_window(table, window_start, window_end)
-        for table in (headways, route_wait, route_speed)
+        for table in (tables.headways, tables.wait, tables.speed)
     )
+    headways = headways[
+        ~headways["is_out_of_service"] & ~headways[_NEAR_TERMINAL]
+    ]
+    _check_counts(headways, wait)
     speed = speed.dropna(subset=["distance_m", "duration_secs"])
     return {
-        "daytime": list(DAYTIME),
         "waited_minutes": list(WAITED_MINUTES),
         "city": _waits(wait),
-        "lines": _lines(headways, wait),
+        "periods": {
+            name: {
+                "hours": list(hours),
+                "lines": _lines(_during(headways, hours), _during(wait, hours)),
+            }
+            for name, hours in PERIODS.items()
+        },
         "compared": {
             line: _compared(
                 wait[wait["route_id"] == line], speed[speed["route_id"] == line]
             )
             for line in COMPARED_LINES
         },
-        "fleet": _fleet(speed),
+        "fleet": _fleet(speed, tables.routes),
     }
 
 
@@ -176,28 +213,38 @@ def _inside_window(
     return table.merge(hours, on=key)
 
 
-def _is_daytime(table: pd.DataFrame) -> pd.Series:
-    return table["hour"].between(DAYTIME[0], DAYTIME[1], inclusive="left")
+def _during(table: pd.DataFrame, hours: tuple[int, int]) -> pd.DataFrame:
+    return table[table["hour"].between(*hours, inclusive="left")]
+
+
+def effective_buses(
+    trip_index: np.ndarray, headway_secs: np.ndarray, waited_secs: float
+) -> float:
+    """Returns among how many buses the people who waited are shared.
+
+    Args:
+        trip_index: The bus that ended each headway, from zero on.
+        headway_secs: The headways, in the same order.
+        waited_secs: How long the people have been at the stop.
+    """
+    left = np.maximum(headway_secs - waited_secs, 0)
+    weights = np.bincount(trip_index, weights=left)
+    total = weights.sum()
+    return float(total**2 / np.sum(weights**2)) if total > 0 else 0.0
 
 
 def _lines(headways: pd.DataFrame, wait: pd.DataFrame) -> list[dict[str, Any]]:
     """Returns the remaining wait of the lines that have enough buses."""
-    used = headways[
-        _is_daytime(headways)
-        & ~headways["is_out_of_service"]
-        & ~headways[_NEAR_TERMINAL]
-    ]
-    day_wait = wait[_is_daytime(wait)]
-    _check_counts(used, day_wait)
-    waits = dict(list(day_wait.groupby("route_id")))
+    waits = dict(list(wait.groupby("route_id")))
     lines = []
-    for line, rows in used.groupby("route_id"):
+    # In one order, so that the sums do not change from a gold to another.
+    ordered = headways.sort_values(["trip_key", "headway_secs"])
+    for line, rows in ordered.groupby("route_id"):
         secs = rows["headway_secs"].to_numpy()
-        # A bus ended a headway longer than t if its longest one is.
-        longest = rows.groupby("trip_key")["headway_secs"].max().to_numpy()
+        trips, index = np.unique(rows["trip_key"], return_inverse=True)
         remaining = [
             round(remaining_wait(secs, 60 * minutes) or 0)
-            if np.count_nonzero(longest > 60 * minutes) >= MIN_BUSES
+            if effective_buses(index, secs, 60 * minutes) >= MIN_BUSES
             else None
             for minutes in WAITED_MINUTES
         ]
@@ -206,7 +253,7 @@ def _lines(headways: pd.DataFrame, wait: pd.DataFrame) -> list[dict[str, Any]]:
         lines.append(
             {
                 "id": line,
-                "buses": len(longest),
+                "buses": len(trips),
                 "even_secs": round(_waits(waits[line])["even_secs"] or 0),
                 "remaining_secs": remaining,
             }
@@ -260,11 +307,14 @@ def _compared(wait: pd.DataFrame, speed: pd.DataFrame) -> dict[str, Any]:
     }
 
 
-def _fleet(speed: pd.DataFrame) -> dict[str, Any]:
+def _fleet(speed: pd.DataFrame, routes: pd.DataFrame) -> dict[str, Any]:
+    shortest = routes.groupby("route_id")["length_m"].min()
+    long_lines = set(shortest.index[shortest >= MIN_RANKED_M])
     ranked = []
     for line, rows in speed.groupby("route_id"):
         kmh = _speed_kmh(rows)
-        if kmh is not None and rows["duration_secs"].sum() >= MIN_RANKED_SECS:
+        has_time = rows["duration_secs"].sum() >= MIN_RANKED_SECS
+        if line in long_lines and has_time and kmh is not None:
             ranked.append((kmh, line))
     ends = {"slowest": min(ranked), "fastest": max(ranked)} if ranked else {}
     return {

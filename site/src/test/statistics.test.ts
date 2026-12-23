@@ -5,7 +5,9 @@ import {
   answerText,
   changeText,
   cityChange,
+  cityText,
   corridorHours,
+  corridorText,
   earthLaps,
   minutesText,
   slowestHour,
@@ -61,11 +63,15 @@ describe("the city", () => {
     const lines = [line(10, 9), line(10, 6), line(10, 12), line(10, null)];
     expect(cityChange(lines, 1)).toEqual({ lines: 3, shorter: 2, medianGain: 60 });
     expect(cityChange([line(10, null)], 1)).toBeNull();
+    expect(cityText(cityChange(lines, 1), 1)).toContain("Em 2 das 3 linhas");
+    expect(cityText(cityChange([line(10, 9)], 1), 1)).toContain("Em todas as 1 linhas");
   });
 
   it("leaves the hours without data out", () => {
     const hours = [hour(0, null, null, null), hour(1, 20, 25, 18), hour(2, 12, 11, 13)];
     expect(corridorHours(hours)).toEqual({ faster: 1, hours: 2 });
+    expect(corridorText({ faster: 1, hours: 2 })).toContain("Em 1 das 2 horas medidas");
+    expect(corridorText({ faster: 2, hours: 2 })).toContain("Em todas as 2 horas medidas");
     expect(slowestHour(hours)?.hour).toBe(2);
     expect(slowestHour([])).toBeNull();
   });

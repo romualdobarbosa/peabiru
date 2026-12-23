@@ -1,3 +1,4 @@
+import { formatCount, formatMeasure } from "../panel/format";
 import type { HourIndicators } from "../replay/indicators";
 import type { LineWait } from "./data";
 
@@ -15,11 +16,17 @@ export function minutesText(secs: number): string {
 export function answerText({ id, remaining_secs }: LineWait, waited: number): string {
   const left = remaining_secs[waited] ?? null;
   if (left === null) {
-    return `Quase nenhum ônibus da ${id} demorou mais de ${minutesText(60 * waited)}, então não dá pra fazer essa conta.`;
+    return `Poucos ônibus da ${id} demoraram mais de ${minutesText(60 * waited)}, então não dá pra fazer essa conta.`;
   }
   if (waited === 0) return `Quem chega agora no ponto da ${id} espera, em média, ${minutesText(left)}.`;
   const verb = Math.round(left / 60) <= 1 ? "falta" : "faltam";
   return `Depois de ${minutesText(60 * waited)} esperando a ${id}, ainda ${verb}, em média, ${minutesText(left)}.`;
+}
+
+/** For a line that has no wait in a period. */
+export function missingText(id: string, isNight: boolean): string {
+  const when = isNight ? "de madrugada" : "de dia";
+  return `Passou pouco ônibus da ${id} ${when}, então não dá pra fazer essa conta.`;
 }
 
 /** Compares the wait that is left with the one at the start, both as the page shows them. */
@@ -59,6 +66,22 @@ export function cityChange(lines: LineWait[], waited: number): CityChange | null
     medianGain:
       gains.length % 2 ? gains[middle]! : (gains[middle - 1]! + gains[middle]!) / 2,
   };
+}
+
+export function cityText(change: CityChange | null, waited: number): string {
+  if (!change) return "";
+  const taken = formatMeasure(change.medianGain / 60, "min");
+  const lines = formatCount(change.lines);
+  const which =
+    change.shorter === change.lines ? `todas as ${lines}` : `${formatCount(change.shorter)} das ${lines}`;
+  return `Em ${which} linhas que deu pra medir, falta mesmo menos depois de ${waited} minutos no ponto. Só que, em metade das linhas, esses ${waited} minutos tiram no máximo ${taken} do que falta.`;
+}
+
+/** Says in how many hours the corridors were faster. */
+export function corridorText({ faster, hours }: { faster: number; hours: number }): string {
+  const rest = "o ônibus andou mais rápido dentro do corredor do que fora.";
+  if (faster === hours) return `Em todas as ${hours} horas medidas, ${rest}`;
+  return `Em ${faster} das ${hours} horas medidas, ${rest}`;
 }
 
 /** Counts the hours in which buses ran faster inside the corridors than outside. */

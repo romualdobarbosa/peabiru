@@ -69,6 +69,51 @@ button {
   outline-offset: 2px;
 }
 
+.wait-chart .empty > * {
+  visibility: hidden;
+}
+
+fieldset {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+fieldset label {
+  flex: 1;
+  position: relative;
+  display: grid;
+  min-height: 44px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--control);
+  place-items: center;
+  cursor: pointer;
+}
+
+fieldset input {
+  position: absolute;
+  opacity: 0;
+}
+
+fieldset label:has(:checked) {
+  border-color: var(--text);
+  background: var(--text);
+  color: #0b1220;
+}
+
+fieldset label:has(:focus-visible) {
+  outline: 2px solid var(--now);
+  outline-offset: 2px;
+}
+
+legend {
+  padding: 0;
+  margin-bottom: 4px;
+}
+
 /* Room for two lines on a phone, so that the chart stays under the finger that slides. */
 #wait-answer {
   min-height: 3.9em;

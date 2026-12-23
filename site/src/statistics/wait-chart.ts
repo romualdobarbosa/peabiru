@@ -6,7 +6,8 @@ const SCALE_STEP = 5;
 
 export interface WaitChart {
   element: HTMLElement;
-  show(line: LineWait, waited: number): void;
+  /** Without a line only the slider stays. */
+  show(line: LineWait | null, waited: number): void;
 }
 
 /** Returns what would be left, in minutes, if the same buses came evenly spaced. */
@@ -73,6 +74,11 @@ export function createWaitChart(slider: HTMLInputElement): WaitChart {
   return {
     element,
     show(line, waited) {
+      plot.classList.toggle("empty", line === null);
+      if (!line) {
+        scale.textContent = "sem dado";
+        return;
+      }
       const values = line.remaining_secs.map((secs) => (secs === null ? null : secs / 60));
       const highest = Math.max(line.even_secs / 60, ...values.map((value) => value ?? 0));
       const top = Math.max(1, Math.ceil(highest / SCALE_STEP)) * SCALE_STEP;

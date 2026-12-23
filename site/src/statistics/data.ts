@@ -27,13 +27,20 @@ export interface RankedLine {
   speed_kmh: number;
 }
 
+export type PeriodName = "day" | "night";
+
+export interface Period {
+  /** The last one is not included. */
+  hours: [number, number];
+  /** Only the ones with enough buses to tell the wait. */
+  lines: LineWait[];
+}
+
 /** `statistics.json`, which `src/peabiru/replay/statistics.py` writes. */
 export interface Statistics {
-  /** The hours of the remaining wait. The last one is not included. */
-  daytime: [number, number];
   waited_minutes: number[];
   city: Waits;
-  lines: LineWait[];
+  periods: Record<PeriodName, Period>;
   compared: Record<string, ComparedLine>;
   fleet: {
     distance_km: number;
@@ -47,6 +54,6 @@ export async function loadStatistics(url: string): Promise<Statistics> {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`statistics.json: HTTP ${response.status}`);
   const statistics = (await response.json()) as Statistics;
-  if (!statistics.lines?.length) throw new Error("statistics.json has no lines");
+  if (!statistics.periods?.day.lines.length) throw new Error("statistics.json has no lines");
   return statistics;
 }

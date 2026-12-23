@@ -39,6 +39,11 @@
             <datalist id="wait-lines"></datalist>
           </div>
           <p id="wait-name" class="note"></p>
+          <fieldset>
+            <legend>Quando?</legend>
+            <label><input id="wait-day" type="radio" name="period" checked />De dia</label>
+            <label><input id="wait-night" type="radio" name="period" />De madrugada</label>
+          </fieldset>
           <p id="wait-answer"></p>
           <p id="wait-change"></p>
           <div class="keys">
@@ -114,8 +119,11 @@
           <div
             class="duel"
             data-lines="3459-10 4313-10"
-            data-roles="a lenta|a rápida"
           ></div>
+          <p>
+            Escolhi essa dupla porque a 3459-10 era a mais lenta das duas numa tarde de teste. No dia
+            inteiro deu quase empate.
+          </p>
           <h3>Periferia com e sem corredor</h3>
           <div
             class="duel"
@@ -136,10 +144,6 @@
               <dd><strong id="fact-laps"></strong><span id="fact-laps-text"></span></dd>
             </div>
             <div>
-              <dt>A linha mais lenta</dt>
-              <dd><strong id="fact-slowest"></strong><span id="fact-slowest-text"></span></dd>
-            </div>
-            <div>
               <dt>A linha mais rápida</dt>
               <dd><strong id="fact-fastest"></strong><span id="fact-fastest-text"></span></dd>
             </div>
@@ -150,7 +154,7 @@
           </p>
         </section>
         <p class="note">
-          As posições dos ônibus vêm do Olho Vivo, da SPTrans, e os corredores, do GeoSampa.
+          <span id="page-dates"></span> As posições dos ônibus vêm do Olho Vivo, da SPTrans, e os corredores, do GeoSampa.
         </p>
       </div>
     </main>

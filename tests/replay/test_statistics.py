@@ -71,7 +71,22 @@ def _statistics(headways=None, speed=None):
         headways = _headways(*_buses("1000-10", 8, [600.0] * 5))
     if speed is None:
         speed = _speed(("1000-10", 8, 1000.0, 360.0))
-    return statistics.statistics(headways, _wait(headways), speed, *WINDOW)
+    return statistics.statistics(
+        statistics.Tables(headways, _wait(headways), speed, _routes()), *WINDOW
+    )
+
+
+def _routes() -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "route_id": ["1000-10", "2000-10", "3000-10", "4000-10", "4000-10"],
+            "length_m": [5_000.0, 9_000.0, 9_000.0, 9_000.0, 400.0],
+        }
+    )
+
+
+def _day(result: dict) -> list[dict]:
+    return result["periods"]["day"]["lines"]
 
 
 def _buses(line: str, hour: int, secs: list[float], first: int = 0) -> list:
@@ -105,13 +120,46 @@ def test_formula_agrees_with_people_who_arrive_at_random():
 
 
 def test_few_buses_give_null_however_many_stops_they_passed():
-    # Four buses, each with a long headway at 50 stops, and five short ones.
+    # Four buses with a long headway at 50 stops, and 40 with a short one.
     long = [(i, "1000-10", 8, 1200.0, False) for i in range(4)] * 50
-    short = _buses("1000-10", 8, [300.0] * 5, first=10)
-    (line,) = _statistics(_headways(*long, *short))["lines"]
-    assert line["buses"] == 9
-    assert line["remaining_secs"][4] is not None
-    assert line["remaining_secs"][5:] == [None] * 26
+    short = _buses("1000-10", 8, [600.0] * 40, first=10) * 50
+    (line,) = _day(_statistics(_headways(*long, *short)))
+    assert line["buses"] == 44
+    assert line["remaining_secs"][9] is not None
+    assert line["remaining_secs"][10:] == [None] * 21
+
+
+def test_one_gap_that_decides_the_answer_gives_null():
+    # Six buses took more than 10 minutes, and one of them 134.
+    rows = _buses("1000-10", 8, [660.0] * 5 + [8040.0])
+    (line,) = _day(
+        _statistics(
+            _headways(*rows, *_buses("1000-10", 8, [600.0] * 40, first=10))
+        )
+    )
+    assert line["remaining_secs"][0] is not None
+    assert line["remaining_secs"][10] is None
+
+
+def test_buses_that_weigh_the_same_all_count():
+    index = np.array([0, 0, 1, 1, 2, 2])
+    secs = np.array([900.0, 300.0] * 3)
+    assert statistics.effective_buses(index, secs, 0) == pytest.approx(3)
+    assert statistics.effective_buses(index, secs, 600) == pytest.approx(3)
+    assert statistics.effective_buses(index, secs, 900) == 0
+
+
+def test_the_night_has_its_own_lines():
+    rows = [
+        *_buses("1000-10", 8, [600.0] * 5),
+        *_buses("2000-10", 0, [1800.0] * 5, first=10),
+        *_buses("2000-10", 4, [60.0] * 5, first=20),
+    ]
+    periods = _statistics(_headways(*rows))["periods"]
+    assert [line["id"] for line in periods["day"]["lines"]] == ["1000-10"]
+    (night,) = periods["night"]["lines"]
+    assert (night["id"], night["remaining_secs"][0]) == ("2000-10", 900)
+    assert periods["night"]["hours"] == [0, 4]
 
 
 def test_night_and_out_of_service_stay_out_of_the_remaining_wait():
@@ -121,7 +169,7 @@ def test_night_and_out_of_service_stay_out_of_the_remaining_wait():
         *_buses("1000-10", 20, [3600.0] * 5, first=20),
         (30, "1000-10", 8, 9000.0, True),
     ]
-    (line,) = _statistics(_headways(*rows))["lines"]
+    (line,) = _day(_statistics(_headways(*rows)))
     assert line["remaining_secs"][0] == 300
     assert line["even_secs"] == 300
 
@@ -132,7 +180,7 @@ def test_near_a_terminal_stays_out_of_the_remaining_wait():
         *_buses("1000-10", 8, [9000.0] * 5, first=10),
     )
     headways["is_near_terminal"] = headways["headway_secs"] == 9000
-    (line,) = _statistics(headways)["lines"]
+    (line,) = _day(_statistics(headways))
     assert line["buses"] == 5
     assert line["remaining_secs"][0] == 300
 
@@ -142,8 +190,9 @@ def test_tables_that_count_other_headways_are_refused():
     wait = _wait(headways)
     headways.loc[0, "is_near_terminal"] = True
     speed = _speed(("1000-10", 8, 1000.0, 360.0))
+    tables = statistics.Tables(headways, wait, speed, _routes())
     with pytest.raises(ValueError, match="1000-10 has 4 and 5"):
-        statistics.statistics(headways, wait, speed, *WINDOW)
+        statistics.statistics(tables, *WINDOW)
 
 
 def test_even_wait_is_measured_inside_each_hour_and_line():
@@ -160,16 +209,17 @@ def test_even_wait_is_measured_inside_each_hour_and_line():
     assert city["bunched_share"] == pytest.approx(1 / 3, abs=1e-3)
 
 
-def test_slowest_and_fastest_need_time_on_the_move():
+def test_slowest_and_fastest_need_time_on_the_move_and_length():
     result = _statistics(
         speed=_speed(
             ("1000-10", 8, 100_000.0, 36_000.0),
             ("2000-10", 8, 200_000.0, 36_000.0),
             ("3000-10", 8, 10.0, 60.0),
+            ("4000-10", 8, 1_000.0, 36_000.0),
         )
     )
     assert result["fleet"] == {
-        "distance_km": 300,
+        "distance_km": 301,
         "ranked_lines": 2,
         "slowest": {"id": "1000-10", "speed_kmh": 10.0},
         "fastest": {"id": "2000-10", "speed_kmh": 20.0},
@@ -190,26 +240,31 @@ def test_sample_agrees_with_duckdb(tmp_path):
         dt.datetime(2026, 12, 18, 16, 14, tzinfo=dt.UTC),
         dt.datetime(2026, 12, 18, 18, 14, tzinfo=dt.UTC),
     )
-    result = statistics.statistics(
+    tables = statistics.Tables(
         headways,
         pd.read_parquet(SAMPLE / "route_wait_hourly.parquet"),
         pd.read_parquet(SAMPLE / "route_speed_hourly.parquet"),
-        *window,
+        pd.read_parquet(SAMPLE / "route_directions.parquet"),
     )
+    result = statistics.statistics(tables, *window)
     expected = duckdb.sql(
         f"""
-        select route_id,
-               sum(power(headway_secs - 600, 2))
-               / (2 * sum(headway_secs - 600))
-        from '{SAMPLE / "headways.parquet"}'
-        where not is_out_of_service and headway_secs > 600
-          and hour between 13 and 15
-        group by route_id having count(distinct trip_key) >= 5
+        with buses as (
+            select route_id, trip_key, sum(headway_secs - 600) as w,
+                   sum(power(headway_secs - 600, 2)) as squares
+            from '{SAMPLE / "headways.parquet"}'
+            where not is_out_of_service and headway_secs > 600
+              and hour between 13 and 15
+            group by all
+        )
+        select route_id, sum(squares) / (2 * sum(w))
+        from buses
+        group by route_id having power(sum(w), 2) / sum(w * w) >= 5
         """
     ).fetchall()
     actual = {
         line["id"]: line["remaining_secs"][10]
-        for line in result["lines"]
+        for line in _day(result)
         if line["remaining_secs"][10] is not None
     }
     assert actual == pytest.approx(dict(expected), abs=0.51)

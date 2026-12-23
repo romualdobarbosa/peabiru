@@ -6,8 +6,10 @@ import { hourSlots } from "../panel/chart-data";
 import { byId, createElement } from "../panel/dom";
 import { formatCount, formatHour, formatMeasure } from "../panel/format";
 import { createLineSearch, groupLines, type Line } from "../panel/line-search";
+import { RunTime } from "../panel/run-time";
 import { type Indicators, loadIndicators } from "../replay/indicators";
 import { loadRoutes } from "../replay/routes";
+import type { Manifest } from "../replay/timeline";
 import { DATA_URL, ROUTES_URL } from "../run";
 import { type ComparedLine, type LineWait, loadStatistics, type Statistics } from "./data";
 import * as text from "./text";
@@ -26,70 +28,100 @@ function fill(id: string, content: string): void {
   byId(id, HTMLElement).textContent = content;
 }
 
-/** The line and the minutes come in the address, so that a shared link opens on them. */
-function startWait({ lines, daytime }: Statistics, names: Names): void {
+/** What the visitor chose comes in the address, so that a shared link opens on it. */
+function startWait({ periods }: Statistics, names: Names): void {
   const input = byId("wait-line", HTMLInputElement);
   const slider = byId("wait-minutes", HTMLInputElement);
-  const share = byId("wait-share", HTMLButtonElement);
-  const byLine = new Map(lines.map((line) => [line.id, line]));
+  const night = byId("wait-night", HTMLInputElement);
+  const day = byId("wait-day", HTMLInputElement);
+  const ids = [
+    ...new Set([...periods.day.lines, ...periods.night.lines].map(({ id }) => id)),
+  ].sort();
+  const byPeriod = {
+    day: new Map(periods.day.lines.map((line) => [line.id, line])),
+    night: new Map(periods.night.lines.map((line) => [line.id, line])),
+  };
   const search = createLineSearch(
-    lines.map(({ id }) => names.get(id) ?? { id, headsigns: [], routes: [] }),
+    ids.map((id) => names.get(id) ?? { id, headsigns: [], routes: [] }),
   );
   const chart = createWaitChart(slider);
   byId("wait-chart", HTMLElement).append(chart.element);
   byId("wait-lines", HTMLDataListElement).append(
-    ...lines.map(({ id }) => {
+    ...ids.map((id) => {
       const option = createElement("option", "", nameOf(names, id));
       option.value = id;
       return option;
     }),
   );
-  fill(
-    "wait-hours",
-    `Vale pra quem chega no ponto sem olhar o horário, das ${daytime[0]}h às ${daytime[1]}h. Os pontos perto das pontas da linha ficam de fora.`,
-  );
 
   const address = new URLSearchParams(location.search);
-  let line: LineWait = byLine.get(address.get("linha") ?? "") ?? byLine.get(input.value) ?? lines[0]!;
+  const askedLine = address.get("linha") ?? "";
+  let id = ids.includes(askedLine) ? askedLine : input.value;
   const asked = Number(address.get("espera") ?? slider.value);
   if (Number.isInteger(asked) && asked >= 0 && asked <= Number(slider.max)) {
     slider.value = String(asked);
   }
+  // Set in both cases, as the browser may bring back the choice of the last visit.
+  night.checked = address.get("periodo") === "madrugada";
+  day.checked = !night.checked;
 
+  const answer = (): string => {
+    const line: LineWait | undefined = byPeriod[night.checked ? "night" : "day"].get(id);
+    return line
+      ? text.answerText(line, Number(slider.value))
+      : text.missingText(id, night.checked);
+  };
   const show = (): void => {
     const waited = Number(slider.value);
-    const answer = text.answerText(line, waited);
+    const line = byPeriod[night.checked ? "night" : "day"].get(id);
     // Word joiners keep the number of the line in one piece.
-    fill("wait-answer", answer.replace(line.id, line.id.replace("-", "\u2060-\u2060")));
-    fill("wait-change", text.changeText(line, waited));
-    fill("wait-name", nameOf(names, line.id));
-    fill("wait-minutes-text", text.minutesText(60 * waited).replace("menos de 1 minuto", "acabei de chegar"));
-    slider.setAttribute("aria-valuetext", `${waited} minutos. ${answer}`);
+    fill("wait-answer", answer().replace(id, id.replace("-", "\u2060-\u2060")));
+    fill("wait-change", line ? text.changeText(line, waited) : "");
+    fill("wait-name", nameOf(names, id));
+    fill("wait-minutes-text", waited === 0 ? "acabei de chegar" : text.minutesText(60 * waited));
+    slider.setAttribute("aria-valuetext", `${waited} minutos. ${answer()}`);
     fill("wait-status", "");
-    chart.show(line, waited);
+    chart.show(line ?? null, waited);
+  };
+  const showPeriod = (): void => {
+    const { hours, lines } = periods[night.checked ? "night" : "day"];
+    fill(
+      "wait-hours",
+      `Vale pra quem chega no ponto sem olhar o horário, ${hours[0] < 2 ? "da" : "das"} ${hours[0]}h às ${hours[1]}h. Quem espera muito costuma estar numa hora de pouco ônibus, e isso também entra na média. Os pontos perto das pontas da linha ficam de fora.`,
+    );
+    fill("wait-city", text.cityText(text.cityChange(lines, CITY_WAITED), CITY_WAITED));
+    show();
   };
   const remember = (): void => {
-    history.replaceState(null, "", `?linha=${line.id}&espera=${slider.value}`);
+    const period = night.checked ? "&periodo=madrugada" : "";
+    history.replaceState(null, "", `?linha=${id}&espera=${slider.value}${period}`);
   };
   const choose = (): void => {
-    const found = byLine.get(input.value.trim()) ?? byLine.get(search(input.value)[0]?.id ?? "");
-    if (found) line = found;
-    input.value = line.id;
+    const typed = input.value.trim();
+    const found = ids.includes(typed) ? typed : search(typed)[0]?.id;
+    if (found) id = found;
+    input.value = id;
     show();
     if (!found) fill("wait-status", "Não achei essa linha.");
     remember();
   };
 
-  input.value = line.id;
-  show();
+  input.value = id;
+  showPeriod();
   slider.addEventListener("input", show);
   slider.addEventListener("change", remember);
+  for (const radio of [day, night]) {
+    radio.addEventListener("change", () => {
+      showPeriod();
+      remember();
+    });
+  }
   input.addEventListener("change", choose);
-  // So that the list opens with every line, and not only the one that is there.
+  // So that writing takes the place of the line that is there.
   input.addEventListener("focus", () => input.select());
-  share.addEventListener("click", async () => {
+  byId("wait-share", HTMLButtonElement).addEventListener("click", async () => {
     remember();
-    const message = text.answerText(line, Number(slider.value));
+    const message = answer();
     try {
       if (navigator.share) await navigator.share({ text: message, url: location.href });
       else {
@@ -101,14 +133,6 @@ function startWait({ lines, daytime }: Statistics, names: Names): void {
       fill("wait-status", "Não deu pra copiar. O endereço da página já leva pra essa resposta.");
     }
   });
-
-  const change = text.cityChange(lines, CITY_WAITED);
-  if (change) {
-    fill(
-      "wait-city",
-      `Em ${formatCount(change.shorter)} das ${formatCount(change.lines)} linhas que deu pra medir, falta mesmo menos depois de ${CITY_WAITED} minutos no ponto. Só que, em metade das linhas, esses ${CITY_WAITED} minutos tiram no máximo ${formatMeasure(change.medianGain / 60, "min")} do que falta.`,
-    );
-  }
 }
 
 function showCity({ city }: Statistics): void {
@@ -134,11 +158,7 @@ function showCorridors(indicators: Indicators): void {
     slots,
   });
   byId("corridor-chart", HTMLElement).append(chart.element);
-  const { faster, hours } = text.corridorHours(indicators.hours);
-  fill(
-    "corridor-text",
-    `Em ${faster} das ${hours} horas medidas, o ônibus andou mais rápido dentro do corredor do que fora.`,
-  );
+  fill("corridor-text", text.corridorText(text.corridorHours(indicators.hours)));
 }
 
 const MEASURES: { name: string; valueOf(line: ComparedLine): string }[] = [
@@ -153,7 +173,7 @@ const MEASURES: { name: string; valueOf(line: ComparedLine): string }[] = [
 /** Fills a place that has the two lines in `data-lines` and what each one is in `data-roles`. */
 function showDuel(place: HTMLElement, { compared }: Statistics, names: Names): void {
   const ids = place.dataset.lines!.split(" ");
-  const roles = place.dataset.roles!.split("|");
+  const roles = (place.dataset.roles ?? "").split("|");
   const lines = ids.map((id) => compared[id]!);
 
   const table = createElement("table");
@@ -164,7 +184,7 @@ function showDuel(place: HTMLElement, { compared }: Statistics, names: Names): v
     cell.scope = "col";
     cell.append(
       createElement("span", `key key-${i + 1}`, id),
-      createElement("small", "", roles[i]!),
+      createElement("small", "", roles[i] ?? ""),
       createElement("small", "", nameOf(names, id)),
     );
     head.append(cell);
@@ -196,23 +216,30 @@ function showFacts({ fleet }: Statistics, { hours }: Indicators, names: Names): 
   const slowest = text.slowestHour(hours);
   fill("fact-hour", slowest ? formatHour(slowest.hour) : "sem dado");
   fill("fact-hour-text", formatMeasure(slowest?.speed_kmh ?? null, "km/h"));
-  for (const end of ["slowest", "fastest"] as const) {
-    const line = fleet[end];
-    fill(`fact-${end}`, line?.id ?? "sem dado");
-    if (line) {
-      const speed = formatMeasure(line.speed_kmh, "km/h");
-      fill(`fact-${end}-text`, [speed, nameOf(names, line.id)].filter(Boolean).join(", "));
-    }
+  const { fastest } = fleet;
+  fill("fact-fastest", fastest?.id ?? "sem dado");
+  if (fastest) {
+    const speed = formatMeasure(fastest.speed_kmh, "km/h");
+    fill("fact-fastest-text", [speed, nameOf(names, fastest.id)].filter(Boolean).join(", "));
   }
   fill("fact-laps", text.earthLaps(fleet.distance_km));
   fill("fact-laps-text", `voltas na Terra, com ${formatCount(fleet.distance_km)} km rodados`);
 }
 
+type RunManifest = Manifest & { window: { end: string } };
+
+async function loadManifest(): Promise<RunManifest> {
+  const response = await fetch(`${DATA_URL}manifest.json`);
+  if (!response.ok) throw new Error(`manifest.json: HTTP ${response.status}`);
+  return (await response.json()) as RunManifest;
+}
+
 async function main(): Promise<void> {
-  const [statistics, indicators, routes] = await Promise.all([
+  const [statistics, indicators, routes, manifest] = await Promise.all([
     loadStatistics(`${DATA_URL}statistics.json`),
     loadIndicators(`${DATA_URL}indicators.json`),
     loadRoutes(ROUTES_URL),
+    loadManifest(),
   ]);
   const names: Names = new Map(groupLines(routes).map((line) => [line.id, line]));
   startWait(statistics, names);
@@ -222,6 +249,8 @@ async function main(): Promise<void> {
     showDuel(place, statistics, names);
   }
   showFacts(statistics, indicators, names);
+  const seconds = (Date.parse(manifest.window.end) - Date.parse(manifest.time_origin)) / 1000;
+  fill("page-dates", `Os ônibus foram gravados ${new RunTime(manifest).dates(seconds)}.`);
   byId("answers", HTMLElement).hidden = false;
   fill("page-status", "");
 }
