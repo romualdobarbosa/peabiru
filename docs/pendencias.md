@@ -22,7 +22,7 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [x] Cadastrar no DevPlace da SPTrans e criar o aplicativo Peabiru (2026-12-17)
 - [x] Criar o repositório no GitHub (2026-12-17)
 - [x] Fazer o login da API Olho Vivo funcionar (2026-12-18: login `true` e `/Posicao` com 2.045 linhas e 9.663 veículos às 11:39)
-- [ ] Achar os termos de uso da API Olho Vivo (não aparecem nas páginas do DevPlace)
+- [ ] Achar os termos de uso da API Olho Vivo (não aparecem nas páginas do DevPlace). Combinado em 2026-12-23: pesquisar junto com a licença do GTFS, na hora de criar a conta no Cloudflare
 - [ ] Confirmar URL de download e licença do GTFS da SPTrans (hoje são placeholders em `src/peabiru/reference/gtfs.py`, e vão pro manifesto)
 - [x] Criar o projeto no GCP pro BigQuery sandbox, sem cartão (2026-12-20: `peabiru-sampa`, sem conta de cobrança)
 - [x] Pra VM da coleta: conferir custo e região antes de ligar qualquer cobrança (2026-12-21: projeto `peabiru-coleta` com conta de cobrança e orçamento de R$ 2; `peabiru-sampa` segue sem cobrança)
@@ -127,11 +127,11 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [x] Crédito do GeoSampa pelos corredores: decidido em 2026-12-22, na mesma frase do da SPTrans (W10c)
 - [x] (2026-12-22) Sem placa de vídeo (desenho por software), a página para de responder ao aproximar o mapa, quando entram as trilhas. Visto no Chrome headless em 2026-12-22. Medir na W13 e decidir se vale um modo sem trilha. Medido: a trilha leva o quadro de uns 0,3 s pra mais de 7 s, porque a camada desenha a hora inteira a cada quadro. Na W13c a camada passou a receber só os trechos perto do horário atual, e o quadro caiu pra uns 0,9 s. Ainda é um quadro por segundo. Falta decidir, e a sugestão é desligar a trilha quando os quadros passarem de um limite, o que deixaria o bairro em 0,2 a 0,3 s. Decidido pelo Romualdo em 2026-12-22: fica como está, é raro quem abre assim
 - [x] Nos 3 primeiros minutos da coleta quase todos os ônibus ficam na cor "sem dados". Nas 24 h isso cai logo depois das 17:05. Ver se incomoda (W10b) (2026-12-23: às 17:08 quase nenhum ônibus está nessa cor)
-- [ ] Link pras licenças do estilo do mapa (CC BY 4.0) e da Inter na página "como funciona". Os textos já estão em `site/public/licenses/`
+- [x] (2026-12-23) Link pras licenças do estilo do mapa (CC BY 4.0) e da Inter na página "como funciona". Os textos já estão em `site/public/licenses/`
 
 ## Textos e fechamento
 
 - [ ] Conferir o significado de Peabiru no Dicionário de Tupi Antigo (Eduardo Navarro) antes do README
 - [ ] Descrição do repositório no GitHub (passa pela `voz-romualdo`)
-- [ ] README em inglês, com TL;DR e a seção de números com a origem de cada um (passa pela `voz-romualdo`)
+- [x] (2026-12-23) README em inglês, com TL;DR e a seção de números com a origem de cada um (passa pela `voz-romualdo`)
 - [ ] Mandar o `.md` do projeto pra `~/ai_sys/resume_studio/updates/`

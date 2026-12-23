@@ -5,18 +5,207 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0B1220" />
     <title>Como funciona, Peabiru</title>
+    <meta
+      name="description"
+      content="Como as posições dos ônibus de São Paulo viraram um mapa que repete o dia inteiro."
+    />
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/src/main.css" />
     <link rel="stylesheet" href="/src/text-page.css" />
+    <link rel="stylesheet" href="/src/about/about.css" />
   </head>
   <body>
     <main>
-      <a href="../">Voltar pro mapa</a>
-      <h1>Como funciona</h1>
-      <p>
-        O Peabiru guarda as posições que os ônibus de São Paulo informam pela API Olho Vivo, da
-        SPTrans, e mostra de novo no mapa. Esta página ainda está sendo escrita.
-      </p>
+      <a id="back" href="../">Voltar pro mapa</a>
+      <button id="language" type="button" lang="en">Read in English</button>
+      <div id="text-pt">
+        <h1>Como funciona</h1>
+        <p>
+          Eu gravei durante 24 horas as posições que os ônibus municipais de São Paulo informam, e o
+          mapa repete esse dia. A gravação foi das 17h05 de 21 de dezembro às 17h05 de 22 de dezembro
+          de 2026. É semana de Natal, então os números valem pra esse dia e não pra um dia útil
+          qualquer.
+        </p>
+        <p>É um projeto de portfólio de Engenharia de Dados, sem vínculo com a SPTrans.</p>
+
+        <h2>Do ônibus até o mapa</h2>
+        <h3>1. A gravação</h3>
+        <p>
+          Cada ônibus manda a própria posição pra SPTrans, que publica tudo numa API aberta, o Olho
+          Vivo. Meu programa rodou 24 horas numa máquina alugada no Google Cloud, perguntando a cada
+          10 segundos onde estava a frota inteira. Foram 8.212 respostas guardadas, com 16.546.212
+          posições.
+        </p>
+        <h3>2. A limpeza</h3>
+        <p>
+          Cada posição é encaixada no trajeto da linha, pra saber quantos metros o ônibus já andou.
+          As que não fazem sentido ficam separadas e não entram na conta, tipo um ônibus que aparece
+          quilômetros adiante em poucos segundos. Foram 36.709, ou 0,22% do total. Se passar do
+          limite, o processo para sozinho.
+        </p>
+        <h3>3. As contas</h3>
+        <p>
+          Com os ônibus no trajeto, dá pra calcular a velocidade de cada linha em cada hora e o
+          momento em que cada ônibus passou em cada ponto. O tempo entre um ônibus e o seguinte dá a
+          espera de quem chega no ponto sem olhar o horário. Naquele dia ela foi de 14,5 minutos em
+          média, e o planejado dava 11.
+        </p>
+        <h3>4. O site</h3>
+        <p>
+          O resultado vira arquivos prontos, um por hora do dia, e o seu navegador desenha os ônibus.
+          Entre uma posição e a seguinte, o mapa completa o caminho seguindo o trajeto da linha.
+        </p>
+
+        <h2>O que deu errado no caminho</h2>
+        <p>
+          Às vezes a API diz que o ônibus está indo quando ele está voltando. No mapa ele andaria de
+          ré, e a espera sairia maior do que foi. O programa acha esses trechos e corrige o sentido.
+        </p>
+        <p>
+          Também tem ônibus parado por horas no meio do caminho, ainda com o letreiro da linha. Às 2h
+          da manhã isso derrubava a velocidade média da cidade de 22,9 pra 12,9 km/h. Parada de meia
+          hora ou mais agora fica fora da velocidade.
+        </p>
+        <p>
+          E a máquina da gravação ficou sem memória depois de duas horas. Nada caiu, só foi ficando
+          lento, e um alerta avisou. Troquei por uma maior e perdi 3 minutos e 51 segundos de dados.
+          Somando com um teste no começo, faltam quase 6 minutos das 24 horas.
+        </p>
+
+        <h2>O que estes dados não dizem</h2>
+        <ul>
+          <li>Um dia só não mostra o que é normal. Quero gravar um dia útil comum em janeiro.</li>
+          <li>
+            68 linhas ficaram de fora das contas e do mapa, porque não deu pra separar a ida da volta
+            com segurança.
+          </li>
+          <li>
+            Algumas linhas passam horas sem ônibus no meio do dia. Não dá pra saber se o serviço parou
+            ou se foi o rastreamento, e isso aumenta a espera média.
+          </li>
+          <li>Os ônibus intermunicipais não aparecem, só os da SPTrans.</li>
+        </ul>
+
+        <h2>Pra quem é da área</h2>
+        <p>
+          O coletor é em Python, com MongoDB, Redis e métricas no Grafana Cloud, numa VM criada com
+          Terraform. A limpeza usa GeoPandas e grava em GeoParquet. As contas são modelos dbt no
+          BigQuery, e o mapa usa deck.gl e MapLibre. O código, as decisões e a origem de cada número
+          estão no <a href="https://github.com/romualdobarbosa/peabiru">GitHub</a>.
+        </p>
+
+        <h2>Créditos</h2>
+        <p class="note">
+          Posições, trajetos e horários dos ônibus são da SPTrans. Os corredores são do
+          <a href="https://geosampa.prefeitura.sp.gov.br/">GeoSampa</a>, da prefeitura, com licença
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br">CC BY-SA 4.0</a>. O mapa
+          de fundo é do <a href="https://openfreemap.org/">OpenFreeMap</a>, ©
+          <a href="https://www.openmaptiles.org/">OpenMapTiles</a>, com dados do
+          <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. O desenho dele é uma
+          adaptação de um estilo com licença
+          <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br">CC BY 4.0</a> (<a
+            href="/licenses/openfreemap-dark.txt"
+            >texto completo</a
+          >), e a fonte é a Inter (<a href="/licenses/inter.txt">licença</a>).
+        </p>
+      </div>
+      <div id="text-en" lang="en" hidden>
+        <h1>How it works</h1>
+        <p>
+          For 24 hours I recorded the positions São Paulo's city buses report, and the map plays that
+          day back. The recording ran from 17:05 on December 21 to 17:05 on December 22, 2026.
+          That is Christmas week, so the numbers describe that day and shouldn't be read as a normal
+          weekday.
+        </p>
+        <p>
+          It is a data engineering portfolio project, with no affiliation with SPTrans, the company
+          that manages the city's buses.
+        </p>
+
+        <h2>From the bus to the map</h2>
+        <h3>1. Recording</h3>
+        <p>
+          Each bus sends its position to SPTrans, which publishes them in an open API called Olho
+          Vivo. My program ran for 24 hours on a Google Cloud VM and asked for the whole fleet every
+          10 seconds. It stored 8,212 responses, with 16,546,212 positions.
+        </p>
+        <h3>2. Cleaning</h3>
+        <p>
+          Each position is placed along the route of its line, which tells how many meters the bus has
+          covered. The ones that can't be right are set aside and left out, like a bus that shows up kilometers
+          ahead within seconds. There were 36,709 of them, or 0.22%. Above a limit, the process stops
+          by itself.
+        </p>
+        <h3>3. Measuring</h3>
+        <p>
+          With the buses on their routes, I can work out the speed of each line in each hour and when
+          each bus passed each stop. The time between one bus and the next gives the wait of someone
+          who reaches the stop without checking the timetable. That day it was 14.5 minutes on
+          average, against 11 planned.
+        </p>
+        <h3>4. The site</h3>
+        <p>
+          The result becomes static files, one per hour of the day, and your browser draws the buses.
+          Between one position and the next, the map fills in the way along the route.
+        </p>
+
+        <h2>What went wrong along the way</h2>
+        <p>
+          The API sometimes says a bus is going one way while it drives the other. On the map it would
+          move backwards, and the wait would come out longer than it was. The program finds these
+          stretches and corrects the direction.
+        </p>
+        <p>
+          Some buses also sit in the middle of a route for hours with the line still on the sign. At 2
+          a.m. they pulled the city's average speed down from 22.9 to 12.9 km/h. Stops of half an hour
+          or more no longer count towards speed.
+        </p>
+        <p>
+          And the recording machine ran short of memory two hours in. Nothing went down, it only got
+          slower, and an alert caught it. I moved to a larger one and lost 3 minutes and 51 seconds of
+          data. With a test at the start, almost 6 minutes of the 24 hours are missing.
+        </p>
+
+        <h2>What this data can't tell</h2>
+        <ul>
+          <li>
+            One day doesn't show what is typical. I plan to record an ordinary weekday in January.
+          </li>
+          <li>
+            68 lines are missing from the numbers and from the map, because I couldn't reliably
+            separate the way out from the way back.
+          </li>
+          <li>
+            Some lines go hours without a bus in the middle of the day. The data doesn't tell whether
+            the service stopped or the tracking failed, and this raises the average wait.
+          </li>
+          <li>Buses that run between cities are not here, only the ones managed by SPTrans.</li>
+        </ul>
+
+        <h2>For people in the field</h2>
+        <p>
+          The collector is written in Python, with MongoDB, Redis and metrics in Grafana Cloud, on a VM
+          created with Terraform. Cleaning uses GeoPandas and writes GeoParquet. The measures are dbt
+          models on BigQuery, and the map uses deck.gl and MapLibre. The code, the decisions and the
+          source of each number are on
+          <a href="https://github.com/romualdobarbosa/peabiru">GitHub</a>.
+        </p>
+
+        <h2>Credits</h2>
+        <p class="note">
+          Bus positions, routes and timetables come from SPTrans. Bus corridors come from
+          <a href="https://geosampa.prefeitura.sp.gov.br/">GeoSampa</a>, the city's map portal, under
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. The base map is
+          from <a href="https://openfreemap.org/">OpenFreeMap</a>, ©
+          <a href="https://www.openmaptiles.org/">OpenMapTiles</a>, with data from
+          <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. Its look is adapted from
+          a style under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> (<a
+            href="/licenses/openfreemap-dark.txt"
+            >full text</a
+          >), and the typeface is Inter (<a href="/licenses/inter.txt">license</a>).
+        </p>
+      </div>
     </main>
+    <script type="module" src="/src/about/main.ts"></script>
   </body>
 </html>

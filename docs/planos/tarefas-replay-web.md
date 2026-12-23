@@ -215,7 +215,7 @@ Arquivos: `site/src/replay/`, `docs/evidencias/`. Depende de: W13.
 
 ## Depois do README e da coleta de 24 h
 
-### - [ ] W14: Página "como funciona" (M)
+### - [x] W14: Página "como funciona" (M)
 
 Escrita junto com o README, em português e inglês, pela `voz-romualdo`. Todo número com origem em `docs/evidencias/`.
 
