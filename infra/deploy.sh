@@ -6,7 +6,8 @@
 # Builds the collector image locally, copies it and the run files to
 # /opt/peabiru over SSH through IAP, and starts peabiru-collect.service.
 # The GCP project comes from PEABIRU_GCP_PROJECT or the terraform output
-# `project`. The .env only travels by scp; it is never read here.
+# `project`. The .env is only checked for a non-empty PREDICTION_ROUTES
+# and sent by scp; secrets are never read or printed here.
 set -euo pipefail
 
 usage() {
@@ -31,7 +32,26 @@ cd "$repo"
 # shellcheck source=infra/lib.sh
 source infra/lib.sh
 
+# Rejects a missing or empty PREDICTION_ROUTES so a collection never runs
+# with arrival predictions silently disabled (ADR 0007).
+has_prediction_routes() {
+  local line val=""
+  while IFS= read -r line || [[ -n $line ]]; do
+    line=${line%$'\r'}
+    if [[ $line =~ ^[[:space:]]*(export[[:space:]]+)?PREDICTION_ROUTES[[:space:]]*=(.*)$ ]]; then
+      val=${BASH_REMATCH[2]}
+      val=${val%%#*}
+      val=${val//\"/}
+      val=${val//\'/}
+      val=${val//[[:space:],]/}
+    fi
+  done <"$1"
+  [[ -n $val ]]
+}
+
 [[ -f .env ]] || die ".env not found in $repo"
+has_prediction_routes .env ||
+  die "PREDICTION_ROUTES is missing or empty in .env (see .env.example and ADR 0007)"
 gtfs_day=$(TZ=America/Sao_Paulo date +%F)
 gtfs_zip=data/raw/gtfs/$gtfs_day.zip
 [[ -f $gtfs_zip ]] || die "$gtfs_zip not found; download today's GTFS first"
