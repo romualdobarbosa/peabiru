@@ -77,21 +77,14 @@ def ensure_indexes(db: pymongo.database.Database) -> None:
     - ``raw_snapshots``: only ``_id``. The unique index on ``hr_at`` of
       databases created before 2026-12-18 is dropped: it would reject every
       snapshot of a minute but the first.
-    - ``readings``: unique (``vehicle_id``, ``captured_at``), ``2dsphere`` on
-      ``location`` and an index on ``lineage.snapshot_id`` (to find the
-      readings of one snapshot).
+    - ``readings``: only ``_id``, which holds the natural key and so keeps it
+      unique. Every other index slows down the writes (ADR 0021). Indexes
+      already in an older database are left alone.
 
     Args:
         db: The database of the collector.
     """
     drop_index_if_exists(db[RAW_SNAPSHOTS], "collection_run_id_1_hr_at_1")
-    readings = db[READINGS]
-    readings.create_index(
-        [("vehicle_id", pymongo.ASCENDING), ("captured_at", pymongo.ASCENDING)],
-        unique=True,
-    )
-    readings.create_index([("location", pymongo.GEOSPHERE)])
-    readings.create_index([("lineage.snapshot_id", pymongo.ASCENDING)])
 
 
 def drop_index_if_exists(

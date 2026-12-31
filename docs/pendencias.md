@@ -14,7 +14,7 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
    - [x] Conferir de novo o faturamento do `peabiru-coleta` por volta de 2026-12-26 e corrigir o README se mudar (2026-12-31: continua R$ 5,31, README certo)
 5. [ ] Coleta de 24 h num dia útil comum de janeiro, que substitui os números do README
    Antes dela, do plantão de 2026-12-21 (`evidencias/plantao-coleta-2026-12-21.md`, "O que a coleta ensinou"):
-   - [ ] Começar na e2-medium com o cache do Mongo de 2 GB no `compose.vm.yaml` (hoje diz 1 GB; na coleta foi por `setParameter`), ou reduzir os índices de `readings`
+   - [ ] Começar na e2-medium com o cache do Mongo de 2 GB no `compose.vm.yaml` (hoje diz 1 GB; na coleta foi por `setParameter`). Os índices de `readings` já foram reduzidos (ADR 0021), então isto é folga
    - [ ] `infra/watch.sh` conta `collection run <run_id> ended after` em todo o log do container: a linha `stop requested` de um desligamento passa por fim normal se o coletor parar por outro motivo
    - [ ] Pôr `PREDICTION_ROUTES` no `.env` antes do `deploy.sh`, e fazer o `deploy.sh` recusar subir sem ela. A coleta de 2026-12-21 gravou 0 previsões: o `.env` local não tinha a variável (a lista da ADR 0007 só está no `.env.example`) e vazio desliga as previsões. Previsão × chegada e o minuto cheio seguem só com as 18.070 de `teste-previsoes-2026-12-18`
 
@@ -84,7 +84,7 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [ ] 60 linhas fora do gold das 24 h por encaixe ruim no corte, mesmo com a segunda chance. Ver o motivo das maiores (`2079-10`, `6913-21`, `714C-10`)
 - [x] Conferir a `606C-10`, a mais lenta das 24 h com 2,9 km/h, antes de citar no site (2026-12-23: não vale, o sentido 1 tem 366 m. O ranking só usa linhas de 5 km ou mais)
 - [ ] `export-gold` levou 51 min nas 24 h, contra 6 na amostra. Ver o que demora antes da coleta de janeiro
-- [ ] Gravação do bronze lenta na VM: na e2-small, cada upsert em `readings` espera ~190 ms o storage engine e o snapshot passou de 3 s pra 15 a 18 s em meia hora (2026-12-21, `planos/plantao-coleta.md`). Antes da coleta de janeiro: medir disco (pd-standard tem poucas IOPS) contra CPU, e ver se o upsert com filtro completo, o índice `2dsphere` durante a coleta ou o index filter que some no reinício pedem mudança no coletor
+- [x] Gravação do bronze lenta na VM: na e2-small, cada upsert em `readings` espera ~190 ms o storage engine e o snapshot passou de 3 s pra 15 a 18 s em meia hora (2026-12-21, `planos/plantao-coleta.md`). Antes da coleta de janeiro: medir disco (pd-standard tem poucas IOPS) contra CPU, e ver se o upsert com filtro completo, o índice `2dsphere` durante a coleta ou o index filter que some no reinício pedem mudança no coletor (2026-12-31: era memória, agravada por três índices sem uso, tirados na ADR 0021. Medido só em simulação local, `evidencias/indices-readings-2026-12-31.md`; conferir o tempo do lote na coleta de janeiro)
 
 ## Planejamento
 

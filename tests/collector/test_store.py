@@ -144,20 +144,12 @@ def test_upsert_of_nothing_does_not_touch_mongo():
 
 
 @pytest.mark.integration
-def test_ensure_indexes_creates_unique_and_geo_indexes(mongo_db):
+def test_readings_have_only_the_id_index(mongo_db):
     store.ensure_indexes(mongo_db)
     store.ensure_indexes(mongo_db)  # running again is harmless
+    store.upsert_readings(mongo_db, [_reading()])
 
-    readings = mongo_db[store.READINGS].index_information()
-    assert readings["vehicle_id_1_captured_at_1"]["key"] == [
-        ("vehicle_id", 1),
-        ("captured_at", 1),
-    ]
-    assert readings["vehicle_id_1_captured_at_1"]["unique"] is True
-    assert readings["location_2dsphere"]["key"] == [("location", "2dsphere")]
-    assert readings["lineage.snapshot_id_1"]["key"] == [
-        ("lineage.snapshot_id", 1)
-    ]
+    assert list(mongo_db[store.READINGS].index_information()) == ["_id_"]
 
 
 def _create_old_raw_index(db: pymongo.database.Database) -> None:
@@ -332,9 +324,11 @@ def test_conflict_inside_one_batch_keeps_the_first_in_order(mongo_db):
 
 
 @pytest.mark.integration
-def test_readings_answer_geo_queries(mongo_db):
+def test_readings_answer_geo_queries_once_indexed(mongo_db):
     store.ensure_indexes(mongo_db)
     store.upsert_readings(mongo_db, _readings(_body()))
+    # Not created by the collector (ADR 0021); an analysis adds it later.
+    mongo_db[store.READINGS].create_index([("location", pymongo.GEOSPHERE)])
     near = mongo_db[store.READINGS].find(
         {
             "location": {

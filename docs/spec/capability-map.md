@@ -4,7 +4,7 @@ Status: aprovado em 2026-12-17
 
 | Módulo | Responsabilidade | Depende de |
 |---|---|---|
-| `coletor` | Cliente da API Olho Vivo (login, sessão, `/Posicao`), polling, grava a resposta intacta no raw e as leituras tipadas no bronze (Mongo, `2dsphere`, idempotente, reconstruível do raw), e a posição atual no Redis (GEOADD). Emite métricas OTel. Roda local em Docker Compose. | nenhum |
+| `coletor` | Cliente da API Olho Vivo (login, sessão, `/Posicao`), polling, grava a resposta intacta no raw e as leituras tipadas no bronze (Mongo, idempotente, reconstruível do raw), e a posição atual no Redis (GEOADD). Emite métricas OTel. Roda local em Docker Compose. | nenhum |
 | `observabilidade` | OTel Collector mandando OTLP pro Grafana Cloud. Painel (latência, status, falha de login/sessão, cadência real, atraso `ta` × coleta, volume por snapshot, falha de schema) e alertas. Export do painel como evidência. | `coletor` |
 | `infra-gcp` | Terraform (provider google): VM e2-micro do Compute Engine, bucket GCS, firewall só com IAP. A imagem vai por SSH; Artifact Registry e Workload Identity Federation ficaram fora da primeira coleta (ADR 0019). | `coletor` (imagem) |
 | `referencia-gis` | Camadas de referência: GTFS da SPTrans (`shapes.txt`, `stops.txt`, `trips.txt`), corredores (GeoSampa), subprefeituras/distritos. Tudo em EPSG:31983, versionado como GeoParquet. | nenhum |

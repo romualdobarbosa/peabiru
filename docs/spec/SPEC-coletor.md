@@ -16,7 +16,7 @@ Capturar as posições de toda a frota durante uma coleta, sem perder snapshot e
      - `raw_predictions`: a cada 60 s, a resposta de `/Previsao/Linha` pras linhas em `PREDICTION_ROUTES` (ADR 0007). Toda resposta é gravada, com `_id` pelo horário de recebimento.
      - GTFS: o zip do dia é baixado à mão logo antes da coleta (o site da SPTrans exige login) e fica em `data/raw/gtfs/<data>.zip`. Ao iniciar, o coletor confere se ele existe e, se faltar, registra um aviso e segue coletando (ADR 0011).
    - Bronze, derivado do raw na hora, com upsert pela chave natural:
-     - `readings`: uma leitura por (`vehicle_id`, `captured_at`), com ponto GeoJSON e índice `2dsphere`.
+     - `readings`: uma leitura por (`vehicle_id`, `captured_at`), com ponto GeoJSON. Só o índice `_id`, que já é a chave natural (ADR 0021).
      - `predictions`: uma previsão por (veículo, ponto de parada, momento da consulta). O momento da consulta é o horário de recebimento da resposta.
      - Metadados de linhagem em todo documento: id da coleta, id e `hr` do snapshot de origem, horário de recebimento e versão do schema.
      - Mesma chave com conteúdo diferente é um conflito de leitura: entra na métrica `reading_conflicts_total` e no log, e o primeiro valor é mantido.
