@@ -129,6 +129,7 @@ Precisa estar pronto antes da coleta o que ela não grava de novo. Regra de cál
 - [x] (2026-12-22) Sem placa de vídeo (desenho por software), a página para de responder ao aproximar o mapa, quando entram as trilhas. Visto no Chrome headless em 2026-12-22. Medir na W13 e decidir se vale um modo sem trilha. Medido: a trilha leva o quadro de uns 0,3 s pra mais de 7 s, porque a camada desenha a hora inteira a cada quadro. Na W13c a camada passou a receber só os trechos perto do horário atual, e o quadro caiu pra uns 0,9 s. Ainda é um quadro por segundo. Falta decidir, e a sugestão é desligar a trilha quando os quadros passarem de um limite, o que deixaria o bairro em 0,2 a 0,3 s. Decidido pelo Romualdo em 2026-12-22: fica como está, é raro quem abre assim
 - [x] Nos 3 primeiros minutos da coleta quase todos os ônibus ficam na cor "sem dados". Nas 24 h isso cai logo depois das 17:05. Ver se incomoda (W10b) (2026-12-23: às 17:08 quase nenhum ônibus está nessa cor)
 - [x] (2026-12-23) Link pras licenças do estilo do mapa (CC BY 4.0) e da Inter na página "como funciona". Os textos já estão em `site/public/licenses/`
+- [ ] Ajustes de UX escolhidos em 2026-12-31, da revisão do Renan Leitão: aviso de gravação, botão "Ver São Paulo inteira", orientação da primeira visita, ícone e compartilhamento. Instruções em `planos/tarefas-site-ux.md`
 
 ## Textos e fechamento
 
